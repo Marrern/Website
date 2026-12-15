@@ -1,0 +1,18 @@
+Category demo images are from Unsplash and used under the Unsplash License:
+https://unsplash.com/license
+property.jpg: https://images.unsplash.com/photo-1600585154340-be6161a56a0c
+electronics.jpg: https://images.unsplash.com/photo-1511707171634-5f897ff02aa9
+home-garden.jpg: https://images.unsplash.com/photo-1555041469-a586c61ea9bc
+fashion.jpg: https://images.unsplash.com/photo-1483985988355-763728e1935b
+jobs.jpg: https://images.unsplash.com/photo-1497366754035-f200968a6e72
+services.jpg: https://images.unsplash.com/photo-1621905251918-48416bd8575a
+hobbies.jpg: https://images.unsplash.com/photo-1485965120184-e220f721d03e
+
+Vehicle demo photos are CC0 1.0 public-domain images sourced via Openverse:
+toyota-yaris.jpg: https://www.flickr.com/photos/152930510@N02/33962111828
+honda-jazz.jpg: https://commons.wikimedia.org/wiki/File:2010_Honda_Jazz_RS,_South_Surabaya.jpg
+volkswagen-golf.jpg: https://www.flickr.com/photos/59170444@N05/52481606293
+peugeot-208.jpg: https://www.flickr.com/photos/152930510@N02/40177443644
+vespa-primavera.jpg: https://www.flickr.com/photos/59170444@N05/52249831314
+nissan-qashqai.jpg: https://commons.wikimedia.org/w/index.php?curid=113102334
+fishing-boat.jpg: https://www.flickr.com/photos/88123769@N02/16353305126

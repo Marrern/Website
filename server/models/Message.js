@@ -1,0 +1,139 @@
+const db = require('../config/database');
+const { v4: uuidv4 } = require('uuid');
+
+class Message {
+  static createTable() {
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        listing_id TEXT NOT NULL,
+        sender_id TEXT NOT NULL,
+        receiver_id TEXT NOT NULL,
+        content TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (listing_id) REFERENCES listings(id),
+        FOREIGN KEY (sender_id) REFERENCES users(id),
+        FOREIGN KEY (receiver_id) REFERENCES users(id)
+      )
+    `).run();
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS conversations (
+        id TEXT PRIMARY KEY,
+        listing_id TEXT NOT NULL,
+        buyer_id TEXT NOT NULL,
+        seller_id TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (listing_id, buyer_id, seller_id),
+        FOREIGN KEY (listing_id) REFERENCES listings(id),
+        FOREIGN KEY (buyer_id) REFERENCES users(id),
+        FOREIGN KEY (seller_id) REFERENCES users(id)
+      )
+    `).run();
+    db.prepare(`
+      INSERT OR IGNORE INTO conversations (id, listing_id, buyer_id, seller_id, created_at)
+      SELECT MIN(m.id), m.listing_id,
+             CASE WHEN m.sender_id = l.seller_id THEN m.receiver_id ELSE m.sender_id END,
+             l.seller_id, MIN(m.created_at)
+      FROM messages m
+      JOIN listings l ON l.id = m.listing_id
+      WHERE m.sender_id != m.receiver_id
+      GROUP BY m.listing_id,
+               CASE WHEN m.sender_id = l.seller_id THEN m.receiver_id ELSE m.sender_id END,
+               l.seller_id
+    `).run();
+  }
+
+  static createConversation(listingId, buyerId, sellerId) {
+    const id = uuidv4();
+    db.prepare(`
+      INSERT INTO conversations (id, listing_id, buyer_id, seller_id)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT (listing_id, buyer_id, seller_id) DO NOTHING
+    `).run(id, listingId, buyerId, sellerId);
+    return this.findConversationByListing(listingId, buyerId, sellerId);
+  }
+
+  static findConversationByListing(listingId, buyerId, sellerId) {
+    return db.prepare(`
+      SELECT c.id, c.listing_id, c.buyer_id, c.seller_id, c.created_at,
+             l.title as listing_title, l.images as listing_images,
+             buyer.name as buyer_name, seller.name as seller_name,
+             buyer.avatar as buyer_avatar, seller.avatar as seller_avatar
+      FROM conversations c
+      JOIN listings l ON l.id = c.listing_id
+      JOIN users buyer ON buyer.id = c.buyer_id
+      JOIN users seller ON seller.id = c.seller_id
+      WHERE c.listing_id = ? AND c.buyer_id = ? AND c.seller_id = ?
+    `).get(listingId, buyerId, sellerId);
+  }
+
+  static create(messageData) {
+    const { id, listing_id, sender_id, receiver_id, content } = messageData;
+    const stmt = db.prepare(`
+      INSERT INTO messages (id, listing_id, sender_id, receiver_id, content)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+    stmt.run(id, listing_id, sender_id, receiver_id, content);
+    return this.findById(id);
+  }
+
+  static findById(id) {
+    return db.prepare(`
+      SELECT m.*, u.name as sender_name
+      FROM messages m
+      JOIN users u ON m.sender_id = u.id
+      WHERE m.id = ?
+    `).get(id);
+  }
+
+  static findConversation(listingId, userId1, userId2, { page = 1, limit = 50 } = {}) {
+    return db.prepare(`
+      SELECT m.*, u.name as sender_name
+      FROM messages m
+      JOIN users u ON m.sender_id = u.id
+      WHERE m.listing_id = ? AND (
+        (m.sender_id = ? AND m.receiver_id = ?) OR
+        (m.sender_id = ? AND m.receiver_id = ?)
+      )
+      ORDER BY m.created_at ASC
+      LIMIT ? OFFSET ?
+    `).all(listingId, userId1, userId2, userId2, userId1, parseInt(limit), (parseInt(page) - 1) * parseInt(limit));
+  }
+
+  static findConversationsByUser(userId) {
+    return db.prepare(`
+      SELECT c.id, c.listing_id, c.buyer_id, c.seller_id,
+             l.title as listing_title, l.images as listing_images,
+             CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END as other_user_id,
+             CASE WHEN c.buyer_id = ? THEN seller.name ELSE buyer.name END as other_user_name,
+             CASE WHEN c.buyer_id = ? THEN seller.avatar ELSE buyer.avatar END as other_user_avatar,
+             COALESCE(latest.created_at, c.created_at) as created_at,
+             latest.content as last_message
+      FROM conversations c
+      JOIN listings l ON l.id = c.listing_id
+      JOIN users buyer ON buyer.id = c.buyer_id
+      JOIN users seller ON seller.id = c.seller_id
+      LEFT JOIN messages latest ON latest.id = (
+        SELECT m.id FROM messages m
+        WHERE m.listing_id = c.listing_id
+          AND ((m.sender_id = c.buyer_id AND m.receiver_id = c.seller_id)
+            OR (m.sender_id = c.seller_id AND m.receiver_id = c.buyer_id))
+        ORDER BY m.created_at DESC, m.rowid DESC
+        LIMIT 1
+      )
+      WHERE c.buyer_id = ? OR c.seller_id = ?
+      ORDER BY COALESCE(latest.created_at, c.created_at) DESC
+    `).all(userId, userId, userId, userId, userId);
+  }
+
+  static markAsRead(messageId, userId) {
+    return db.prepare('UPDATE messages SET is_read = 1 WHERE id = ? AND receiver_id = ?').run(messageId, userId);
+  }
+
+  static unreadCount(userId) {
+    return db.prepare('SELECT COUNT(*) as count FROM messages WHERE receiver_id = ? AND is_read = 0').get(userId).count;
+  }
+}
+
+module.exports = Message;

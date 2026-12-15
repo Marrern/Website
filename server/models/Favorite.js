@@ -1,0 +1,52 @@
+const db = require('../config/database');
+const Listing = require('./Listing');
+
+class Favorite {
+  static createTable() {
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS favorites (
+        user_id TEXT NOT NULL,
+        listing_id TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, listing_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE
+      )
+    `).run();
+  }
+
+  static findByUser(userId) {
+    return db.prepare(`
+      SELECT l.*, u.name AS seller_name, u.location AS seller_location,
+             u.is_verified AS seller_verified, c.name AS category_name, c.slug AS category_slug,
+             parent.name AS parent_category_name, parent.slug AS parent_category_slug,
+             f.created_at AS favorited_at
+      FROM favorites f
+      JOIN listings l ON l.id = f.listing_id
+      JOIN users u ON u.id = l.seller_id
+      LEFT JOIN categories c ON c.id = l.category_id
+      LEFT JOIN categories parent ON parent.id = c.parent_id
+      WHERE f.user_id = ? AND l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
+      ORDER BY f.created_at DESC
+    `).all(userId).map((listing) => Listing.parseImages(listing));
+  }
+
+  static add(userId, listingId) {
+    return db.prepare(`
+      INSERT OR IGNORE INTO favorites (user_id, listing_id)
+      VALUES (?, ?)
+    `).run(userId, listingId);
+  }
+
+  static remove(userId, listingId) {
+    return db.prepare('DELETE FROM favorites WHERE user_id = ? AND listing_id = ?')
+      .run(userId, listingId);
+  }
+
+  static findUserIdsForListing(listingId) {
+    return db.prepare('SELECT user_id FROM favorites WHERE listing_id = ?').all(listingId)
+      .map(({ user_id }) => user_id);
+  }
+}
+
+module.exports = Favorite;

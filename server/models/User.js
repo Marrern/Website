@@ -1,0 +1,195 @@
+const db = require('../config/database');
+const bcrypt = require('bcryptjs');
+
+class User {
+  static configuredAdminEmails() {
+    return new Set(String(process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean));
+  }
+
+  static configuredOwnerEmails() {
+    return new Set(String(process.env.OWNER_EMAILS || '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean));
+  }
+
+  static normalizePhone(phone) {
+    return typeof phone === 'string' ? phone.replace(/[^\d+]/g, '') : '';
+  }
+
+  static createTable() {
+    const stmt = db.prepare(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        phone TEXT,
+        location TEXT DEFAULT 'Malta',
+        avatar TEXT,
+        bio TEXT,
+        phone_visible INTEGER DEFAULT 0,
+        email_visible INTEGER DEFAULT 0,
+        location_visible INTEGER DEFAULT 1,
+        is_verified INTEGER DEFAULT 0,
+        email_verified INTEGER NOT NULL DEFAULT 1,
+        is_admin INTEGER NOT NULL DEFAULT 0,
+        is_owner INTEGER NOT NULL DEFAULT 0,
+        is_suspended INTEGER NOT NULL DEFAULT 0,
+        suspension_reason TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    stmt.run();
+    const columns = db.prepare('PRAGMA table_info(users)').all();
+    if (!columns.some((column) => column.name === 'phone_visible')) {
+      db.prepare('ALTER TABLE users ADD COLUMN phone_visible INTEGER DEFAULT 0').run();
+    }
+    if (!columns.some((column) => column.name === 'email_visible')) {
+      db.prepare('ALTER TABLE users ADD COLUMN email_visible INTEGER DEFAULT 0').run();
+    }
+    if (!columns.some((column) => column.name === 'location_visible')) {
+      db.prepare('ALTER TABLE users ADD COLUMN location_visible INTEGER DEFAULT 1').run();
+    }
+    if (!columns.some((column) => column.name === 'email_verified')) {
+      db.prepare('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1').run();
+    }
+    if (!columns.some((column) => column.name === 'is_admin')) {
+      db.prepare('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0').run();
+    }
+    if (!columns.some((column) => column.name === 'is_owner')) {
+      db.prepare('ALTER TABLE users ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0').run();
+    }
+    if (!columns.some((column) => column.name === 'is_suspended')) {
+      db.prepare('ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0').run();
+    }
+    if (!columns.some((column) => column.name === 'suspension_reason')) {
+      db.prepare('ALTER TABLE users ADD COLUMN suspension_reason TEXT').run();
+    }
+
+    if (process.env.OWNER_EMAILS !== undefined) {
+      const ownerEmails = [...this.configuredOwnerEmails()];
+      if (ownerEmails.length > 0) {
+        db.prepare(`UPDATE users SET is_owner = CASE WHEN LOWER(email) IN (${ownerEmails.map(() => '?').join(', ')}) THEN 1 ELSE 0 END`)
+          .run(...ownerEmails);
+      } else {
+        db.prepare('UPDATE users SET is_owner = 0').run();
+      }
+    }
+
+    if (process.env.ADMIN_EMAILS !== undefined) {
+      const adminEmails = [...this.configuredAdminEmails()];
+      if (adminEmails.length > 0) {
+        db.prepare(`UPDATE users SET is_admin = CASE WHEN is_owner = 1 OR LOWER(email) IN (${adminEmails.map(() => '?').join(', ')}) THEN 1 ELSE 0 END`)
+          .run(...adminEmails);
+      } else {
+        db.prepare('UPDATE users SET is_admin = is_owner').run();
+      }
+    } else {
+      db.prepare('UPDATE users SET is_admin = 1 WHERE is_owner = 1').run();
+    }
+  }
+
+  static findByEmail(email) {
+    return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  }
+
+  static findById(id) {
+    return db.prepare('SELECT id, name, email, phone, location, avatar, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, created_at FROM users WHERE id = ?').get(id);
+  }
+
+  static create(userData) {
+    const { id, name, email, password, phone, location, email_verified = 1 } = userData;
+    const hashedPassword = bcrypt.hashSync(password, 10);
+    const normalizedEmail = String(email).toLowerCase();
+    const isOwner = this.configuredOwnerEmails().has(normalizedEmail) ? 1 : 0;
+    const isAdmin = isOwner || this.configuredAdminEmails().has(normalizedEmail) ? 1 : 0;
+    const stmt = db.prepare(`
+      INSERT INTO users (id, name, email, password, phone, location, email_verified, is_admin, is_owner)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    stmt.run(id, name, email, hashedPassword, phone, location, email_verified ? 1 : 0, isAdmin, isOwner);
+    return this.findById(id);
+  }
+
+  static findForModeration(search = '') {
+    const query = typeof search === 'string' ? search.trim() : '';
+    return db.prepare(`
+      SELECT id, name, email, is_admin, is_owner, is_suspended, suspension_reason, created_at
+      FROM users
+      WHERE (? = '' OR name LIKE ? OR email LIKE ?)
+      ORDER BY is_suspended DESC, created_at DESC
+      LIMIT 100
+    `).all(query, `%${query}%`, `%${query}%`);
+  }
+
+  static setSuspended(id, suspended, reason = null) {
+    const result = db.prepare(`
+      UPDATE users
+      SET is_suspended = ?, suspension_reason = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND is_admin = 0
+    `).run(suspended ? 1 : 0, suspended ? reason : null, id);
+    return result.changes ? this.findById(id) : null;
+  }
+
+  static setAdmin(id, isAdmin) {
+    const result = db.prepare(`
+      UPDATE users
+      SET is_admin = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND is_owner = 0
+    `).run(isAdmin ? 1 : 0, id);
+    return result.changes ? this.findById(id) : null;
+  }
+
+  static update(id, updates) {
+    const fields = [];
+    const values = [];
+    const allowedFields = new Set([
+      'name',
+      'phone',
+      'location',
+      'avatar',
+      'bio',
+      'phone_visible',
+      'email_visible',
+      'location_visible',
+    ]);
+    const currentUser = Object.prototype.hasOwnProperty.call(updates, 'phone')
+      ? db.prepare('SELECT phone FROM users WHERE id = ?').get(id)
+      : null;
+    const phoneChanged = currentUser
+      && User.normalizePhone(currentUser.phone) !== User.normalizePhone(updates.phone);
+
+    for (const [key, value] of Object.entries(updates)) {
+      if (allowedFields.has(key)) {
+        fields.push(`${key} = ?`);
+        values.push(value);
+      }
+    }
+    if (phoneChanged) fields.push('is_verified = 0');
+    if (fields.length === 0) return null;
+    values.push(id);
+    const stmt = db.prepare(`UPDATE users SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`);
+    stmt.run(...values);
+    return this.findById(id);
+  }
+
+  static setVerifiedPhone(id, phone) {
+    const result = db.prepare(`
+      UPDATE users
+      SET phone = ?, is_verified = 1, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(phone, id);
+    return result.changes ? this.findById(id) : null;
+  }
+
+  static verifyPassword(plainPassword, hashedPassword) {
+    return bcrypt.compareSync(plainPassword, hashedPassword);
+  }
+}
+
+module.exports = User;

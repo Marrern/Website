@@ -1,0 +1,253 @@
+const express = require('express');
+const router = express.Router();
+const Message = require('../models/Message');
+const Listing = require('../models/Listing');
+const Sale = require('../models/Sale');
+const UserNotification = require('../models/UserNotification');
+const db = require('../config/database');
+const { authMiddleware } = require('../middleware/auth');
+
+function sendWorkflowError(res, error) {
+  if (error.status) {
+    return res.status(error.status).json({ message: error.message });
+  }
+  console.error(error);
+  return res.status(500).json({ message: 'Server error' });
+}
+
+// Create or return the buyer's conversation for a listing.
+router.post('/conversations', authMiddleware, (req, res) => {
+  try {
+    const { listing_id } = req.body;
+    if (!listing_id) {
+      return res.status(400).json({ message: 'listing_id is required' });
+    }
+
+    const listing = Listing.findById(listing_id);
+    if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+    if (listing.status !== 'active' || listing.seller_suspended) {
+      return res.status(409).json({ message: 'This listing is no longer available' });
+    }
+    if (listing.seller_id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot start a conversation with yourself' });
+    }
+
+    const conversation = Message.createConversation(listing_id, req.user.id, listing.seller_id);
+    res.status(200).json({ conversation });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Send a message
+router.post('/', authMiddleware, (req, res) => {
+  try {
+    const { listing_id, receiver_id, content } = req.body;
+
+    if (!listing_id || !receiver_id || typeof content !== 'string') {
+      return res.status(400).json({ message: 'listing_id, receiver_id, and content are required' });
+    }
+
+    const listing = Listing.findById(listing_id);
+    if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+    if (listing.seller_suspended) {
+      return res.status(409).json({ message: 'This account is currently unavailable for messaging.' });
+    }
+    if (req.user.id === receiver_id) {
+      return res.status(400).json({ message: 'You cannot send a message to yourself' });
+    }
+    if (req.user.id !== listing.seller_id && receiver_id !== listing.seller_id) {
+      return res.status(400).json({ message: 'You can only message the other participant in this listing chat' });
+    }
+    const buyerId = req.user.id === listing.seller_id ? receiver_id : req.user.id;
+    if (!Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+    if (!content.trim()) {
+      return res.status(400).json({ message: 'Message content cannot be empty' });
+    }
+
+    const id = require('uuid').v4();
+    const message = db.transaction(() => {
+      const created = Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content });
+      UserNotification.create({
+        userId: receiver_id,
+        type: 'message',
+        actorId: req.user.id,
+        targetType: 'listing',
+        targetId: listing_id,
+        data: { listing_title: listing.title },
+      });
+      return created;
+    })();
+
+    res.status(201).json({ message: 'Message sent', message });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Get conversation for a listing between two users
+router.get('/conversation/:listingId', authMiddleware, (req, res) => {
+  try {
+    const { listingId } = req.params;
+    const { otherUserId } = req.query;
+
+    if (!otherUserId) {
+      return res.status(400).json({ message: 'otherUserId is required' });
+    }
+
+    const listing = Listing.findById(listingId);
+    if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+    if (req.user.id !== listing.seller_id && otherUserId !== listing.seller_id) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+    const buyerId = req.user.id === listing.seller_id ? otherUserId : req.user.id;
+    if (!Message.findConversationByListing(listingId, buyerId, listing.seller_id)) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+
+    const messages = Message.findConversation(listingId, req.user.id, otherUserId);
+    const workflow = Sale.conversationState(listingId, buyerId, listing.seller_id);
+    res.json({ messages, ...workflow });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.post('/conversation/:listingId/offers', authMiddleware, (req, res) => {
+  try {
+    const { listingId } = req.params;
+    const amount = typeof req.body.amount === 'string' && req.body.amount.trim()
+      ? Number(req.body.amount)
+      : req.body.amount;
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0
+      || amount > 1000000000 || Number(amount.toFixed(2)) !== amount) {
+      return res.status(400).json({ message: 'Offer amount must be a positive amount with up to two decimal places' });
+    }
+
+    const listing = Listing.findById(listingId);
+    if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+    if (listing.status !== 'active' || listing.seller_suspended) {
+      return res.status(409).json({ message: 'This listing is no longer available for offers.' });
+    }
+    if (listing.seller_id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot make an offer on your own listing' });
+    }
+    if (!Message.findConversationByListing(listingId, req.user.id, listing.seller_id)) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+
+    const offer = db.transaction(() => {
+      const created = Sale.createOffer({
+        listingId,
+        buyerId: req.user.id,
+        sellerId: listing.seller_id,
+        amount,
+      });
+      UserNotification.create({
+        userId: listing.seller_id,
+        type: 'offer',
+        actorId: req.user.id,
+        targetType: 'listing',
+        targetId: listingId,
+        data: { listing_title: listing.title, amount },
+      });
+      return created;
+    })();
+    res.status(201).json({ offer });
+  } catch (error) {
+    sendWorkflowError(res, error);
+  }
+});
+
+router.put('/offers/:offerId/respond', authMiddleware, (req, res) => {
+  try {
+    const { action } = req.body;
+    if (!['accept', 'decline'].includes(action)) {
+      return res.status(400).json({ message: 'Choose accept or decline' });
+    }
+    const result = Sale.respondToOffer(req.params.offerId, req.user.id, action);
+    res.json(result);
+  } catch (error) {
+    sendWorkflowError(res, error);
+  }
+});
+
+router.put('/sales/:saleId/confirm', authMiddleware, (req, res) => {
+  try {
+    const sale = Sale.confirmPurchase(req.params.saleId, req.user.id);
+    res.json({ sale });
+  } catch (error) {
+    sendWorkflowError(res, error);
+  }
+});
+
+router.post('/sales/:saleId/reviews', authMiddleware, (req, res) => {
+  try {
+    const rating = Number(req.body.rating);
+    const comment = req.body.comment === undefined ? '' : req.body.comment;
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ message: 'Rating must be a whole number from 1 to 5' });
+    }
+    if (typeof comment !== 'string' || comment.trim().length > 1000) {
+      return res.status(400).json({ message: 'Review comments must be 1000 characters or fewer' });
+    }
+
+    const review = Sale.createReview({
+      saleId: req.params.saleId,
+      reviewerId: req.user.id,
+      rating,
+      comment: comment.trim(),
+    });
+    res.status(201).json({ review });
+  } catch (error) {
+    sendWorkflowError(res, error);
+  }
+});
+
+// Get all conversations for a user
+router.get('/conversations', authMiddleware, (req, res) => {
+  try {
+    const conversations = Message.findConversationsByUser(req.user.id);
+    res.json({ conversations });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Mark message as read
+router.put('/:messageId/read', authMiddleware, (req, res) => {
+  try {
+    Message.markAsRead(req.params.messageId, req.user.id);
+    res.json({ message: 'Message marked as read' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Get unread count
+router.get('/unread-count', authMiddleware, (req, res) => {
+  try {
+    const count = Message.unreadCount(req.user.id);
+    res.json({ count });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+module.exports = router;

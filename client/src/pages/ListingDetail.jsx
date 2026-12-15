@@ -1,0 +1,401 @@
+import { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { toast } from 'react-hot-toast';
+import { Mail, MapPin, Share2, MessageCircle, Eye, Calendar, ChevronLeft, Phone, Flag } from 'lucide-react';
+import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
+import { useLanguage } from '../context/LanguageContext';
+import FavoriteButton from '../components/FavoriteButton';
+
+const ListingDetail = () => {
+  const { t, categoryName, formatCurrency, formatNumber, formatDate } = useLanguage();
+  const { id } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [listing, setListing] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [contactingSeller, setContactingSeller] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [reportReason, setReportReason] = useState('suspected_scam');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSaving, setReportSaving] = useState(false);
+
+  useEffect(() => {
+    api.get(`/listings/${id}`)
+      .then(res => {
+        setListing(res.data.listing);
+        setLoading(false);
+      })
+      .catch(() => {
+        toast.error(t('listing.load_failed'));
+        setLoading(false);
+      });
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-maltablue"></div>
+      </div>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center text-center">
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900">{t('listing.not_found')}</h2>
+          <p className="text-gray-500">{t('listing.not_found_description')}</p>
+          <Link to="/" className="mt-4 inline-block btn-primary">{t('listing.go_home')}</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isOwner = user && listing.seller_id === user.id;
+  const fallbackImage = '/images/listings/listing-placeholder.svg';
+  const mainImage = listing.images && listing.images.length > 0 ? listing.images[0] : fallbackImage;
+  const handleImageError = (event) => {
+    event.currentTarget.onerror = null;
+    event.currentTarget.src = fallbackImage;
+  };
+  const vehicleDetails = listing.vehicle_details;
+  const listingAttributeFields = LISTING_ATTRIBUTES[listing.category_slug]
+    || LISTING_ATTRIBUTES[listing.parent_category_slug]
+    || [];
+  const listingAttributeSpecs = listingAttributeFields.flatMap((field) => {
+    const value = listing.attributes?.[field.name];
+    if (value === undefined || value === null || value === '') return [];
+    const option = field.options?.find((item) => item.value === value);
+    const optionLabel = option ? t(`option.${option.value}`) : null;
+    return [[t(`attribute.${field.name}`), optionLabel || (field.unit ? `${value} ${field.unit}` : value)]];
+  });
+  const vehicleSpecs = vehicleDetails ? [
+    [t('vehicle.make'), vehicleDetails.make],
+    [t('vehicle.model'), vehicleDetails.model],
+    [t('vehicle.year'), vehicleDetails.year],
+    [t('detail.mileage'), vehicleDetails.mileage_km != null ? `${formatNumber(Number(vehicleDetails.mileage_km))} km` : null],
+    [t('detail.fuel'), vehicleDetails.fuel_type],
+    [t('detail.transmission'), vehicleDetails.transmission],
+    [t('detail.body_type'), vehicleDetails.body_type],
+    [t('detail.version'), vehicleDetails.trim],
+    [t('detail.engine_size'), vehicleDetails.engine_cc ? `${formatNumber(Number(vehicleDetails.engine_cc))} cc` : null],
+    [t('detail.power'), vehicleDetails.power_hp ? `${vehicleDetails.power_hp} hp` : null],
+    [t('detail.drivetrain'), vehicleDetails.drivetrain],
+    [t('detail.colour'), vehicleDetails.color],
+    [t('detail.doors'), vehicleDetails.doors],
+    [t('detail.seats'), vehicleDetails.seats],
+    [t('detail.previous_owners'), vehicleDetails.owners],
+    [t('detail.first_registration'), vehicleDetails.registration_year],
+    [t('detail.vrt'), vehicleDetails.vrt_valid_until],
+    [t('detail.service_history'), vehicleDetails.service_history],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== '') : [];
+  const formatVehicleValue = (value) => {
+    const translated = t(`option.${value}`);
+    return translated === `option.${value}`
+      ? String(value).replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+      : translated;
+  };
+  const contactSeller = async () => {
+    setContactingSeller(true);
+    try {
+      const response = await api.post('/messages/conversations', { listing_id: listing.id });
+      navigate('/messages', { state: { conversation: response.data.conversation } });
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('listing.contact_failed'));
+    } finally {
+      setContactingSeller(false);
+    }
+  };
+
+  const submitReport = async (event) => {
+    event.preventDefault();
+    setReportSaving(true);
+    try {
+      await api.post(`/listings/${encodeURIComponent(listing.id)}/report`, {
+        reason: reportReason,
+        details: reportDetails,
+      });
+      setReportSubmitted(true);
+      setReporting(false);
+      toast.success(t('report.submitted'));
+    } catch (error) {
+      toast.error(error.response?.data?.code === 'REPORT_ALREADY_EXISTS'
+        ? t('report.already_reported')
+        : error.response?.data?.message || t('report.submit_failed'));
+    } finally {
+      setReportSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <Link to="/" className="inline-flex items-center gap-2 text-sm text-maltablue hover:underline mb-4">
+        <ChevronLeft size={16} /> {t('listing.back_home')}
+      </Link>
+
+      <div className="relative">
+        <img
+          src={mainImage}
+          alt={listing.title}
+          onError={handleImageError}
+          className="w-full h-[400px] object-cover rounded-xl bg-gray-200"
+        />
+        <FavoriteButton listing={listing} />
+        {listing.images && listing.images.length > 1 && (
+          <div className="absolute bottom-4 left-4 flex gap-2">
+            {listing.images.slice(0, 4).map((img, i) => (
+              <img
+                key={i}
+                src={img}
+                alt=""
+                onError={handleImageError}
+                className="w-12 h-12 rounded object-cover border-2 border-white shadow-sm"
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          <h1 className="text-2xl font-bold text-gray-900">{listing.title}</h1>
+          {listing.status === 'sold' && (
+            <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800">
+              {t('listing.sold')}
+            </span>
+          )}
+          <div className="flex items-center gap-4 mb-2">
+            <span className="text-3xl font-bold text-maltablue">
+              {listing.price ? formatCurrency(listing.price) : t('listing.price_on_request')}
+            </span>
+            {listing.condition && (
+              <span className="px-2 py-1 rounded bg-gray-100 text-gray-600 text-xs font-medium uppercase">
+                {listing.condition}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 text-gray-600 text-sm mb-1">
+            <MapPin size={16} />
+            <span>{listing.location}</span>
+          </div>
+          <div className="flex items-center gap-3 text-gray-600 text-sm mb-4">
+            <Calendar size={16} />
+            <span>{formatDate(new Date(listing.created_at))}</span>
+          </div>
+          {vehicleSpecs.length > 0 && (
+            <section aria-labelledby="vehicle-specs-heading" className="rounded-xl border border-gray-200 bg-gray-50 p-5">
+              <h2 id="vehicle-specs-heading" className="mb-4 text-lg font-semibold text-gray-900">{t('listing.vehicle_specs')}</h2>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {vehicleSpecs.map(([label, value]) => (
+                  <div key={label} className="rounded-lg border border-gray-100 bg-white p-3">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</dt>
+                    <dd className="mt-1 font-semibold text-gray-900">{formatVehicleValue(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {listingAttributeSpecs.length > 0 && (
+            <section aria-labelledby="listing-attributes-heading" className="rounded-xl border border-gray-200 bg-gray-50 p-5">
+              <h2 id="listing-attributes-heading" className="mb-4 text-lg font-semibold text-gray-900">{t('listing.more_details')}</h2>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {listingAttributeSpecs.map(([label, value]) => (
+                  <div key={label} className="rounded-lg border border-gray-100 bg-white p-3">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</dt>
+                    <dd className="mt-1 font-semibold text-gray-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <div className="bg-gray-50 rounded-xl p-6">
+            <h3 className="font-semibold text-gray-900 mb-3">{t('listing.description')}</h3>
+            <p className="text-gray-700 leading-relaxed whitespace-pre-line">{listing.description || t('listing.no_description')}</p>
+          </div>
+          <div className="bg-gray-50 rounded-xl p-6">
+            <h3 className="font-semibold text-gray-900 mb-3">{t('listing.seller_info')}</h3>
+            <div className="flex items-center gap-4">
+              <img
+                src={listing.seller_avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + listing.seller_name}
+                alt={t('listing.seller_avatar')}
+                className="w-12 h-12 rounded-full"
+              />
+              <div>
+                <Link to={`/users/${listing.seller_id}`} className="font-semibold text-gray-900 hover:text-maltablue hover:underline">
+                  {listing.seller_name}
+                </Link>
+                {listing.seller_location && (
+                  <p className="flex items-center gap-1 text-sm text-gray-500"><MapPin size={13} /> {listing.seller_location}</p>
+                )}
+                {listing.seller_phone && (
+                  <a href={`tel:${listing.seller_phone}`} className="mt-1 flex items-center gap-1 text-sm text-maltablue hover:underline"><Phone size={13} /> {listing.seller_phone}</a>
+                )}
+                {listing.seller_email && (
+                  <a href={`mailto:${listing.seller_email}`} className="mt-1 flex items-center gap-1 text-sm text-maltablue hover:underline"><Mail size={13} /> {listing.seller_email}</a>
+                )}
+                {listing.seller_verified && (
+                  <span className="flex items-center gap-1 text-xs text-green-600 mt-1">
+                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full" /> {t('listing.verified')}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="lg:col-span-1 space-y-6">
+          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm sticky top-6">
+            <div className="mb-6">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('listing.price_label')}</p>
+              <p className="text-3xl font-bold text-gray-900">
+                {listing.price ? formatCurrency(listing.price) : t('listing.contact')}
+              </p>
+            </div>
+            {!user ? (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-600 mb-2">{t('listing.login_to_contact')}</p>
+                <Link to="/login" className="btn-primary w-full py-3 flex items-center justify-center">
+                  {t('listing.login')}
+                </Link>
+              </div>
+            ) : isOwner && listing.status === 'sold' ? (
+              <p className="rounded-lg bg-emerald-50 px-4 py-3 text-center font-semibold text-emerald-800">
+                {t('listing.sold')}
+              </p>
+            ) : isOwner ? (
+              <div className="space-y-3">
+                <Link to={`/edit-listing/${id}`} className="btn-outline w-full py-3 flex items-center justify-center">
+                  {t('listing.edit')}
+                </Link>
+                <button
+                  onClick={() => {
+                    if (window.confirm(t('listing.confirm_delete'))) {
+                      api.delete(`/listings/${id}`)
+                        .then(() => {
+                          toast.success(t('listing.deleted'));
+                          navigate('/my-listings');
+                        })
+                        .catch(() => toast.error(t('listing.delete_failed')));
+                    }
+                  }}
+                  className="w-full py-3 bg-red-50 text-red-600 border border-red-100 rounded-lg font-medium hover:bg-red-100 transition-colors"
+                >
+                  {t('listing.delete')}
+                </button>
+              </div>
+            ) : listing.status === 'sold' ? (
+              <p className="rounded-lg bg-emerald-50 px-4 py-3 text-center font-semibold text-emerald-800">
+                {t('listing.sold')}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <button
+                  onClick={contactSeller}
+                  disabled={contactingSeller}
+                  className="btn-primary w-full py-3 flex items-center justify-center gap-2"
+                >
+                  <MessageCircle size={20} /> {contactingSeller ? t('listing.opening_chat') : t('listing.contact')}
+                </button>
+                <button
+                  onClick={() => {
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(window.location.href);
+                      toast.success(t('listing.link_copied'));
+                    }
+                  }}
+                  className="btn-secondary w-full py-3 flex items-center justify-center gap-2"
+                >
+                  <Share2 size={18} /> {t('listing.share')}
+                </button>
+              </div>
+            )}
+            {listing.status === 'active' && !isOwner && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                {reportSubmitted ? (
+                  <p role="status" className="text-sm text-emerald-700">{t('report.submitted')}</p>
+                ) : reporting && user ? (
+                  <form onSubmit={submitReport} className="space-y-3">
+                    <label htmlFor="listing-report-reason" className="block text-sm font-medium text-gray-700">
+                      {t('report.reason')}
+                    </label>
+                    <select
+                      id="listing-report-reason"
+                      className="input"
+                      value={reportReason}
+                      onChange={(event) => setReportReason(event.target.value)}
+                    >
+                      <option value="suspected_scam">{t('report.suspected_scam')}</option>
+                      <option value="prohibited_item">{t('report.prohibited_item')}</option>
+                      <option value="misleading">{t('report.misleading')}</option>
+                      <option value="duplicate">{t('report.duplicate')}</option>
+                      <option value="other">{t('report.other')}</option>
+                    </select>
+                    <label htmlFor="listing-report-details" className="block text-sm font-medium text-gray-700">
+                      {t('report.details')}
+                    </label>
+                    <textarea
+                      id="listing-report-details"
+                      rows={3}
+                      maxLength={1000}
+                      className="input"
+                      value={reportDetails}
+                      onChange={(event) => setReportDetails(event.target.value)}
+                      placeholder={t('report.details_placeholder')}
+                    />
+                    <button type="submit" disabled={reportSaving} className="btn-primary w-full py-2">
+                      {reportSaving ? t('report.submitting') : t('report.submit')}
+                    </button>
+                    <button type="button" onClick={() => setReporting(false)} className="w-full py-1 text-sm text-gray-500 hover:text-gray-800">
+                      {t('report.cancel')}
+                    </button>
+                  </form>
+                ) : !user ? (
+                  <Link to="/login" className="inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline">
+                    <Flag size={16} /> {t('report.login_to_report')}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setReporting(true)}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
+                  >
+                    <Flag size={16} /> {t('report.button')}
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="pt-6 border-t border-gray-100">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('listing.details')}</p>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between text-gray-600">
+                  <span>{t('listing.category')}</span>
+                  {listing.category_slug ? (
+                    <Link to={`/category/${listing.category_slug}`} className="font-medium text-maltablue hover:underline">
+                      {[
+                        listing.parent_category_slug && categoryName(listing.parent_category_slug, listing.parent_category_name),
+                        listing.category_slug && categoryName(listing.category_slug, listing.category_name),
+                      ].filter(Boolean).join(' / ')}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{t('listing.general')}</span>
+                  )}
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>{t('listing.condition')}</span>
+                  <span className="font-medium">{t(`condition.${listing.condition || 'used'}`)}</span>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>{t('listing.views')}</span>
+                  <span className="font-medium">{listing.views}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ListingDetail;

@@ -1,0 +1,124 @@
+const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'suq-sale-test-'));
+process.env.DATABASE_PATH = path.join(temporaryDirectory, 'test.sqlite');
+
+const db = require('../config/database');
+const Sale = require('../models/Sale');
+
+db.exec(`
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    avatar TEXT
+  );
+  CREATE TABLE listings (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    seller_id TEXT NOT NULL REFERENCES users(id),
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE conversations (
+    id TEXT PRIMARY KEY,
+    listing_id TEXT NOT NULL REFERENCES listings(id),
+    buyer_id TEXT NOT NULL REFERENCES users(id),
+    seller_id TEXT NOT NULL REFERENCES users(id)
+  );
+`);
+Sale.createTables();
+
+after(() => {
+  db.close();
+  fs.rmSync(temporaryDirectory, { recursive: true, force: true });
+  delete process.env.DATABASE_PATH;
+});
+
+test('offers require seller acceptance, mutual completion, and seller-first reviews', () => {
+  db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('buyer', 'Buyer');
+  db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('seller', 'Seller');
+  db.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing', 'Lamp', 'seller');
+  db.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
+    .run('conversation', 'listing', 'buyer', 'seller');
+
+  const offer = Sale.createOffer({
+    listingId: 'listing',
+    buyerId: 'buyer',
+    sellerId: 'seller',
+    amount: 25.5,
+  });
+  assert.equal(offer.status, 'pending');
+  assert.throws(() => Sale.respondToOffer(offer.id, 'buyer', 'accept'), { status: 403 });
+
+  const accepted = Sale.respondToOffer(offer.id, 'seller', 'accept');
+  assert.equal(accepted.offer.status, 'accepted');
+  assert.equal(accepted.sale.status, 'awaiting_confirmation');
+
+  const firstConfirmation = Sale.confirmPurchase(accepted.sale.id, 'seller');
+  assert.equal(firstConfirmation.status, 'awaiting_confirmation');
+  assert.throws(
+    () => Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'seller', rating: 5, comment: '' }),
+    { status: 409 }
+  );
+
+  const completed = Sale.confirmPurchase(accepted.sale.id, 'buyer');
+  assert.equal(completed.status, 'completed');
+  assert.equal(db.prepare('SELECT status FROM listings WHERE id = ?').get('listing').status, 'sold');
+  assert.throws(
+    () => Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'buyer', rating: 4, comment: '' }),
+    { status: 409 }
+  );
+  assert.throws(
+    () => Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'seller', rating: 6, comment: '' }),
+    { status: 400 }
+  );
+
+  Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'seller', rating: 5, comment: 'Great buyer' });
+  assert.throws(
+    () => Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'seller', rating: 5, comment: '' }),
+    { status: 409 }
+  );
+  Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'buyer', rating: 4, comment: 'Smooth sale' });
+
+  const sellerRatings = Sale.getReviewsForUser('seller');
+  assert.equal(sellerRatings.average, 4);
+  assert.equal(sellerRatings.count, 1);
+  assert.deepEqual({
+    rating: sellerRatings.reviews[0].rating,
+    comment: sellerRatings.reviews[0].comment,
+    reviewer_id: sellerRatings.reviews[0].reviewer_id,
+    listing_title: sellerRatings.reviews[0].listing_title,
+  }, {
+    rating: 4,
+    comment: 'Smooth sale',
+    reviewer_id: 'buyer',
+    listing_title: 'Lamp',
+  });
+  const buyerRatings = Sale.getReviewsForUser('buyer');
+  assert.equal(buyerRatings.average, 5);
+  assert.equal(buyerRatings.count, 1);
+});
+
+test('declined offers cannot be accepted and only participants can offer', () => {
+  db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('other', 'Other');
+  db.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing-2', 'Chair', 'seller');
+  db.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
+    .run('conversation-2', 'listing-2', 'buyer', 'seller');
+
+  assert.throws(
+    () => Sale.createOffer({ listingId: 'listing-2', buyerId: 'other', sellerId: 'seller', amount: 10 }),
+    { status: 404 }
+  );
+  const offer = Sale.createOffer({
+    listingId: 'listing-2',
+    buyerId: 'buyer',
+    sellerId: 'seller',
+    amount: 10,
+  });
+  assert.equal(Sale.respondToOffer(offer.id, 'seller', 'decline').offer.status, 'declined');
+  assert.throws(() => Sale.respondToOffer(offer.id, 'seller', 'accept'), { status: 409 });
+});

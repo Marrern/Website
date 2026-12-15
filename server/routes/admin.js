@@ -1,0 +1,304 @@
+const express = require('express');
+const db = require('../config/database');
+const User = require('../models/User');
+const Listing = require('../models/Listing');
+const ListingReport = require('../models/ListingReport');
+const ModerationAction = require('../models/ModerationAction');
+const AuditLog = require('../models/AuditLog');
+const AdminNotification = require('../models/AdminNotification');
+const { authMiddleware, adminMiddleware, ownerMiddleware } = require('../middleware/auth');
+
+const router = express.Router();
+const adminOnly = [authMiddleware, adminMiddleware];
+const ownerOnly = [authMiddleware, adminMiddleware, ownerMiddleware];
+
+router.get('/notifications', adminOnly, (req, res) => {
+  try {
+    return res.json(AdminNotification.findForUser(req.user.id));
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.patch('/notifications/read-all', adminOnly, (req, res) => {
+  try {
+    AdminNotification.markAllRead(req.user.id);
+    return res.json(AdminNotification.findForUser(req.user.id));
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.patch('/notifications/:id/read', adminOnly, (req, res) => {
+  try {
+    const notification = AdminNotification.markRead(req.params.id, req.user.id);
+    if (!notification) return res.status(404).json({ message: 'Notification not found.' });
+    return res.json({ notification });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.get('/audit-log', adminOnly, (req, res) => {
+  const limit = req.query.limit === undefined ? 100 : Number(req.query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+    return res.status(400).json({ message: 'Choose a limit between 1 and 200.' });
+  }
+  try {
+    return res.json({ entries: AuditLog.findRecent(limit) });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+function moderationError(message) {
+  const error = new Error(message);
+  error.code = 'MODERATION_CONFLICT';
+  return error;
+}
+
+function handleModerationError(res, error) {
+  if (error.code === 'MODERATION_CONFLICT') {
+    return res.status(409).json({ message: error.message });
+  }
+  console.error(error);
+  return res.status(500).json({ message: 'Server error' });
+}
+
+router.get('/overview', adminOnly, (req, res) => {
+  try {
+    const pendingReports = db.prepare("SELECT COUNT(*) AS count FROM listing_reports WHERE status = 'pending'").get().count;
+    const activeListings = db.prepare(`
+      SELECT COUNT(*) AS count
+      FROM listings l
+      JOIN users u ON u.id = l.seller_id
+      WHERE l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
+    `).get().count;
+    const suspendedUsers = db.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended = 1').get().count;
+    return res.json({ pendingReports, activeListings, suspendedUsers });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.get('/reports', adminOnly, (req, res) => {
+  const status = req.query.status || 'pending';
+  if (!['pending', 'dismissed', 'actioned'].includes(status)) {
+    return res.status(400).json({ message: 'Choose a valid report status.' });
+  }
+  try {
+    return res.json({ reports: ListingReport.findAll(status) });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.patch('/reports/:id', adminOnly, (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { action, note } = body;
+  if (!['dismiss', 'remove_listing', 'suspend_seller'].includes(action)) {
+    return res.status(400).json({ message: 'Choose a valid moderation action.' });
+  }
+  if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) {
+    return res.status(400).json({ message: 'Moderator notes must be 500 characters or fewer.' });
+  }
+
+  try {
+    const result = db.transaction(() => {
+      const report = ListingReport.findById(req.params.id);
+      if (!report || report.status !== 'pending') {
+        throw moderationError('This report has already been reviewed or no longer exists.');
+      }
+
+      let actionName = 'dismiss_report';
+      let noteValue = note?.trim() || null;
+      if (action === 'remove_listing') {
+        const listing = Listing.findById(report.listing_id);
+        if (!listing) throw moderationError('The reported listing no longer exists.');
+        if (listing.status === 'active' && !Listing.setModerationStatus(listing.id, 'removed')) {
+          throw moderationError('The listing could not be removed.');
+        }
+        if (listing.status === 'sold') throw moderationError('Sold listings cannot be removed through this action.');
+        actionName = 'remove_listing';
+      } else if (action === 'suspend_seller') {
+        const listing = Listing.findById(report.listing_id);
+        if (!listing) throw moderationError('The reported listing no longer exists.');
+        const seller = User.findById(listing.seller_id);
+        if (!seller) throw moderationError('The listing owner no longer exists.');
+        if (seller.is_admin || seller.id === req.user.id) {
+          throw moderationError('Administrator accounts cannot be suspended through a listing report.');
+        }
+        if (!seller.is_suspended && !User.setSuspended(seller.id, true, noteValue || 'Suspended after a listing report.')) {
+          throw moderationError('The account could not be suspended.');
+        }
+        noteValue = noteValue || 'Suspended after a listing report.';
+        actionName = 'suspend_user';
+      }
+
+      const nextStatus = action === 'dismiss' ? 'dismissed' : 'actioned';
+      if (!ListingReport.resolve(report.id, req.user.id, nextStatus, noteValue).changes) {
+        throw moderationError('This report has already been reviewed.');
+      }
+      ModerationAction.create({
+        adminId: req.user.id,
+        action: actionName,
+        targetType: 'report',
+        targetId: report.id,
+        reason: noteValue || report.reason,
+      });
+      return { id: report.id, status: nextStatus };
+    })();
+    return res.json({ report: result });
+  } catch (error) {
+    return handleModerationError(res, error);
+  }
+});
+
+router.get('/listings', adminOnly, (req, res) => {
+  const status = req.query.status || 'active';
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  if (!['active', 'removed', 'sold', 'unavailable', 'expired'].includes(status) || search.length > 100) {
+    return res.status(400).json({ message: 'Choose valid listing filters.' });
+  }
+  try {
+    return res.json({ listings: Listing.findForModeration({ status, search }) });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.patch('/listings/:id', adminOnly, (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { status, reason } = body;
+  if (!['active', 'removed'].includes(status)) {
+    return res.status(400).json({ message: 'Choose active or removed as the listing status.' });
+  }
+  if (typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 500) {
+    return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
+  }
+  try {
+    const result = db.transaction(() => {
+      const listing = Listing.findById(req.params.id);
+      if (!listing) throw moderationError('Listing not found.');
+      const updatedListing = Listing.setModerationStatus(listing.id, status);
+      if (!updatedListing) {
+        throw moderationError('Only active listings can be removed, and only removed listings can be restored.');
+      }
+      ModerationAction.create({
+        adminId: req.user.id,
+        action: status === 'removed' ? 'remove_listing' : 'restore_listing',
+        targetType: 'listing',
+        targetId: listing.id,
+        reason: reason.trim(),
+      });
+      return updatedListing;
+    })();
+    return res.json({ listing: result });
+  } catch (error) {
+    return handleModerationError(res, error);
+  }
+});
+
+router.get('/users', adminOnly, (req, res) => {
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  if (search.length > 100) return res.status(400).json({ message: 'Search must be 100 characters or fewer.' });
+  try {
+    return res.json({ users: User.findForModeration(search) });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.patch('/users/:id', adminOnly, (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { suspended, reason } = body;
+  if (typeof suspended !== 'boolean') {
+    return res.status(400).json({ message: 'Choose whether this account should be suspended.' });
+  }
+  if (typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 500) {
+    return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
+  }
+  try {
+    const result = db.transaction(() => {
+      const target = User.findById(req.params.id);
+      if (!target) throw moderationError('User not found.');
+      if (target.is_admin || target.id === req.user.id) {
+        throw moderationError('Administrator accounts cannot be suspended or restored here.');
+      }
+      if (Boolean(target.is_suspended) === suspended) {
+        throw moderationError(suspended ? 'This account is already suspended.' : 'This account is not suspended.');
+      }
+      const updatedUser = User.setSuspended(target.id, suspended, reason.trim());
+      if (!updatedUser) throw moderationError('The account could not be updated.');
+      ModerationAction.create({
+        adminId: req.user.id,
+        action: suspended ? 'suspend_user' : 'restore_user',
+        targetType: 'user',
+        targetId: target.id,
+        reason: reason.trim(),
+      });
+      return {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        is_suspended: Boolean(updatedUser.is_suspended),
+        suspension_reason: updatedUser.suspension_reason,
+      };
+    })();
+    return res.json({ user: result });
+  } catch (error) {
+    return handleModerationError(res, error);
+  }
+});
+
+router.patch('/users/:id/role', ownerOnly, (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { is_admin: isAdmin, reason } = body;
+  if (typeof isAdmin !== 'boolean') {
+    return res.status(400).json({ message: 'Choose whether this user should have administrator access.' });
+  }
+  if (typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 500) {
+    return res.status(400).json({ message: 'Provide a reason between 3 and 500 characters.' });
+  }
+  try {
+    const result = db.transaction(() => {
+      const target = User.findById(req.params.id);
+      if (!target) throw moderationError('User not found.');
+      if (target.is_owner || target.id === req.user.id) {
+        throw moderationError('Owner access cannot be changed here.');
+      }
+      if (Boolean(target.is_admin) === isAdmin) {
+        throw moderationError(isAdmin ? 'This user is already an administrator.' : 'This user is not an administrator.');
+      }
+      const updatedUser = User.setAdmin(target.id, isAdmin);
+      if (!updatedUser) throw moderationError('Administrator access could not be updated.');
+      ModerationAction.create({
+        adminId: req.user.id,
+        action: isAdmin ? 'grant_admin' : 'revoke_admin',
+        targetType: 'user',
+        targetId: target.id,
+        reason: reason.trim(),
+      });
+      return {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        is_admin: Boolean(updatedUser.is_admin),
+        is_owner: Boolean(updatedUser.is_owner),
+      };
+    })();
+    return res.json({ user: result });
+  } catch (error) {
+    return handleModerationError(res, error);
+  }
+});
+
+module.exports = router;

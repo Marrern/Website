@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { CalendarDays, MapPin, ShieldCheck, Star } from 'lucide-react';
+import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
+import UserReviews from '../components/UserReviews';
+
+const PublicProfile = () => {
+  const { id } = useParams();
+  const { t, formatCurrency, formatDate } = useLanguage();
+  const [profile, setProfile] = useState(null);
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    Promise.all([
+      api.get(`/users/${id}`),
+      api.get(`/users/${id}/listings`),
+    ])
+      .then(([profileResponse, listingsResponse]) => {
+        if (!active) return;
+        setProfile(profileResponse.data);
+        setListings(listingsResponse.data.listings || []);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setLoadError(error.response?.status === 404
+          ? t('profile.profile_not_found')
+          : t('profile.public_load_failed'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [id, t]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-maltablue" />
+      </div>
+    );
+  }
+
+  if (loadError || !profile?.user) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-xl border border-gray-200 bg-white p-8 text-center">
+        <h1 className="text-xl font-bold text-gray-900">{t('profile.member_profile')}</h1>
+        <p className="mt-2 text-gray-600">{loadError || t('profile.public_load_failed')}</p>
+        <Link to="/" className="mt-5 inline-block text-sm font-semibold text-maltablue hover:underline">
+          {t('listing.back_home')}
+        </Link>
+      </div>
+    );
+  }
+
+  const { user, reviews = [] } = profile;
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="h-32 bg-gradient-to-r from-suqteal via-suqemerald to-emerald-600" />
+        <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end">
+          {user.avatar ? (
+            <img src={user.avatar} alt="" className="-mt-12 h-24 w-24 rounded-2xl border-4 border-white object-cover shadow" />
+          ) : (
+            <div className="-mt-12 flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-white text-3xl font-black text-maltablue shadow">
+              {user.name?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+          )}
+          <div className="flex-1 pb-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold text-gray-900">{user.name}</h1>
+              {user.is_verified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                  <ShieldCheck size={14} /> {t('profile.verified')}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-gray-600">{user.bio || t('profile.marketplace_member')}</p>
+            <div className="mt-3 flex flex-wrap gap-4 text-sm text-gray-500">
+              {user.location && <span className="inline-flex items-center gap-1"><MapPin size={15} />{user.location}</span>}
+              {user.created_at && (
+                <span className="inline-flex items-center gap-1">
+                  <CalendarDays size={15} />{t('profile.member_since', { year: formatDate(new Date(user.created_at), { year: 'numeric' }) })}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+            <Star size={16} className="fill-suqgold text-suqgold" />
+            {user.rating === null ? '—' : Number(user.rating).toFixed(1)}
+            <span className="font-normal text-gray-600">
+              ({t(user.review_count === 1 ? 'profile.review_count_one' : 'profile.review_count', { count: user.review_count || 0 })})
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-lg font-bold text-gray-900">{t('profile.public_listings')}</h2>
+          {listings.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-500">{t('profile.no_public_listings')}</p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {listings.map((listing) => (
+                <Link
+                  key={listing.id}
+                  to={`/listings/${listing.id}`}
+                  className="overflow-hidden rounded-xl border border-gray-200 transition-colors hover:border-maltablue"
+                >
+                  <img
+                    src={listing.images?.[0] || '/images/listings/listing-placeholder.svg'}
+                    alt=""
+                    className="h-36 w-full bg-gray-100 object-cover"
+                  />
+                  <div className="p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="line-clamp-2 font-semibold text-gray-900">{listing.title}</h3>
+                      {listing.status === 'sold' && (
+                        <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800">
+                          {t('profile.listing_sold')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-sm font-bold text-maltablue">
+                      {listing.price ? formatCurrency(listing.price) : t('listing.price_on_request')}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+        <UserReviews rating={user.rating} reviewCount={user.review_count} reviews={reviews} />
+      </div>
+    </div>
+  );
+};
+
+export default PublicProfile;

@@ -1,0 +1,561 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { toast } from 'react-hot-toast';
+import { ChevronLeft, MessageCircle, Search, Send, Star, User } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+
+const SUGGESTED_MESSAGES = [
+  'messages.suggestion_available',
+  'messages.suggestion_details',
+  'messages.suggestion_viewing',
+];
+
+const Messages = () => {
+  const { t, formatCurrency, formatDate, formatTime } = useLanguage();
+  const { user } = useAuth();
+  const location = useLocation();
+  const [conversations, setConversations] = useState([]);
+  const [activeConversation, setActiveConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [offerAmount, setOfferAmount] = useState('');
+  const [offers, setOffers] = useState([]);
+  const [sale, setSale] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [listingStatus, setListingStatus] = useState(null);
+  const [purchaseInProgress, setPurchaseInProgress] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
+
+  const loadConversations = () => api.get('/messages/conversations')
+    .then((res) => setConversations(res.data.conversations || []));
+
+  const loadConversationData = useCallback(async (conversation) => {
+    const response = await api.get(
+      `/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`
+    );
+    setMessages(response.data.messages || []);
+    setOffers(response.data.offers || []);
+    setSale(response.data.sale || null);
+    setReviews(response.data.reviews || []);
+    setListingStatus(response.data.listing_status || null);
+    setPurchaseInProgress(Boolean(response.data.purchase_in_progress));
+  }, []);
+
+  useEffect(() => {
+    loadConversations()
+      .catch(() => toast.error(t('messages.failed_conversations')));
+  }, []);
+
+  useEffect(() => {
+    const target = location.state?.conversation;
+    if (!target || !user?.id) return;
+    const isBuyer = target.buyer_id === user.id;
+    const conversation = {
+      ...target,
+      other_user_id: isBuyer ? target.seller_id : target.buyer_id,
+      other_user_name: isBuyer ? target.seller_name : target.buyer_name,
+    };
+
+    setActiveConversation(conversation);
+    setMessages([]);
+    setOffers([]);
+    setSale(null);
+    setReviews([]);
+    setPurchaseInProgress(false);
+    loadConversationData(conversation)
+      .catch(() => toast.error(t('messages.failed_messages')));
+  }, [location.state, user?.id]);
+
+  useEffect(() => {
+    if (!activeConversation) return undefined;
+    let requestPending = false;
+    let errorNotified = false;
+    const intervalId = window.setInterval(async () => {
+      if (requestPending) return;
+      requestPending = true;
+      try {
+        await loadConversationData(activeConversation);
+        errorNotified = false;
+      } catch {
+        if (!errorNotified) {
+          toast.error(t('messages.failed_messages'));
+          errorNotified = true;
+        }
+      } finally {
+        requestPending = false;
+      }
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [activeConversation, loadConversationData, t]);
+
+  const selectConversation = (conversation) => {
+    setActiveConversation(conversation);
+    setMessages([]);
+    setOffers([]);
+    setSale(null);
+    setReviews([]);
+    setPurchaseInProgress(false);
+    loadConversationData(conversation)
+      .catch(() => toast.error(t('messages.failed_messages')));
+  };
+
+  const refreshWorkflow = () => loadConversationData(activeConversation);
+
+  const makeOffer = async (event) => {
+    event.preventDefault();
+    if (!activeConversation || !offerAmount) return;
+    setWorkflowLoading(true);
+    try {
+      try {
+        const response = await api.post(`/messages/conversation/${activeConversation.listing_id}/offers`, {
+          amount: offerAmount,
+        });
+        setOffers((currentOffers) => [...currentOffers, response.data.offer]);
+        setOfferAmount('');
+        toast.success(t('messages.offer_sent'));
+      } catch (error) {
+        toast.error(error.response?.data?.message || t('messages.offer_failed'));
+        return;
+      }
+
+      try {
+        await refreshWorkflow();
+      } catch {
+        toast.error(t('messages.failed_messages'));
+      }
+      loadConversations()
+        .catch(() => toast.error(t('messages.failed_conversations')));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const respondToOffer = async (offerId, action) => {
+    setWorkflowLoading(true);
+    try {
+      await api.put(`/messages/offers/${offerId}/respond`, { action });
+      await refreshWorkflow();
+      await loadConversations();
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('messages.offer_response_failed'));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const confirmPurchase = async () => {
+    if (!sale) return;
+    setWorkflowLoading(true);
+    try {
+      await api.put(`/messages/sales/${sale.id}/confirm`);
+      await refreshWorkflow();
+      await loadConversations();
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('messages.confirm_failed'));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const publishReview = async (event) => {
+    event.preventDefault();
+    if (!sale || reviewRating < 1) return;
+    setWorkflowLoading(true);
+    try {
+      await api.post(`/messages/sales/${sale.id}/reviews`, {
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+      setReviewRating(0);
+      setReviewComment('');
+      await refreshWorkflow();
+      await loadConversations();
+      toast.success(t('messages.review_published'));
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('messages.review_failed'));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const sendMessage = async (event) => {
+    event.preventDefault();
+    if (!input.trim() || !activeConversation) return;
+    setLoading(true);
+    try {
+      await api.post('/messages', {
+        listing_id: activeConversation.listing_id,
+        receiver_id: activeConversation.other_user_id,
+        content: input,
+      });
+      const newMessage = {
+        id: Date.now().toString(),
+        content: input,
+        sender_id: user.id,
+        created_at: new Date().toISOString(),
+        sender_name: user.name,
+      };
+      setMessages((currentMessages) => [...currentMessages, newMessage]);
+      setInput('');
+      loadConversations();
+    } catch (error) {
+      toast.error(t('messages.failed_send'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredConversations = conversations.filter((conversation) =>
+    (conversation.other_user_name || 'User').toLowerCase().includes(query.toLowerCase())
+    || (conversation.listing_title || '').toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div className="flex h-[calc(100vh-160px)] min-h-0 flex-col md:flex-row">
+      <section className={`${activeConversation ? 'hidden md:flex' : 'flex'} min-h-0 flex-1 flex-col border-r border-gray-200 bg-white md:w-72 md:flex-none lg:w-80`}>
+        <div className="border-b border-gray-200 p-3">
+          <h1 className="flex items-center gap-2 text-lg font-bold text-gray-900">
+            <MessageCircle size={20} className="text-maltablue" /> {t('messages.title')}
+          </h1>
+          <div className="relative mt-3">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              aria-label={t('messages.search')}
+              placeholder={t('messages.search')}
+              className="input py-2 pl-9 text-sm"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+          {filteredConversations.length === 0 ? (
+            <div className="py-10 text-center text-gray-500">
+              <p>{conversations.length === 0 ? t('messages.none') : t('messages.none_found')}</p>
+              <p className="text-xs">{t('messages.start_from_listings')}</p>
+            </div>
+          ) : (
+            filteredConversations.map((conversation) => (
+              <button
+                type="button"
+                key={`${conversation.listing_id}-${conversation.other_user_id}`}
+                onClick={() => selectConversation(conversation)}
+                className={`w-full rounded-lg p-2 text-left transition-colors hover:bg-gray-50 ${
+                  activeConversation?.listing_id === conversation.listing_id
+                  && activeConversation?.other_user_id === conversation.other_user_id
+                    ? 'border border-maltablue/20 bg-maltablue/10'
+                    : ''
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                    <User size={20} className="text-gray-500" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-gray-900">
+                      {conversation.other_user_name || t('messages.user')}
+                    </span>
+                    <span className="block truncate text-xs text-gray-500">{conversation.listing_title}</span>
+                  </span>
+                  <span className="text-xs text-gray-400">
+                    {formatDate(new Date(conversation.created_at))}
+                  </span>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      </section>
+
+      {activeConversation ? (
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
+          <div className="flex items-center justify-between border-b border-gray-200 p-4">
+            <button
+              type="button"
+              onClick={() => setActiveConversation(null)}
+              className="flex items-center gap-2 text-gray-600 hover:text-maltablue"
+            >
+              <ChevronLeft size={18} /> {t('messages.back')}
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-200">
+                <User size={20} className="text-gray-500" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-gray-900">{activeConversation.other_user_name}</p>
+                <p className="text-xs text-gray-500">{activeConversation.listing_title}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+            {offers.length > 0 && (
+              <section className="space-y-2" aria-label={t('messages.offers')}>
+                <h2 className="text-sm font-semibold text-gray-700">{t('messages.offers')}</h2>
+                {offers.map((offer) => (
+                  <div key={offer.id} className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-gray-900">
+                        {t('messages.offer_value', { amount: formatCurrency(offer.amount) })}
+                      </p>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600">
+                        {t(`messages.offer_${offer.status}`)}
+                      </span>
+                    </div>
+                    {offer.status === 'pending'
+                      && user.id === activeConversation.seller_id
+                      && !sale && !purchaseInProgress && (
+                        <div className="mt-3 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => respondToOffer(offer.id, 'accept')}
+                            disabled={workflowLoading || listingStatus !== 'active'}
+                            className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                          >
+                            {t('messages.accept_offer')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => respondToOffer(offer.id, 'decline')}
+                            disabled={workflowLoading}
+                            className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50"
+                          >
+                            {t('messages.decline_offer')}
+                          </button>
+                        </div>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {purchaseInProgress && !sale && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                {t('messages.another_purchase_in_progress')}
+              </p>
+            )}
+
+            {sale && (
+              <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <div>
+                  <h2 className="font-semibold text-gray-900">
+                    {sale.status === 'completed' ? t('messages.purchase_complete') : t('messages.purchase_in_progress')}
+                  </h2>
+                  <p className="mt-1 text-sm text-gray-700">
+                    {t('messages.offer_value', { amount: formatCurrency(sale.offer_amount) })}
+                  </p>
+                </div>
+                {sale.status === 'awaiting_confirmation' ? (
+                  <>
+                    <p className="text-sm text-gray-700">{t('messages.waiting_confirmation')}</p>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-full bg-white px-2.5 py-1">
+                        {sale.seller_confirmed_at ? t('messages.confirmation_seller_done') : t('messages.confirmation_seller_waiting')}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1">
+                        {sale.buyer_confirmed_at ? t('messages.confirmation_buyer_done') : t('messages.confirmation_buyer_waiting')}
+                      </span>
+                    </div>
+                    {!(user.id === sale.buyer_id ? sale.buyer_confirmed_at : sale.seller_confirmed_at) && (
+                      <button
+                        type="button"
+                        onClick={confirmPurchase}
+                        disabled={workflowLoading}
+                        className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        {t('messages.confirm_purchase')}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <ReviewForm
+                    t={t}
+                    sale={sale}
+                    reviews={reviews}
+                    userId={user.id}
+                    rating={reviewRating}
+                    onRatingChange={setReviewRating}
+                    comment={reviewComment}
+                    onCommentChange={setReviewComment}
+                    onSubmit={publishReview}
+                    loading={workflowLoading}
+                  />
+                )}
+              </section>
+            )}
+
+            {messages.length === 0 && offers.length === 0 && !sale && !purchaseInProgress ? (
+              <div className="flex min-h-full flex-col items-center justify-center gap-6 text-center">
+                <div className="text-gray-500">
+                  <p>{t('messages.no_messages')}</p>
+                  <p className="text-xs">{t('messages.choose_suggestion')}</p>
+                </div>
+                <div className="w-full max-w-md">
+                  <p className="mb-2 text-xs font-medium text-gray-500">{t('messages.suggested')}</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {SUGGESTED_MESSAGES.map((message) => (
+                      <button
+                        key={message}
+                        type="button"
+                        onClick={() => setInput(t(message))}
+                        disabled={loading}
+                        className="rounded-full border border-gray-200 bg-white px-3 py-2 text-left text-xs text-gray-700 transition-colors hover:border-maltablue hover:bg-maltablue/5 disabled:opacity-50"
+                      >
+                        {t(message)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`flex ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div className={`max-w-[80%] rounded-xl p-3 ${
+                    message.sender_id === user.id
+                      ? 'rounded-tr-none bg-maltablue text-white'
+                      : 'rounded-tl-none bg-gray-100 text-gray-900'
+                  }`}>
+                    <p className="text-sm">
+                      {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
+                    </p>
+                    <span className="mt-1 block text-[10px] opacity-60">
+                      {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="border-t border-gray-200 bg-gray-50 p-3">
+            {user.id === activeConversation.buyer_id
+              && !sale
+              && !purchaseInProgress
+              && listingStatus === 'active'
+              && !offers.some((offer) => offer.status === 'pending') && (
+                <form onSubmit={makeOffer} className="mb-3 flex flex-wrap items-end gap-2">
+                  <label className="min-w-40 flex-1 text-xs font-medium text-gray-700">
+                    {t('messages.offer_amount')}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      value={offerAmount}
+                      onChange={(event) => setOfferAmount(event.target.value)}
+                      placeholder={t('messages.offer_amount_placeholder')}
+                      className="input mt-1 py-2"
+                      disabled={workflowLoading}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={workflowLoading || !offerAmount}
+                    className="rounded-lg border border-maltablue px-4 py-2 text-sm font-semibold text-maltablue disabled:opacity-50"
+                  >
+                    {t('messages.make_offer')}
+                  </button>
+                </form>
+            )}
+            <form onSubmit={sendMessage} className="flex items-center gap-3">
+              <input
+                type="text"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder={t('messages.type')}
+                aria-label={t('messages.type')}
+                className="input flex-1 py-2"
+                disabled={loading}
+              />
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                aria-label={t('messages.send')}
+                className="btn-primary px-6 py-2"
+              >
+                <Send size={18} />
+              </button>
+            </form>
+          </div>
+        </section>
+      ) : (
+        <div className="flex min-h-0 flex-1 items-center justify-center bg-gray-50">
+          <div className="text-center text-gray-500">
+            <MessageCircle size={64} className="mx-auto mb-4 opacity-20" />
+            <p>{t('messages.select')}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const ReviewForm = ({ t, sale, reviews, userId, rating, onRatingChange, comment, onCommentChange, onSubmit, loading }) => {
+  const myReview = reviews.find((review) => review.reviewer_id === userId);
+  const sellerReview = reviews.find((review) => review.reviewer_id === sale.seller_id);
+  const isSeller = userId === sale.seller_id;
+
+  if (myReview) {
+    return <p className="text-sm font-medium text-emerald-800">{t('messages.review_already_posted')}</p>;
+  }
+  if (!isSeller && !sellerReview) {
+    return <p className="text-sm text-gray-700">{t('messages.review_wait_seller')}</p>;
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3 rounded-lg bg-white p-3">
+      <h3 className="font-semibold text-gray-900">
+        {t(isSeller ? 'messages.review_buyer' : 'messages.review_seller')}
+      </h3>
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-gray-700">{t('messages.review_rating')}</legend>
+        <div className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => onRatingChange(value)}
+              aria-label={t('messages.rate_stars', { count: value })}
+              aria-pressed={rating === value}
+              className="rounded p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maltablue"
+            >
+              <Star size={24} className={value <= rating ? 'fill-suqgold text-suqgold' : 'text-gray-300'} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block text-sm font-medium text-gray-700">
+        {t('messages.review_comment')}
+        <textarea
+          rows={3}
+          maxLength={1000}
+          value={comment}
+          onChange={(event) => onCommentChange(event.target.value)}
+          placeholder={t('messages.review_placeholder')}
+          className="input mt-1"
+          disabled={loading}
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={loading || rating < 1}
+        className="rounded-lg bg-maltablue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+      >
+        {t('messages.publish_review')}
+      </button>
+    </form>
+  );
+};
+
+export default Messages;

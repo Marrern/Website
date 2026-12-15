@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-gray-900 antialiased;
+  }
+
+  h1,
+  h2 {
+    font-family: "Aptos Display", "Aptos", "Segoe UI", sans-serif;
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-suqteal text-white;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-xl font-semibold transition-colors duration-200 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-suqteal px-6 py-3 text-white hover:bg-suqemerald focus:outline-none focus:ring-2 focus:ring-suqgold focus:ring-offset-2;
+  }
+  .btn-nav {
+    @apply btn bg-suqteal px-4 py-2 text-sm text-white hover:bg-suqemerald focus:outline-none focus:ring-2 focus:ring-suqgold focus:ring-offset-2;
+  }
+  .btn-secondary {
+    @apply btn border border-gray-200 bg-white px-6 py-3 text-gray-700 hover:bg-warmwhite focus:outline-none focus:ring-2 focus:ring-suqgold focus:ring-offset-2;
+  }
+  .btn-outline {
+    @apply btn border border-suqteal bg-transparent px-6 py-3 text-suqteal hover:bg-suqteal hover:text-white focus:outline-none focus:ring-2 focus:ring-suqgold focus:ring-offset-2;
+  }
+  .input {
+    @apply block w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-500 transition-colors focus:border-transparent focus:outline-none focus:ring-2 focus:ring-suqteal;
+  }
+  .card {
+    @apply overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "property": [
+    { "name": "bedrooms", "label": "Bedrooms", "type": "number", "min": 0, "max": 50, "step": 1 },
+    { "name": "bathrooms", "label": "Bathrooms", "type": "number", "min": 0, "max": 30, "step": 1 },
+    { "name": "floor_area_m2", "label": "Internal area", "type": "number", "min": 1, "max": 10000, "step": 0.1, "unit": "m²" },
+    { "name": "outdoor_area_m2", "label": "Outdoor area", "type": "number", "min": 0, "max": 10000, "step": 0.1, "unit": "m²" },
+    { "name": "furnished", "label": "Furnishing", "type": "select", "options": [
+      { "value": "furnished", "label": "Furnished" },
+      { "value": "part_furnished", "label": "Part furnished" },
+      { "value": "unfurnished", "label": "Unfurnished" }
+    ] }
+  ],
+  "electronics": [
+    { "name": "brand", "label": "Brand", "type": "text", "maxLength": 60, "placeholder": "e.g. Apple" },
+    { "name": "model", "label": "Model", "type": "text", "maxLength": 80, "placeholder": "e.g. iPhone 15" },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40, "placeholder": "e.g. Midnight" },
+    { "name": "storage_gb", "label": "Storage (GB)", "type": "number", "min": 0, "max": 10000, "step": 1, "unit": "GB" },
+    { "name": "warranty_until", "label": "Warranty valid until", "type": "date" }
+  ],
+  "home-garden": [
+    { "name": "brand", "label": "Brand", "type": "text", "maxLength": 60 },
+    { "name": "material", "label": "Material", "type": "text", "maxLength": 60, "placeholder": "e.g. Solid oak" },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40 },
+    { "name": "dimensions", "label": "Dimensions", "type": "text", "maxLength": 80, "placeholder": "e.g. 120 × 80 × 75 cm" }
+  ],
+  "fashion": [
+    { "name": "brand", "label": "Brand", "type": "text", "maxLength": 60 },
+    { "name": "size", "label": "Size", "type": "text", "maxLength": 30, "placeholder": "e.g. M, EU 39" },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40 },
+    { "name": "material", "label": "Material", "type": "text", "maxLength": 60 }
+  ],
+  "hobbies-sports": [
+    { "name": "brand", "label": "Brand", "type": "text", "maxLength": 60 },
+    { "name": "model", "label": "Model", "type": "text", "maxLength": 80 },
+    { "name": "size", "label": "Size", "type": "text", "maxLength": 30 },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40 }
+  ],
+  "jobs": [
+    { "name": "employment_type", "label": "Employment type", "type": "select", "options": [
+      { "value": "full_time", "label": "Full-time" },
+      { "value": "part_time", "label": "Part-time" },
+      { "value": "contract", "label": "Contract" },
+      { "value": "temporary", "label": "Temporary" }
+    ] },
+    { "name": "workplace", "label": "Workplace", "type": "select", "options": [
+      { "value": "on_site", "label": "On-site" },
+      { "value": "hybrid", "label": "Hybrid" },
+      { "value": "remote", "label": "Remote" }
+    ] },
+    { "name": "hours_per_week", "label": "Hours per week", "type": "number", "min": 1, "max": 168, "step": 1, "unit": "hours" }
+  ],
+  "services": [
+    { "name": "service_area", "label": "Service area", "type": "text", "maxLength": 120, "placeholder": "e.g. Northern and Central Malta" },
+    { "name": "years_experience", "label": "Years of experience", "type": "number", "min": 0, "max": 80, "step": 1, "unit": "years" },
+    { "name": "availability", "label": "Availability", "type": "select", "options": [
+      { "value": "weekdays", "label": "Weekdays" },
+      { "value": "weekends", "label": "Weekends" },
+      { "value": "flexible", "label": "Flexible" }
+    ] }
+  ],
+  "motorcycles-scooters": [
+    { "name": "make", "label": "Make / brand", "type": "text", "maxLength": 80 },
+    { "name": "model", "label": "Model", "type": "text", "maxLength": 80 },
+    { "name": "year", "label": "Year", "type": "number", "min": 1950, "step": 1 },
+    { "name": "mileage_km", "label": "Mileage (km)", "type": "number", "min": 0, "max": 2000000, "step": 1, "unit": "km" },
+    { "name": "engine_cc", "label": "Engine size (cc)", "type": "number", "min": 0, "max": 10000, "step": 1, "unit": "cc" },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40 }
+  ],
+  "boats-watercraft": [
+    { "name": "make", "label": "Make / brand", "type": "text", "maxLength": 80 },
+    { "name": "model", "label": "Model", "type": "text", "maxLength": 80 },
+    { "name": "year", "label": "Year", "type": "number", "min": 1950, "step": 1 },
+    { "name": "length_m", "label": "Length", "type": "number", "min": 0.1, "max": 1000, "step": 0.1, "unit": "m" },
+    { "name": "engine_hours", "label": "Engine hours", "type": "number", "min": 0, "max": 100000, "step": 1, "unit": "hours" },
+    { "name": "hull_material", "label": "Hull material", "type": "text", "maxLength": 60 }
+  ],
+  "vehicle-parts": [
+    { "name": "part_type", "label": "Part type", "type": "text", "maxLength": 80 },
+    { "name": "brand", "label": "Brand", "type": "text", "maxLength": 60 },
+    { "name": "vehicle_make", "label": "Vehicle make", "type": "text", "maxLength": 80 },
+    { "name": "vehicle_model", "label": "Vehicle model", "type": "text", "maxLength": 80 },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40 }
+  ],
+  "vans-commercial": [
+    { "name": "make", "label": "Make / brand", "type": "text", "maxLength": 80 },
+    { "name": "model", "label": "Model", "type": "text", "maxLength": 80 },
+    { "name": "year", "label": "Year", "type": "number", "min": 1950, "step": 1 },
+    { "name": "mileage_km", "label": "Mileage (km)", "type": "number", "min": 0, "max": 2000000, "step": 1, "unit": "km" },
+    { "name": "fuel_type", "label": "Fuel type", "type": "select", "options": [
+      { "value": "petrol", "label": "Petrol" },
+      { "value": "diesel", "label": "Diesel" },
+      { "value": "hybrid", "label": "Hybrid" },
+      { "value": "electric", "label": "Electric" },
+      { "value": "other", "label": "Other" }
+    ] },
+    { "name": "payload_kg", "label": "Payload", "type": "number", "min": 0, "max": 100000, "step": 1, "unit": "kg" },
+    { "name": "color", "label": "Colour", "type": "text", "maxLength": 40 }
+  ]
+}
