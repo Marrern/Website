@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
 const path = require('path');
 
 const User = require('./models/User');
@@ -28,6 +29,8 @@ const processListingLifecycle = require('./services/listingLifecycle');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const clientBuildPath = path.join(__dirname, '../client/dist');
+const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
 User.createTable();
 EmailVerification.createTable();
@@ -65,6 +68,18 @@ app.use('/api/admin', adminRoutes);
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Suq API is running' });
+});
+
+app.use(express.static(clientBuildPath));
+
+app.get('*', (req, res, next) => {
+  if (req.path === '/api' || req.path.startsWith('/api/')) {
+    return next();
+  }
+  if (fs.existsSync(clientIndexPath)) {
+    return res.sendFile(clientIndexPath);
+  }
+  return next();
 });
 
 // 404 handler

@@ -79,6 +79,11 @@ web_modules/
 .env.production.local
 .env.local
 
+# Local database and uploaded files
+*.sqlite
+*.sqlite-*
+uploads/
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache

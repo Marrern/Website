@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: suq-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
+    startCommand: npm run seed --prefix server && npm start --prefix server
+    healthCheckPath: /api/health
+    envVars:
+      # Free instances have ephemeral storage; demo data is reseeded after restarts.
+      - key: DATABASE_PATH
+        value: /tmp/suq.sqlite
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

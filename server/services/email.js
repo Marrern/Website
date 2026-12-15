@@ -18,7 +18,10 @@ const createTransport = () => {
 const sendVerificationEmail = async (user) => {
   const transport = createTransport();
   const token = EmailVerification.createForUser(user.id);
-  const verificationUrl = new URL('/verify-email', process.env.CLIENT_URL || 'http://localhost:5173');
+  const verificationUrl = new URL(
+    '/verify-email',
+    process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'
+  );
   verificationUrl.searchParams.set('token', token);
   const escapedName = user.name.replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
