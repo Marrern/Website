@@ -5,7 +5,7 @@ const Message = require('../models/Message');
 const Listing = require('../models/Listing');
 const Sale = require('../models/Sale');
 const UserNotification = require('../models/UserNotification');
-const db = require('../config/database');
+const runTransaction = require('../services/runTransaction');
 const { authMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
 
@@ -75,7 +75,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     }
 
     const id = require('uuid').v4();
-    const message = await db.transaction(async () => {
+    const message = await runTransaction(async () => {
       const created = await Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content });
       await UserNotification.create({
         userId: receiver_id,
@@ -153,7 +153,7 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
       return res.status(404).json({ message: 'Conversation not found' });
     }
 
-    const offer = await db.transaction(async () => {
+    const offer = await runTransaction(async () => {
       const created = await Sale.createOffer({
         listingId,
         buyerId: req.user.id,
