@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
 import ListingDetail from './pages/ListingDetail';
+import JobDetail from './pages/JobDetail';
 import CreateListing from './pages/CreateListing';
 import MyListings from './pages/MyListings';
 import Login from './pages/Login';
@@ -50,6 +51,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/listings/:id" element={<ListingDetail />} />
+          <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/create-listing" element={<ProtectedRoute><CreateListing /></ProtectedRoute>} />
           <Route path="/edit-listing/:id" element={<ProtectedRoute><CreateListing /></ProtectedRoute>} />
           <Route path="/my-listings" element={<ProtectedRoute><MyListings /></ProtectedRoute>} />
