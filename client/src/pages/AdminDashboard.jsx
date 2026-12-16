@@ -24,6 +24,7 @@ const AdminDashboard = () => {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [reason, setReason] = useState('');
+  const [trustedSellerUpdating, setTrustedSellerUpdating] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
@@ -156,24 +157,30 @@ const AdminDashboard = () => {
   };
 
   const updateTrustedSeller = async (target) => {
-    if (reason.trim().length < 3) {
+    const moderationReason = reason.trim();
+    if (moderationReason.length < 3) {
       toast.error(t('admin.reason_required'));
       return;
     }
-    const trusted = !target.trusted_seller;
+    if (trustedSellerUpdating.includes(target.id)) return;
+
+    const trusted = !Boolean(target.trusted_seller);
+    setTrustedSellerUpdating((current) => [...current, target.id]);
     try {
-      await api.patch(`/admin/users/${encodeURIComponent(target.id)}/trusted-seller`, {
+      const response = await api.patch(`/admin/users/${encodeURIComponent(target.id)}/trusted-seller`, {
         trusted,
-        reason: reason.trim(),
+        reason: moderationReason,
       });
+      const confirmedStatus = Boolean(response.data?.user?.trusted_seller);
       setUsers((current) => current.map((item) => (
-        item.id === target.id ? { ...item, trusted_seller: trusted } : item
+        item.id === target.id ? { ...item, trusted_seller: confirmedStatus } : item
       )));
       setReason('');
-      toast.success(trusted ? 'Trusted Seller status granted.' : 'Trusted Seller status removed.');
-      refresh();
+      toast.success(confirmedStatus ? 'Trusted Seller status granted.' : 'Trusted Seller status removed.');
     } catch (error) {
       toast.error(error.response?.data?.message || t('admin.moderation_failed'));
+    } finally {
+      setTrustedSellerUpdating((current) => current.filter((id) => id !== target.id));
     }
   };
 
@@ -483,11 +490,12 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => updateTrustedSeller(user)}
-                  disabled={reason.trim().length < 3}
-                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 ${user.trusted_seller ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
+                  disabled={reason.trim().length < 3 || trustedSellerUpdating.includes(user.id)}
+                  aria-busy={trustedSellerUpdating.includes(user.id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${user.trusted_seller ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
                 >
                   <ShieldCheck size={15} />
-                  {user.trusted_seller ? 'Remove Trusted Seller' : 'Make Trusted Seller'}
+                  {trustedSellerUpdating.includes(user.id) ? 'Saving…' : user.trusted_seller ? 'Remove Trusted Seller' : 'Make Trusted Seller'}
                 </button>
                 {currentUser?.is_owner && !user.is_owner && user.id !== currentUser.id && (
                   <button
