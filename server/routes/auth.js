@@ -108,7 +108,7 @@ router.get('/google/callback', async (req, res) => {
 
   try {
     const profile = await exchangeGoogleCode(code);
-    const outcome = db.transaction(() => {
+    const outcome = db.sync.transaction(() => {
       const result = User.findOrCreateGoogleUser(profile);
       if (result.user && result.created) {
         AuditLog.record({
@@ -193,7 +193,7 @@ router.post('/register', [
     }
 
     const id = require('uuid').v4();
-    const user = db.transaction(() => {
+    const user = db.sync.transaction(() => {
       const createdUser = User.create({
         id, name, email, password, phone: phone || '', location: location || 'Malta', email_verified: false,
       });
@@ -238,7 +238,7 @@ router.post('/verify-email', (req, res) => {
     return res.status(400).json({ message: 'A valid verification token is required' });
   }
 
-  const userId = db.transaction(() => {
+  const userId = db.sync.transaction(() => {
     const verifiedUserId = EmailVerification.verifyAndGetUserId(token);
     if (!verifiedUserId) return null;
     AuditLog.record({
