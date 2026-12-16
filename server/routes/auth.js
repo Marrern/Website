@@ -9,7 +9,7 @@ const EmailVerification = require('../models/EmailVerification');
 const AuditLog = require('../models/AuditLog');
 const db = require('../config/database');
 const runTransaction = require('../services/runTransaction');
-const { isSmtpConfigured, sendVerificationEmail } = require('../services/email');
+const { isSmtpConfigured, sendVerificationEmail, sendPasswordResetEmail } = require('../services/email');
 const {
   isGoogleAuthConfigured,
   getClientBaseUrl,
@@ -284,6 +284,66 @@ router.post('/resend-verification', [
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Request a password reset. Always return the same response to avoid exposing registered emails.
+router.post('/forgot-password', [
+  body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ message: errors.array()[0].msg });
+
+  const genericMessage = 'If an account exists for that email, a password reset link has been sent.';
+  try {
+    const email = req.body.email;
+    const user = await db.prepare("SELECT id, name, email, auth_provider FROM users WHERE LOWER(email)=LOWER(?)").get(email);
+    if (user && (user.auth_provider || 'local') === 'local') {
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const now = Math.floor(Date.now() / 1000);
+      await db.prepare('DELETE FROM password_reset_tokens WHERE user_id=?').run(user.id);
+      await db.prepare('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
+        .run(tokenHash, user.id, now + 60 * 60, now);
+      try {
+        await sendPasswordResetEmail(user, token);
+      } catch (error) {
+        console.error('Failed to send password reset email:', error);
+        return res.status(503).json({ message: 'Password reset email delivery is temporarily unavailable. Please try again later.' });
+      }
+    }
+    return res.json({ message: genericMessage });
+  } catch (error) {
+    console.error('Password reset request failed:', error);
+    return res.status(500).json({ message: 'Could not process your request. Please try again later.' });
+  }
+});
+
+// Reset a password using a single-use, time-limited token.
+router.post('/reset-password', [
+  body('token').isString().matches(/^[a-f0-9]{64}$/i).withMessage('A valid reset token is required'),
+  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ message: errors.array()[0].msg });
+
+  try {
+    const tokenHash = crypto.createHash('sha256').update(req.body.token).digest('hex');
+    const now = Math.floor(Date.now() / 1000);
+    const userId = await runTransaction(async () => {
+      const record = await db.prepare('SELECT user_id FROM password_reset_tokens WHERE token_hash=? AND expires_at>?').get(tokenHash, now);
+      if (!record) return null;
+      const bcrypt = require('bcryptjs');
+      const passwordHash = await bcrypt.hash(req.body.password, 10);
+      await db.prepare('UPDATE users SET password=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND COALESCE(auth_provider,\'local\')=\'local\'').run(passwordHash, record.user_id);
+      await db.prepare('DELETE FROM password_reset_tokens WHERE user_id=?').run(record.user_id);
+      return record.user_id;
+    });
+    if (!userId) return res.status(400).json({ message: 'This password reset link is invalid or has expired. Please request a new one.' });
+    return res.json({ message: 'Your password has been updated. You can now sign in.' });
+  } catch (error) {
+    console.error('Password reset failed:', error);
+    return res.status(500).json({ message: 'Could not reset your password. Please try again.' });
   }
 });
 
