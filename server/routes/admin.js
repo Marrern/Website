@@ -7,10 +7,11 @@ const ModerationAction = require('../models/ModerationAction');
 const AuditLog = require('../models/AuditLog');
 const AdminNotification = require('../models/AdminNotification');
 const { authMiddleware, adminMiddleware, ownerMiddleware } = require('../middleware/auth');
+const auditLogMiddleware = require('../middleware/auditLog');
 
 const router = express.Router();
-const adminOnly = [authMiddleware, adminMiddleware];
-const ownerOnly = [authMiddleware, adminMiddleware, ownerMiddleware];
+const adminOnly = [authMiddleware, adminMiddleware, auditLogMiddleware];
+const ownerOnly = [authMiddleware, adminMiddleware, ownerMiddleware, auditLogMiddleware];
 
 router.get('/notifications', adminOnly, (req, res) => {
   try {

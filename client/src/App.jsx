@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
+import About from './pages/About';
 import ListingDetail from './pages/ListingDetail';
 import CreateListing from './pages/CreateListing';
 import MyListings from './pages/MyListings';
@@ -13,6 +14,7 @@ import GoogleCallback from './pages/GoogleCallback';
 import Profile from './pages/Profile';
 import Messages from './pages/Messages';
 import CategoryListings from './pages/CategoryListings';
+import Categories from './pages/Categories';
 import SearchPage from './pages/SearchPage';
 import PublicProfile from './pages/PublicProfile';
 import Favorites from './pages/Favorites';
@@ -44,6 +46,7 @@ function App() {
       <main className="flex-1 container mx-auto px-4 py-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
           <Route path="/listings/:id" element={<ListingDetail />} />
           <Route path="/create-listing" element={<ProtectedRoute><CreateListing /></ProtectedRoute>} />
           <Route path="/edit-listing/:id" element={<ProtectedRoute><CreateListing /></ProtectedRoute>} />
@@ -58,6 +61,7 @@ function App() {
           <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
           <Route path="/users/:id" element={<PublicProfile />} />
           <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+          <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<CategoryListings />} />
           <Route path="/search" element={<SearchPage />} />
         </Routes>

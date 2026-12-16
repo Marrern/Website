@@ -6,6 +6,7 @@ const Sale = require('../models/Sale');
 const UserNotification = require('../models/UserNotification');
 const db = require('../config/database');
 const { authMiddleware } = require('../middleware/auth');
+const auditLogMiddleware = require('../middleware/auditLog');
 
 function sendWorkflowError(res, error) {
   if (error.status) {
@@ -16,7 +17,7 @@ function sendWorkflowError(res, error) {
 }
 
 // Create or return the buyer's conversation for a listing.
-router.post('/conversations', authMiddleware, (req, res) => {
+router.post('/conversations', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const { listing_id } = req.body;
     if (!listing_id) {
@@ -43,7 +44,7 @@ router.post('/conversations', authMiddleware, (req, res) => {
 });
 
 // Send a message
-router.post('/', authMiddleware, (req, res) => {
+router.post('/', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const { listing_id, receiver_id, content } = req.body;
 
@@ -124,7 +125,7 @@ router.get('/conversation/:listingId', authMiddleware, (req, res) => {
   }
 });
 
-router.post('/conversation/:listingId/offers', authMiddleware, (req, res) => {
+router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const { listingId } = req.params;
     const amount = typeof req.body.amount === 'string' && req.body.amount.trim()
@@ -172,7 +173,7 @@ router.post('/conversation/:listingId/offers', authMiddleware, (req, res) => {
   }
 });
 
-router.put('/offers/:offerId/respond', authMiddleware, (req, res) => {
+router.put('/offers/:offerId/respond', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const { action } = req.body;
     if (!['accept', 'decline'].includes(action)) {
@@ -185,7 +186,7 @@ router.put('/offers/:offerId/respond', authMiddleware, (req, res) => {
   }
 });
 
-router.put('/sales/:saleId/confirm', authMiddleware, (req, res) => {
+router.put('/sales/:saleId/confirm', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const sale = Sale.confirmPurchase(req.params.saleId, req.user.id);
     res.json({ sale });
@@ -194,7 +195,7 @@ router.put('/sales/:saleId/confirm', authMiddleware, (req, res) => {
   }
 });
 
-router.post('/sales/:saleId/reviews', authMiddleware, (req, res) => {
+router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const rating = Number(req.body.rating);
     const comment = req.body.comment === undefined ? '' : req.body.comment;

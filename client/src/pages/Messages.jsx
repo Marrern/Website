@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
@@ -32,29 +32,48 @@ const Messages = () => {
   const [loading, setLoading] = useState(false);
   const [workflowLoading, setWorkflowLoading] = useState(false);
 
-  const loadConversations = () => api.get('/messages/conversations')
-    .then((res) => setConversations(res.data.conversations || []));
+  const loadConversations = useCallback(() => {
+    return api.get('/messages/conversations')
+      .then((res) => setConversations(res.data.conversations || []))
+      .catch(() => toast.error(t('messages.failed_conversations')));
+  }, [t]);
 
   const loadConversationData = useCallback(async (conversation) => {
-    const response = await api.get(
-      `/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`
-    );
-    setMessages(response.data.messages || []);
-    setOffers(response.data.offers || []);
-    setSale(response.data.sale || null);
-    setReviews(response.data.reviews || []);
-    setListingStatus(response.data.listing_status || null);
-    setPurchaseInProgress(Boolean(response.data.purchase_in_progress));
+    if (!conversation?.listing_id || !conversation?.other_user_id) {
+      console.error('Invalid conversation for loadConversationData:', conversation);
+      return;
+    }
+    try {
+      const response = await api.get(
+        `/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`
+      );
+      setMessages(response.data.messages || []);
+      setOffers(response.data.offers || []);
+      setSale(response.data.sale || null);
+      setReviews(response.data.reviews || []);
+      setListingStatus(response.data.listing_status || null);
+      setPurchaseInProgress(Boolean(response.data.purchase_in_progress));
+    } catch (err) {
+      console.error('loadConversationData error:', err);
+      throw err;
+    }
   }, []);
 
   useEffect(() => {
-    loadConversations()
-      .catch(() => toast.error(t('messages.failed_conversations')));
-  }, []);
+    loadConversations();
+  }, [loadConversations]);
+
+  const stateProcessedRef = useRef(false);
+
+  useEffect(() => {
+    stateProcessedRef.current = false;
+  }, [location.pathname]);
 
   useEffect(() => {
     const target = location.state?.conversation;
     if (!target || !user?.id) return;
+    if (stateProcessedRef.current) return;
+
     const isBuyer = target.buyer_id === user.id;
     const conversation = {
       ...target,
@@ -62,6 +81,8 @@ const Messages = () => {
       other_user_name: isBuyer ? target.seller_name : target.buyer_name,
     };
 
+    console.log('Processing state conversation:', conversation);
+    stateProcessedRef.current = true;
     setActiveConversation(conversation);
     setMessages([]);
     setOffers([]);
@@ -69,15 +90,37 @@ const Messages = () => {
     setReviews([]);
     setPurchaseInProgress(false);
     loadConversationData(conversation)
-      .catch(() => toast.error(t('messages.failed_messages')));
-  }, [location.state, user?.id]);
+      .catch((err) => {
+        console.error('loadConversationData from state failed:', err);
+        toast.error(t('messages.failed_messages'));
+      });
+  }, [location.state, user?.id, loadConversationData]);
+
+  const selectConversation = useCallback((conversation) => {
+    console.log('selectConversation called with:', conversation);
+    if (!conversation?.listing_id || !conversation?.other_user_id) {
+      console.error('Invalid conversation object:', conversation);
+      return;
+    }
+    setActiveConversation(conversation);
+    setMessages([]);
+    setOffers([]);
+    setSale(null);
+    setReviews([]);
+    setPurchaseInProgress(false);
+    loadConversationData(conversation)
+      .catch((err) => {
+        console.error('loadConversationData failed:', err);
+        toast.error(t('messages.failed_messages'));
+      });
+  }, [loadConversationData, t]);
 
   useEffect(() => {
-    if (!activeConversation) return undefined;
+    if (!activeConversation) return;
     let requestPending = false;
     let errorNotified = false;
     const intervalId = window.setInterval(async () => {
-      if (requestPending) return;
+      if (requestPending || !activeConversation) return;
       requestPending = true;
       try {
         await loadConversationData(activeConversation);
@@ -94,18 +137,9 @@ const Messages = () => {
     return () => window.clearInterval(intervalId);
   }, [activeConversation, loadConversationData, t]);
 
-  const selectConversation = (conversation) => {
-    setActiveConversation(conversation);
-    setMessages([]);
-    setOffers([]);
-    setSale(null);
-    setReviews([]);
-    setPurchaseInProgress(false);
-    loadConversationData(conversation)
-      .catch(() => toast.error(t('messages.failed_messages')));
-  };
-
-  const refreshWorkflow = () => loadConversationData(activeConversation);
+  const refreshWorkflow = useCallback(() => {
+    if (activeConversation) loadConversationData(activeConversation);
+  }, [activeConversation, loadConversationData]);
 
   const makeOffer = async (event) => {
     event.preventDefault();
@@ -281,17 +315,22 @@ const Messages = () => {
             <button
               type="button"
               onClick={() => setActiveConversation(null)}
-              className="flex items-center gap-2 text-gray-600 hover:text-maltablue"
+              className="flex items-center gap-2 text-gray-600 hover:text-maltablue md:hidden"
             >
               <ChevronLeft size={18} /> {t('messages.back')}
             </button>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-200">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200">
                 <User size={20} className="text-gray-500" />
               </div>
-              <div>
-                <p className="text-sm font-bold text-gray-900">{activeConversation.other_user_name}</p>
-                <p className="text-xs text-gray-500">{activeConversation.listing_title}</p>
+              <div className="min-w-0">
+                <Link
+                  to={`/users/${activeConversation.other_user_id}`}
+                  className="block truncate text-sm font-bold text-gray-900 hover:text-maltablue transition-colors"
+                >
+                  {activeConversation.other_user_name}
+                </Link>
+                <p className="block truncate text-xs text-gray-500">{activeConversation.listing_title}</p>
               </div>
             </div>
           </div>

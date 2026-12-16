@@ -259,6 +259,7 @@ const AdminDashboard = () => {
             onChange={(event) => setReason(event.target.value)}
             placeholder={t('admin.reason_placeholder')}
           />
+          <p className="mt-1 text-xs text-gray-500">{t('admin.reason_hint')}</p>
         </div>
       )}
       {tab === 'reports' && reportStatus === 'pending' && (
@@ -329,24 +330,55 @@ const AdminDashboard = () => {
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('admin.no_audit')}</div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            {auditEntries.map((entry) => (
-              <article key={entry.id} className="border-b border-gray-100 p-4 last:border-b-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-gray-900">{entry.summary}</p>
-                    <p className="mt-1 text-sm text-gray-600">
-                      {entry.actor_name || t('admin.system_actor')}
-                      {entry.actor_email ? ` · ${entry.actor_email}` : ''}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {entry.target_type ? `${entry.target_type}${entry.target_id ? ` · ${entry.target_id}` : ''}` : t('admin.no_target')}
-                      {' · '}{entry.action}
-                    </p>
+            {auditEntries.map((entry) => {
+              let details = null;
+              try {
+                details = entry.details ? JSON.parse(entry.details) : null;
+              } catch (e) {
+                details = null;
+              }
+              const changes = details?.changes;
+              return (
+                <article key={entry.id} className="border-b border-gray-100 p-4 last:border-b-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-gray-900">{entry.summary}</p>
+                      <p className="mt-1 text-sm text-gray-600">
+                        {entry.actor_name || t('admin.system_actor')}
+                        {entry.actor_email ? ` · ${entry.actor_email}` : ''}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {entry.target_type ? `${entry.target_type}${entry.target_id ? ` · ${entry.target_id}` : ''}` : t('admin.no_target')}
+                        {' · '}{entry.action}
+                      </p>
+                      {changes && Object.keys(changes).length > 0 && (
+                        <div className="mt-3 ml-2 border-l-2 border-suqteal/30 pl-3">
+                          <p className="text-xs font-medium text-suqteal mb-1">Changes:</p>
+                          <ul className="space-y-1">
+                            {Object.entries(changes).map(([field, change]) => (
+                              <li key={field} className="text-xs text-gray-600">
+                                <span className="font-mono text-suqteal">{field}</span>:
+                                {' '}
+                                {change.from !== null && change.from !== undefined ? (
+                                  <>
+                                    <span className="line-through text-red-600">{String(change.from)}</span>
+                                    {' → '}
+                                    <span className="text-emerald-600">{String(change.to)}</span>
+                                  </>
+                                ) : (
+                                  <span className="text-emerald-600">{String(change.to)}</span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                    <time className="text-xs text-gray-500 whitespace-nowrap">{formatDate(new Date(entry.created_at))}</time>
                   </div>
-                  <time className="text-xs text-gray-500">{formatDate(new Date(entry.created_at))}</time>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )
       ) : tab === 'listings' ? (
@@ -367,9 +399,12 @@ const AdminDashboard = () => {
                   <button
                     type="button"
                     onClick={() => moderateListing(listing)}
-                    className={listing.status === 'removed'
-                      ? 'rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100'
-                      : 'rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100'}
+                    disabled={reason.trim().length < 3}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                      listing.status === 'removed'
+                        ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:bg-emerald-100 disabled:text-emerald-300'
+                        : 'bg-red-50 text-red-700 hover:bg-red-100 disabled:bg-red-100 disabled:text-red-300'
+                    }`}
                   >
                     {listing.status === 'removed'
                       ? <><RotateCcw size={15} className="mr-1 inline" /> {t('admin.restore_listing')}</>
@@ -412,9 +447,12 @@ const AdminDashboard = () => {
                   <button
                     type="button"
                     onClick={() => moderateUser(user)}
-                    className={user.is_suspended
-                      ? 'inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100'
-                      : 'inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100'}
+                    disabled={reason.trim().length < 3}
+                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                      user.is_suspended
+                        ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:bg-emerald-100 disabled:text-emerald-300'
+                        : 'bg-red-50 text-red-700 hover:bg-red-100 disabled:bg-red-100 disabled:text-red-300'
+                    }`}
                   >
                     {user.is_suspended ? <RotateCcw size={15} /> : <UserRoundX size={15} />}
                     {user.is_suspended ? t('admin.restore_user') : t('admin.suspend_user')}

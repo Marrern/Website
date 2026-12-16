@@ -136,6 +136,7 @@ class Listing {
         title TEXT NOT NULL,
         description TEXT,
         price REAL,
+        original_price REAL,
         category_id TEXT,
         condition TEXT DEFAULT 'used',
         location TEXT DEFAULT 'Malta',
@@ -178,6 +179,9 @@ class Listing {
     }
     if (!columns.some((column) => column.name === 'expired_at')) {
       db.prepare('ALTER TABLE listings ADD COLUMN expired_at DATETIME').run();
+    }
+    if (!columns.some((column) => column.name === 'original_price')) {
+      db.prepare('ALTER TABLE listings ADD COLUMN original_price REAL').run();
     }
     db.prepare(`
       UPDATE listings
@@ -398,6 +402,7 @@ class Listing {
       title,
       description,
       price,
+      original_price,
       category_id,
       condition,
       location,
@@ -414,16 +419,17 @@ class Listing {
     const imagesJson = JSON.stringify(images || []);
     const stmt = db.prepare(`
       INSERT INTO listings (
-        id, title, description, price, category_id, condition, location,
+        id, title, description, price, original_price, category_id, condition, location,
         location_latitude, location_longitude, images, vehicle_details, attributes, seller_id, expires_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+30 days'))
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+30 days'))
     `);
     stmt.run(
       id,
       title,
       description,
       price || null,
+      original_price || null,
       category_id || null,
       condition,
       location,
@@ -447,6 +453,19 @@ class Listing {
       if (centroid) {
         normalizedUpdates.location_latitude = centroid.latitude;
         normalizedUpdates.location_longitude = centroid.longitude;
+      }
+    }
+
+    // Track price reduction: if price is being reduced, store current price as original_price
+    if (Object.prototype.hasOwnProperty.call(normalizedUpdates, 'price')) {
+      const currentListing = this.findById(id);
+      const newPrice = normalizedUpdates.price;
+      if (currentListing && currentListing.price !== null && newPrice !== null && newPrice < currentListing.price) {
+        // Price is being reduced - store current price as original_price
+        normalizedUpdates.original_price = currentListing.price;
+      } else if (currentListing && newPrice !== null && (currentListing.price === null || newPrice >= currentListing.price)) {
+        // Price increased or was null - clear original_price
+        normalizedUpdates.original_price = null;
       }
     }
 

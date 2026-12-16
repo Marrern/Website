@@ -20,6 +20,10 @@ import {
   ShieldCheck,
   Trash2,
   User,
+  Camera,
+  Image,
+  DollarSign,
+  ShoppingBag,
 } from 'lucide-react';
 
 const Profile = () => {
@@ -34,6 +38,10 @@ const Profile = () => {
   const [phoneVerificationPhone, setPhoneVerificationPhone] = useState('');
   const [phoneVerificationCode, setPhoneVerificationCode] = useState('');
   const [phoneVerificationLoading, setPhoneVerificationLoading] = useState(false);
+  const [salesStats, setSalesStats] = useState({ total_sales: 0, total_revenue: 0, total_purchases: 0, total_spent: 0 });
+  const [salesStatsLoading, setSalesStatsLoading] = useState(true);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -66,6 +74,10 @@ const Profile = () => {
     api.get('/users/saved-searches')
       .then((response) => setSavedSearches(response.data.savedSearches || []))
       .catch(() => toast.error(t('savedSearch.load_failed')));
+    api.get(`/users/${user.id}/sales-stats`)
+      .then((response) => setSalesStats(response.data))
+      .catch(() => {})
+      .finally(() => setSalesStatsLoading(false));
   }, [user]);
 
   const handleChange = (event) => {
@@ -161,6 +173,116 @@ const Profile = () => {
     }
   };
 
+  const handleAvatarUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return;
+    }
+
+    setAvatarUploading(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const response = await api.post('/users/profile/avatar', { avatar: reader.result });
+          updateUser(response.data.user);
+          toast.success('Profile picture updated');
+        } catch (error) {
+          toast.error(error.response?.data?.message || 'Failed to update profile picture');
+        } finally {
+          setAvatarUploading(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast.error('Failed to read file');
+      setAvatarUploading(false);
+    }
+  };
+
+  const handleBannerUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Image must be less than 10MB');
+      return;
+    }
+
+    setBannerUploading(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const response = await api.post('/users/profile/banner', { banner: reader.result });
+          updateUser(response.data.user);
+          toast.success('Banner updated');
+        } catch (error) {
+          toast.error(error.response?.data?.message || 'Failed to update banner');
+        } finally {
+          setBannerUploading(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast.error('Failed to read file');
+      setBannerUploading(false);
+    }
+  };
+
+  const stats = [
+    {
+      icon: List,
+      value: profileLoading ? '—' : listings.length,
+      label: t('profile.listings'),
+      bg: 'border-emerald-100 bg-emerald-50',
+      iconColor: 'text-maltablue',
+    },
+    {
+      icon: Eye,
+      value: listings.reduce((total, listing) => total + (listing.views || 0), 0),
+      label: t('profile.views'),
+      bg: 'border-amber-100 bg-amber-50',
+      iconColor: 'text-amber-600',
+    },
+    {
+      icon: ShoppingBag,
+      value: salesStatsLoading ? '—' : salesStats.total_sales,
+      label: t('profile.total_sales'),
+      bg: 'border-emerald-100 bg-emerald-50',
+      iconColor: 'text-suqemerald',
+    },
+    {
+      icon: ShoppingBag,
+      value: salesStatsLoading ? '—' : salesStats.total_purchases,
+      label: t('profile.total_purchases'),
+      bg: 'border-blue-100 bg-blue-50',
+      iconColor: 'text-blue-600',
+    },
+    {
+      icon: DollarSign,
+      value: salesStatsLoading ? '—' : formatCurrency(salesStats.total_spent),
+      label: t('profile.total_spent'),
+      bg: 'border-indigo-100 bg-indigo-50',
+      iconColor: 'text-indigo-600',
+    },
+  ];
+
+  const renderStatIcon = (Icon, colorClass) => (
+    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/80 backdrop-blur-sm shadow-sm">
+      <Icon size={20} className={colorClass} />
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex items-center justify-between">
@@ -183,38 +305,103 @@ const Profile = () => {
         )}
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="relative h-32 bg-gradient-to-r from-suqteal via-suqemerald to-emerald-600">
-          <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_25%),radial-gradient(circle_at_80%_30%,white_0,transparent_20%)]" />
-          <div className="absolute bottom-0 left-6 translate-y-1/2">
-            {user?.avatar ? (
-              <img src={user.avatar} alt={`${user.name} profile`} className="h-28 w-28 rounded-2xl border-4 border-white object-cover shadow-lg" />
-            ) : (
-              <div className="flex h-28 w-28 items-center justify-center rounded-2xl border-4 border-white bg-white text-maltablue shadow-lg">
-                <span className="text-4xl font-black">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="px-6 pb-6 pt-16">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold text-gray-900">{user?.name}</h2>
-                {user?.is_verified && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                    <ShieldCheck size={14} /> {t('profile.verified')}
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-gray-500">{user?.bio || t('profile.marketplace_member')}</p>
+<section className="relative rounded-2xl border border-gray-200 bg-white shadow-sm">
+        {/* Banner background */}
+        <div className="relative h-56 rounded-t-2xl">
+          {user?.banner ? (
+            <div className="absolute inset-0 bg-cover bg-center rounded-t-2xl" style={{ backgroundImage: `url(${user.banner})` }} />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 rounded-t-2xl flex items-center justify-center">
+              <span className="text-5xl lg:text-7xl font-black text-white/90 drop-shadow-lg tracking-wider">SUQ</span>
             </div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-medium text-suqteal">
-              <CalendarDays size={16} />
-              {user?.created_at
-                ? t('profile.member_since', { year: formatDate(new Date(user.created_at), { year: 'numeric' }) })
-                : t('profile.member')}
-            </span>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent rounded-t-2xl" />
+          
+          {/* Change/Add banner button - icon only, positioned on banner */}
+          <label className="absolute bottom-4 right-4 cursor-pointer group z-10">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleBannerUpload}
+              className="hidden"
+              id="banner-upload"
+              disabled={bannerUploading}
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('banner-upload').click();
+              }}
+              disabled={bannerUploading}
+              className="rounded-full bg-white p-2.5 text-maltablue shadow-xl hover:bg-gray-100 disabled:opacity-50 transition-all duration-200 hover:scale-110"
+              aria-label={user?.banner ? 'Change banner' : 'Add banner'}
+            >
+              <Image size={20} />
+            </button>
+          </label>
+        </div>
+
+        {/* Profile content with avatar overlapping banner */}
+        <div className="relative -mt-16 px-6 pb-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="relative z-10">
+              <label className="cursor-pointer group flex items-end">
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={`${user.name} profile`}
+                    className="h-32 w-32 rounded-2xl border-4 border-white object-cover shadow-2xl ring-2 ring-white/50 transition-transform duration-200 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-32 w-32 items-center justify-center rounded-2xl border-4 border-white bg-white text-maltablue shadow-2xl ring-2 ring-white/50">
+                    <span className="text-5xl font-black">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                  id="avatar-upload"
+                  disabled={avatarUploading}
+                />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('avatar-upload').click()}
+                  disabled={avatarUploading}
+                  className="ml-2 mb-1 rounded-full bg-white p-2.5 text-maltablue shadow-xl hover:bg-gray-100 disabled:opacity-50 transition-all duration-200 hover:scale-110"
+                  aria-label="Change profile picture"
+                >
+                  <Camera size={18} />
+                </button>
+              </label>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6 flex-1 sm:ml-10">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-3xl font-bold text-gray-900">{user?.name}</h2>
+                  {user?.is_verified ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
+                      <ShieldCheck size={14} /> {t('profile.verified')}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100/60 px-3 py-1 text-sm font-medium text-gray-500">
+                      <ShieldCheck size={14} /> {t('profile.not_verified')}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-lg text-gray-600">{user?.bio || t('profile.marketplace_member')}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700">
+                  <CalendarDays size={16} className="text-maltablue" />
+                  {user?.created_at
+                    ? t('profile.member_since', { year: formatDate(new Date(user.created_at), { year: 'numeric' }) })
+                    : t('profile.member')}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -243,15 +430,30 @@ const Profile = () => {
                 <p className="mb-3 text-xs text-gray-500">{t('profile.visibility_help')}</p>
                 <div className="space-y-3">
                   <label className="flex items-center justify-between gap-4 rounded-lg bg-white px-3 py-3">
-                    <span className="flex items-center gap-2 text-sm text-gray-700"><Mail size={16} className="text-maltablue" /> {t('profile.show_email')}</span>
+                    <span className="flex items-center gap-2 text-sm text-gray-700">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm">
+                        <Mail size={16} className="text-maltablue" />
+                      </div>
+                      {t('profile.show_email')}
+                    </span>
                     <input name="email_visible" type="checkbox" checked={formData.email_visible} onChange={handleChange} className="h-4 w-4 accent-suqteal" />
                   </label>
                   <label className="flex items-center justify-between gap-4 rounded-lg bg-white px-3 py-3">
-                    <span className="flex items-center gap-2 text-sm text-gray-700"><Phone size={16} className="text-maltablue" /> {t('profile.show_phone')}</span>
+                    <span className="flex items-center gap-2 text-sm text-gray-700">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm">
+                        <Phone size={16} className="text-maltablue" />
+                      </div>
+                      {t('profile.show_phone')}
+                    </span>
                     <input name="phone_visible" type="checkbox" checked={formData.phone_visible} onChange={handleChange} className="h-4 w-4 accent-suqteal" />
                   </label>
                   <label className="flex items-center justify-between gap-4 rounded-lg bg-white px-3 py-3">
-                    <span className="flex items-center gap-2 text-sm text-gray-700"><MapPin size={16} className="text-maltablue" /> {t('profile.show_location')}</span>
+                    <span className="flex items-center gap-2 text-sm text-gray-700">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm">
+                        <MapPin size={16} className="text-maltablue" />
+                      </div>
+                      {t('profile.show_location')}
+                    </span>
                     <input name="location_visible" type="checkbox" checked={formData.location_visible} onChange={handleChange} className="h-4 w-4 accent-suqteal" />
                   </label>
                 </div>
@@ -268,22 +470,16 @@ const Profile = () => {
           </section>
         ) : (
           <section className="space-y-6">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-                <List size={20} className="text-maltablue" />
-                <p className="mt-3 text-2xl font-black text-gray-900">{profileLoading ? '—' : listings.length}</p>
-                <p className="text-xs font-medium text-gray-600">{t('profile.listings')}</p>
-              </div>
-              <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-                <Eye size={20} className="text-amber-600" />
-                <p className="mt-3 text-2xl font-black text-gray-900">{listings.reduce((total, listing) => total + (listing.views || 0), 0)}</p>
-                <p className="text-xs font-medium text-gray-600">{t('profile.views')}</p>
-              </div>
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-                <ShieldCheck size={20} className="text-suqemerald" />
-                <p className="mt-3 text-2xl font-black text-gray-900">{user?.is_verified ? t('profile.yes') : t('profile.new')}</p>
-                <p className="text-xs font-medium text-gray-600">{t('profile.status')}</p>
-              </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {stats.map((stat, index) => (
+                <div key={index} className={`rounded-2xl border ${stat.bg} p-4`}>
+                  <div className="flex items-center justify-center mb-3">
+                    {renderStatIcon(stat.icon, stat.iconColor)}
+                  </div>
+                  <p className="text-2xl font-black text-gray-900 text-center">{stat.value}</p>
+                  <p className="text-xs font-medium text-gray-600 text-center">{stat.label}</p>
+                </div>
+              ))}
             </div>
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -295,7 +491,9 @@ const Profile = () => {
                 <div className="h-24 animate-pulse rounded-xl bg-gray-100" />
               ) : listings.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-gray-300 py-8 text-center">
-                  <Plus size={24} className="mx-auto text-gray-400" />
+                  <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-xl bg-gray-100">
+                    <Plus size={24} className="text-gray-500" />
+                  </div>
                   <p className="mt-2 text-sm text-gray-600">{t('profile.next_sale')}</p>
                   <Link to="/create-listing" className="mt-3 inline-block text-sm font-semibold text-maltablue">{t('profile.create_listing')}</Link>
                 </div>
@@ -332,7 +530,9 @@ const Profile = () => {
           {!user?.is_verified && (
             <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
               <div className="flex items-center gap-2 text-emerald-900">
-                <ShieldCheck size={19} />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm">
+                  <ShieldCheck size={19} className="text-emerald-700" />
+                </div>
                 <h2 className="font-bold">{t('profile.phone_verification_title')}</h2>
               </div>
               <p className="mt-2 text-sm text-emerald-900/80">{t('profile.phone_verification_help')}</p>

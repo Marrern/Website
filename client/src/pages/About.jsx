@@ -1,0 +1,430 @@
+import { useLanguage } from '../context/LanguageContext';
+import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight, Award, Building2, Car, Briefcase, Home, Laptop, Wrench, Dumbbell,
+  ShieldCheck, MapPin, Zap, Star, Users, Lock, MessageCircle, CheckCircle,
+  TrendingUp, Globe, Smartphone, Layers, Tag, BarChart2, Heart, Clock
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+// Floating animation keyframes injected via style
+const floatStyles = `
+  @keyframes float-gentle {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    25% { transform: translateY(-4px) rotate(1deg); }
+    50% { transform: translateY(0px) rotate(0deg); }
+    75% { transform: translateY(3px) rotate(-1deg); }
+  }
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0px) translateX(0px); }
+    33% { transform: translateY(-3px) translateX(2px); }
+    66% { transform: translateY(2px) translateX(-1px); }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+    50% { box-shadow: 0 0 20px 5px rgba(59, 130, 246, 0.2); }
+  }
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-float-gentle { animation: float-gentle 6s ease-in-out infinite; }
+  .animate-float-slow { animation: float-slow 8s ease-in-out infinite; }
+  .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+  .animate-fade-in-up { animation: fade-in-up 0.6s ease-out forwards; }
+`;
+
+const About = () => {
+  const { t } = useLanguage();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    // Inject floating styles
+    const styleSheet = document.createElement('style');
+    styleSheet.textContent = floatStyles;
+    document.head.appendChild(styleSheet);
+    return () => document.head.removeChild(styleSheet);
+  }, []);
+
+  const pageTitle = 'About Suq | Malta\'s Trusted Classifieds Marketplace';
+  const pageDescription = 'Discover why Suq is Malta\'s #1 local marketplace. Verified sellers, smart listings, local-first design.';
+
+  const stats = [
+    { value: '8', label: 'Categories', icon: Layers, color: 'text-maltablue', delay: 0 },
+    { value: '75+', label: 'Subcategories', icon: Tag, color: 'text-suqemerald', delay: 100 },
+    { value: '500+', label: 'Structured Attributes', icon: Smartphone, color: 'text-amber-500', delay: 200 },
+    { value: '2', label: 'Languages', icon: Globe, color: 'text-rose-500', delay: 300 },
+  ];
+
+  const whySuq = [
+    {
+      icon: ShieldCheck,
+      title: 'Verified Sellers',
+      subtitle: 'Real accountability',
+      visual: (
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 px-4 py-3 bg-green-50 rounded-xl border border-green-100">
+            <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center">
+              <CheckCircle size={16} className="text-white" />
+            </div>
+            <div>
+              <p className="font-medium text-gray-900 text-sm">Phone Verified (+356)</p>
+              <p className="text-xs text-gray-500">Maltese numbers only</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 rounded-xl border border-blue-100">
+            <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center">
+              <Star size={16} className="text-white" />
+            </div>
+            <div>
+              <p className="font-medium text-gray-900 text-sm">Seller Ratings</p>
+              <p className="text-xs text-gray-500">Rate & review after every deal</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 rounded-xl border border-amber-100">
+            <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center">
+              <Award size={16} className="text-white" />
+            </div>
+            <div>
+              <p className="font-medium text-gray-900 text-sm">Sales History</p>
+              <p className="text-xs text-gray-500">Transparent completed deals</p>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      icon: MapPin,
+      title: 'Hyper-Local Search',
+      subtitle: 'Village-level precision',
+      visual: (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            {['Valletta', 'Sliema', 'St. Julian\'s', 'Mosta', 'Rabat', 'Victoria', 'Marsaxlokk', 'Mellieħa'].map((town) => (
+              <div key={town} className="px-3 py-2 bg-gray-50 rounded-lg text-sm font-medium text-gray-700 text-center border border-gray-100">
+                {town}
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3 bg-maltablue/10 rounded-xl border border-maltablue/20">
+            <MapPin size={20} className="text-maltablue" />
+            <div>
+              <p className="font-medium text-gray-900 text-sm">Distance Filter</p>
+              <p className="text-xs text-gray-500">Show listings within 5km of you</p>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      icon: Zap,
+      title: 'Smart Structured Listings',
+      subtitle: '500+ attributes, zero guessing',
+      visual: (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { cat: 'Property', attrs: 'Bedrooms, Bathrooms, Energy Rating, Rent/Buy, Deposit, Parking, Pets, Furnished' },
+              { cat: 'Cars', attrs: 'Mileage, Fuel, Transmission, Year, Service History, Owners, CO2, Euro Standard' },
+              { cat: 'Jobs', attrs: 'Salary, Contract, Remote, Tech Stack, Visa, Shift, Experience, Languages' },
+              { cat: 'Electronics', attrs: 'Brand, Model, Condition, Storage, RAM, Color, Warranty, Accessories' },
+            ].map((item) => (
+              <div key={item.cat} className="px-4 py-3 bg-gray-50 rounded-xl border border-gray-100">
+                <p className="font-semibold text-gray-900 text-sm">{item.cat}</p>
+                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.attrs}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ),
+    },
+  ];
+
+  const features = [
+    {
+      icon: Smartphone,
+      title: 'Mobile-First PWA',
+      desc: 'Installable, works offline, push notifications for saved searches.',
+      metric: 'PWA ready',
+      visual: <div className="w-full h-16 bg-gradient-to-r from-maltablue/20 to-suqemerald/20 rounded-xl flex items-center justify-center"><Smartphone size={32} className="text-maltablue" /></div>,
+    },
+    {
+      icon: MessageCircle,
+      title: 'Built-In Negotiation',
+      desc: 'Make offers, counter-offer, accept — all on-platform with history.',
+      metric: 'On-platform',
+      visual: <div className="w-full h-16 bg-gradient-to-r from-blue-100 to-blue-50 rounded-xl flex items-center justify-center"><MessageCircle size={32} className="text-blue-500" /></div>,
+    },
+    {
+      icon: Lock,
+      title: 'Privacy by Default',
+      desc: 'Granular contact visibility. GDPR export/delete. Zero third-party trackers.',
+      metric: '0 trackers',
+      visual: <div className="w-full h-16 bg-gradient-to-r from-emerald-100 to-emerald-50 rounded-xl flex items-center justify-center"><Lock size={32} className="text-emerald-500" /></div>,
+    },
+    {
+      icon: BarChart2,
+      title: 'Price Intelligence',
+      desc: 'Price drop tracking, view counts, saved search alerts, market trends.',
+      metric: 'Price history',
+      visual: <div className="w-full h-16 bg-gradient-to-r from-amber-100 to-amber-50 rounded-xl flex items-center justify-center"><BarChart2 size={32} className="text-amber-500" /></div>,
+    },
+    {
+      icon: Tag,
+      title: 'Free Forever',
+      desc: 'Unlimited listings, no featured paywalls, optional low-cost boosts only.',
+      metric: '€0 to list',
+      visual: <div className="w-full h-16 bg-gradient-to-r from-rose-100 to-rose-50 rounded-xl flex items-center justify-center"><Tag size={32} className="text-rose-500" /></div>,
+    },
+    {
+      icon: Globe,
+      title: 'Full Bilingual',
+      desc: 'English & Maltese — not auto-translated. Proper RTL-ready architecture.',
+      metric: '2 languages',
+      visual: <div className="w-full h-16 bg-gradient-to-r from-violet-100 to-violet-50 rounded-xl flex items-center justify-center"><Globe size={32} className="text-violet-500" /></div>,
+    },
+  ];
+
+  const categories = [
+    { slug: 'property', name: 'Property', icon: Building2, sub: 'Rent & Buy • Commercial • Land', color: 'bg-blue-100 text-blue-600' },
+    { slug: 'cars-vehicles', name: 'Cars & Vehicles', icon: Car, sub: 'Cars • Motorcycles • Parts', color: 'bg-emerald-100 text-emerald-600' },
+    { slug: 'electronics', name: 'Electronics', icon: Laptop, sub: 'Phones • Laptops • Gaming', color: 'bg-violet-100 text-violet-600' },
+    { slug: 'home-garden', name: 'Home & Garden', icon: Home, sub: 'Furniture • Appliances • Decor', color: 'bg-amber-100 text-amber-600' },
+    { slug: 'fashion', name: 'Fashion', icon: Heart, sub: 'Clothing • Shoes • Watches', color: 'bg-rose-100 text-rose-600' },
+    { slug: 'jobs', name: 'Jobs', icon: Briefcase, sub: 'iGaming • Tech • Hospitality', color: 'bg-indigo-100 text-indigo-600' },
+    { slug: 'services', name: 'Services', icon: Wrench, sub: 'Trades • Tutoring • Freelance', color: 'bg-orange-100 text-orange-600' },
+    { slug: 'hobbies-sports', name: 'Hobbies & Sports', icon: Dumbbell, sub: 'Fitness • Outdoor • Gaming', color: 'bg-teal-100 text-teal-600' },
+  ];
+
+  const comparison = [
+    { feature: 'Maltese Phone Verification (+356)', suq: true, others: false },
+    { feature: 'Village-Level Search (68 localities)', suq: true, others: false },
+    { feature: '500+ Structured Attributes', suq: true, others: false },
+    { feature: 'Rent vs Buy Split for Property', suq: true, others: false },
+    { feature: 'iGaming Job Fields (Stack, Visa, Remote)', suq: true, others: false },
+    { feature: 'Price Drop History & Alerts', suq: true, others: false },
+    { feature: 'Built-In Offer Negotiation', suq: true, others: false },
+    { feature: 'Seller Ratings & Sales History', suq: true, others: false },
+    { feature: 'Granular Privacy Controls', suq: true, others: false },
+    { feature: 'Free Unlimited Listings', suq: true, others: false },
+    { feature: 'Zero Third-Party Trackers', suq: true, others: false },
+    { feature: 'Native Maltese Language', suq: true, others: false },
+    { feature: 'PWA / Offline / Installable', suq: true, others: false },
+    { feature: 'Google OAuth + Email Auth', suq: true, others: false },
+    { feature: 'Transparent Admin Audit Logs', suq: true, others: false },
+  ];
+
+  return (
+    <>
+      <Helmet>
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:type" content="website" />
+      </Helmet>
+
+      <div className="min-h-screen bg-white">
+        {/* Hero */}
+        <section className="relative bg-gradient-to-br from-maltablue/95 via-maltablue to-maltadarkblue py-20 lg:py-32 overflow-hidden">
+          <div className="absolute inset-0 bg-[url('/images/pattern.svg')] opacity-5" />
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-4xl mx-auto">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white/90 text-sm font-medium mb-6 animate-fade-in-up animate-float-gentle">
+                <Award size={16} /> Malta's #1 Local Marketplace — Built Different
+              </div>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight leading-tight animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+                The Marketplace
+                <br />
+                <span className="text-white/90">Malta Deserves</span>
+              </h1>
+              <p className="text-xl sm:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed mb-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+                Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+                <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-all hover:scale-105 shadow-lg animate-fade-in-up" style={{ animationDelay: '300ms' }}>
+                  Post Free Ad <ArrowRight size={20} />
+                </Link>
+                <Link to="/categories" className="inline-flex items-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all hover:scale-105 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
+                  Browse Categories
+                </Link>
+              </div>
+              {/* Trust badges */}
+              <div className="flex flex-wrap items-center justify-center gap-6 text-white/80 text-sm">
+                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '500ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Free listings — no hidden fees</span></div>
+                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '550ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Phone verified sellers (+356)</span></div>
+                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '600ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Full Maltese language support</span></div>
+                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '650ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Zero third-party trackers</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Stats Bar */}
+        <section className="py-12 bg-gray-50 border-y border-gray-100">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+              {stats.map((stat, i) => (
+                <div key={i} className="text-center group animate-fade-in-up" style={{ animationDelay: `${stat.delay}ms` }}>
+                  <div className="w-14 h-14 rounded-xl bg-white mx-auto mb-3 flex items-center justify-center shadow-sm border border-gray-100 group-hover:shadow-md transition-shadow animate-float-slow">
+                    <stat.icon size={28} className={stat.color} />
+                  </div>
+                  <div className="text-3xl lg:text-4xl font-bold text-gray-900">{stat.value}</div>
+                  <div className="text-sm text-gray-500 mt-1">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Why Suq - Visual Deep Dive */}
+        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-white">
+          <div className="mx-auto max-w-6xl">
+            <header className="text-center max-w-3xl mx-auto mb-16">
+              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">Why Suq Beats Every Alternative</h2>
+              <p className="text-lg text-gray-600 leading-relaxed">We studied how Maltese people actually trade — then built for that reality.</p>
+            </header>
+
+            <div className="space-y-12">
+              {whySuq.map((item, idx) => (
+                <article key={idx} className="bg-gray-50 rounded-3xl p-8 lg:p-12 border border-gray-100 animate-fade-in-up" style={{ animationDelay: `${idx * 150}ms` }}>
+                  <div className="grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-12 items-center">
+                    <div className="text-center lg:text-left">
+                      <div className="w-16 h-16 rounded-2xl bg-maltablue/10 flex items-center justify-center mx-auto lg:mx-0 mb-6 animate-float-gentle">
+                        <item.icon size={32} className="text-maltablue" />
+                      </div>
+                      <h3 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">{item.title}</h3>
+                      <p className="text-lg text-maltablue font-medium">{item.subtitle}</p>
+                    </div>
+                    <div>{item.visual}</div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Features Grid - Visual Cards */}
+        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-gray-50">
+          <div className="mx-auto max-w-6xl">
+            <header className="text-center max-w-3xl mx-auto mb-16">
+              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">Features That Matter</h2>
+              <p className="text-lg text-gray-600 leading-relaxed">Every feature exists because users needed it.</p>
+            </header>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {features.map((feature, idx) => (
+                <article key={idx} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-lg hover:border-maltablue/50 transition-all duration-300 group animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
+                  <div className="relative animate-float-gentle">
+                    {feature.visual}
+                  </div>
+                  <div className="mt-5">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
+                    <p className="text-gray-600 text-sm leading-relaxed mb-3">{feature.desc}</p>
+                    <div className="flex items-center gap-2 text-xs font-medium text-maltablue bg-maltablue/5 px-3 py-1.5 rounded-full inline-block group-hover:bg-maltablue/10 transition-colors">
+                      {feature.metric}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Competitive Comparison - Visual Table */}
+        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-white">
+          <div className="mx-auto max-w-7xl">
+            <header className="text-center max-w-3xl mx-auto mb-12">
+              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">Suq vs. The Rest</h2>
+              <p className="text-lg text-gray-600 leading-relaxed">Feature-by-feature against generic classifieds in Malta.</p>
+            </header>
+
+            <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-200">
+                    <th className="px-4 py-3 text-left font-semibold text-gray-900 sticky left-0 bg-gray-50 z-10 w-3/4">Feature</th>
+                    <th className="px-4 py-3 text-center font-semibold text-suqemerald w-1/8">Suq</th>
+                    <th className="px-4 py-3 text-center font-semibold text-gray-400 w-1/8">Others</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparison.map((row, idx) => (
+                    <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50/50 animate-fade-in-up" style={{ animationDelay: `${idx * 30}ms` }}>
+                      <td className="px-4 py-3 text-gray-700 font-medium">{row.feature}</td>
+                      <td className="px-4 py-3 text-center"><CheckCircle size={20} className="text-suqemerald mx-auto animate-pulse-glow" /></td>
+                      <td className="px-4 py-3 text-center"><svg className="w-5 h-5 text-gray-300 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Categories - Visual Grid */}
+        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-gray-50">
+          <div className="mx-auto max-w-6xl">
+            <header className="text-center max-w-3xl mx-auto mb-12">
+              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">8 Categories, 75+ Subcategories</h2>
+              <p className="text-lg text-gray-600 leading-relaxed">Purpose-built fields for every category — no generic descriptions.</p>
+            </header>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+              {categories.map((cat, idx) => (
+                <Link key={cat.slug} to={`/category/${cat.slug}`} className="group bg-white rounded-2xl p-5 border border-gray-100 hover:border-transparent hover:shadow-xl transition-all duration-300 text-center animate-fade-in-up" style={{ animationDelay: `${idx * 50}ms` }}>
+                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${cat.color} animate-float-slow`}>
+                    <cat.icon size={28} />
+                  </div>
+                  <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-maltablue transition-colors">{cat.name}</h3>
+                  <p className="text-xs text-gray-500">{cat.sub}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-maltablue animate-fade-in-up">
+          <div className="mx-auto max-w-4xl text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white/90 text-sm font-medium mb-6 animate-float-gentle">
+              <ArrowRight size={14} /> Built for Malta, by people who know Malta
+            </div>
+            <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">Ready to Trade the Smart Way?</h2>
+            <p className="text-lg text-white/80 mb-10 max-w-2xl mx-auto">Free to list. Free to browse. Built for Malta. No catch.</p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-colors shadow-lg hover:scale-105 animate-float-gentle">
+                Post Your First Ad Free <ArrowRight size={20} />
+              </Link>
+              <Link to="/categories" className="inline-flex items-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all hover:scale-105">
+                Explore Categories
+              </Link>
+            </div>
+            <p className="mt-6 text-sm text-white/60">Questions? <a href="/contact" className="text-white hover:underline font-medium">Contact us</a> — real humans reply within hours.</p>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <section className="bg-gray-900 text-white py-16 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl text-center">
+            <p className="text-gray-300 text-lg max-w-2xl mx-auto mb-8">Built for Malta, by people who know Malta. From Valletta to Victoria — designed for how people actually buy and sell here.</p>
+            <div className="flex flex-wrap justify-center gap-4 mb-8">
+              <a href="/terms" className="text-gray-400 hover:text-white transition-colors text-sm">Terms</a>
+              <span className="text-gray-700">·</span>
+              <a href="/privacy" className="text-gray-400 hover:text-white transition-colors text-sm">Privacy</a>
+              <span className="text-gray-700">·</span>
+              <a href="/safety" className="text-gray-400 hover:text-white transition-colors text-sm">Safety</a>
+              <span className="text-gray-700">·</span>
+              <a href="/contact" className="text-gray-400 hover:text-white transition-colors text-sm">Contact</a>
+            </div>
+            <p className="text-gray-500 text-sm">&copy; 2024 Suq. All rights reserved.</p>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+};
+
+export default About;

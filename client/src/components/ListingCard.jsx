@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Eye, ShieldCheck } from 'lucide-react';
+import { MapPin, Eye, ShieldCheck, Briefcase, Home, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import FavoriteButton from './FavoriteButton';
+import { getAttributeLabel } from '../utils/formatAttribute';
 
 const ListingCard = ({ listing }) => {
   const { t, categoryName, formatCurrency, formatNumber, formatTimeAgo } = useLanguage();
@@ -12,14 +13,28 @@ const ListingCard = ({ listing }) => {
     event.currentTarget.src = fallbackImage;
   };
   const attributes = listing.attributes || {};
+  const isJob = listing.category_slug === 'jobs' || listing.parent_category_slug === 'jobs';
+  const categoryForAttributes = listing.category_slug === 'cars' ? 'cars' : (listing.category_slug || listing.parent_category_slug);
+  
   const listingHighlights = [
-    attributes.brand,
-    attributes.color,
-    attributes.size,
+    getAttributeLabel(categoryForAttributes, 'brand', attributes.brand, t),
+    getAttributeLabel(categoryForAttributes, 'color', attributes.color, t),
+    getAttributeLabel(categoryForAttributes, 'size', attributes.size, t),
     attributes.bedrooms ? t(attributes.bedrooms === 1 ? 'listing.bedroom' : 'listing.bedrooms', { count: attributes.bedrooms }) : null,
     attributes.floor_area_m2 ? `${formatNumber(attributes.floor_area_m2)} m²` : null,
   ].filter(Boolean).slice(0, 2).join(' · ');
+  
+  // Job-specific highlights
+  const jobHighlights = isJob ? [
+    attributes.salary_min && attributes.salary_max && `${formatCurrency(attributes.salary_min)} - ${formatCurrency(attributes.salary_max)} ${attributes.salary_currency || 'EUR'}/${attributes.salary_period || 'year'}`,
+    getAttributeLabel(categoryForAttributes, 'workplace', attributes.workplace, t),
+    getAttributeLabel(categoryForAttributes, 'experience_level', attributes.experience_level, t),
+  ].filter(Boolean).slice(0, 2).join(' · ') : null;
+
   const priceFormatted = listing.price ? formatCurrency(listing.price) : t('listing.price_on_request');
+  const originalPriceFormatted = listing.original_price && listing.original_price > listing.price
+    ? formatCurrency(listing.original_price)
+    : null;
   const timeAgo = formatTimeAgo(new Date(listing.created_at));
   const condition = t(`condition.${listing.condition || 'used'}`);
 
@@ -58,9 +73,20 @@ const ListingCard = ({ listing }) => {
         <Link to={`/listings/${listing.id}`}>
           <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-maltablue transition-colors line-clamp-2">{listing.title}</h3>
         </Link>
-        <p className="mb-2 text-xl font-extrabold tracking-tight text-maltablue">{priceFormatted}</p>
-        {listingHighlights && (
+        <div className="mb-2 flex items-center gap-2">
+          <p className="text-xl font-extrabold tracking-tight text-maltablue">{priceFormatted}</p>
+          {originalPriceFormatted && (
+            <p className="text-lg font-medium text-gray-400 line-through">{originalPriceFormatted}</p>
+          )}
+        </div>
+        {listingHighlights && !isJob && (
           <p className="mb-2 text-xs text-gray-600">{listingHighlights}</p>
+        )}
+        {jobHighlights && (
+          <p className="mb-2 text-xs text-gray-600 flex items-center gap-1">
+            <Briefcase size={12} className="text-gray-400" />
+            {jobHighlights}
+          </p>
         )}
         {listing.vehicle_details && (
           <p className="mb-2 text-xs text-gray-600">

@@ -9,6 +9,7 @@ const Favorite = require('../models/Favorite');
 const SavedSearch = require('../models/SavedSearch');
 const UserNotification = require('../models/UserNotification');
 const AuditLog = require('../models/AuditLog');
+const auditLogMiddleware = require('../middleware/auditLog');
 const db = require('../config/database');
 const listingAttributeFields = require('../../shared/listingAttributes.json');
 const { authMiddleware } = require('../middleware/auth');
@@ -314,7 +315,7 @@ router.get('/recent', (req, res) => {
   }
 });
 
-router.post('/:id/report', authMiddleware, (req, res) => {
+router.post('/:id/report', authMiddleware, auditLogMiddleware, (req, res) => {
   const allowedReasons = ['suspected_scam', 'prohibited_item', 'misleading', 'duplicate', 'other'];
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { reason, details } = body;
@@ -361,7 +362,7 @@ router.post('/:id/report', authMiddleware, (req, res) => {
   }
 });
 
-router.patch('/:id/status', authMiddleware, (req, res) => {
+router.patch('/:id/status', authMiddleware, auditLogMiddleware, (req, res) => {
   const { status } = req.body || {};
   if (!['active', 'sold', 'unavailable'].includes(status)) {
     return res.status(400).json({ message: 'Choose active, sold, or unavailable.' });
@@ -389,7 +390,7 @@ router.patch('/:id/status', authMiddleware, (req, res) => {
   }
 });
 
-router.post('/:id/renew', authMiddleware, (req, res) => {
+router.post('/:id/renew', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const listing = Listing.findById(req.params.id);
     if (!listing) return res.status(404).json({ message: 'Listing not found.' });
@@ -426,7 +427,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Create listing
-router.post('/', authMiddleware, [
+router.post('/', authMiddleware, auditLogMiddleware, [
   body('title').trim().notEmpty().withMessage('Title is required'),
   body('description').optional().trim(),
   body('price').optional().isNumeric().withMessage('Price must be a number'),
@@ -513,7 +514,7 @@ router.post('/', authMiddleware, [
 });
 
 // Update listing
-router.put('/:id', authMiddleware, (req, res) => {
+router.put('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const listing = Listing.findById(req.params.id);
     if (!listing) {
@@ -612,7 +613,7 @@ router.put('/:id', authMiddleware, (req, res) => {
 });
 
 // Delete listing
-router.delete('/:id', authMiddleware, (req, res) => {
+router.delete('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const listing = Listing.findById(req.params.id);
     if (!listing) {

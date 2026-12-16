@@ -1,4 +1,4 @@
-# Logs
+9# Logs
 logs
 *.log
 npm-debug.log*
@@ -139,3 +139,8 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+.env.*
+!env.example
+node_modules/
+dist/

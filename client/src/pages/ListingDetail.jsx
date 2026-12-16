@@ -7,6 +7,7 @@ import { Mail, MapPin, Share2, MessageCircle, Eye, Calendar, ChevronLeft, Phone,
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import { useLanguage } from '../context/LanguageContext';
 import FavoriteButton from '../components/FavoriteButton';
+import { getAttributeLabel, formatVehicleValue } from '../utils/formatAttribute';
 
 const ListingDetail = () => {
   const { t, categoryName, formatCurrency, formatNumber, formatDate } = useLanguage();
@@ -68,36 +69,28 @@ const ListingDetail = () => {
   const listingAttributeSpecs = listingAttributeFields.flatMap((field) => {
     const value = listing.attributes?.[field.name];
     if (value === undefined || value === null || value === '') return [];
-    const option = field.options?.find((item) => item.value === value);
-    const optionLabel = option ? t(`option.${option.value}`) : null;
-    return [[t(`attribute.${field.name}`), optionLabel || (field.unit ? `${value} ${field.unit}` : value)]];
+    return [[t(`attribute.${field.name}`), getAttributeLabel(listing.category_slug || listing.parent_category_slug, field.name, value, t)]];
   });
   const vehicleSpecs = vehicleDetails ? [
     [t('vehicle.make'), vehicleDetails.make],
     [t('vehicle.model'), vehicleDetails.model],
     [t('vehicle.year'), vehicleDetails.year],
     [t('detail.mileage'), vehicleDetails.mileage_km != null ? `${formatNumber(Number(vehicleDetails.mileage_km))} km` : null],
-    [t('detail.fuel'), vehicleDetails.fuel_type],
-    [t('detail.transmission'), vehicleDetails.transmission],
-    [t('detail.body_type'), vehicleDetails.body_type],
+    [t('detail.fuel'), formatVehicleValue(vehicleDetails.fuel_type, t)],
+    [t('detail.transmission'), formatVehicleValue(vehicleDetails.transmission, t)],
+    [t('detail.body_type'), formatVehicleValue(vehicleDetails.body_type, t)],
     [t('detail.version'), vehicleDetails.trim],
     [t('detail.engine_size'), vehicleDetails.engine_cc ? `${formatNumber(Number(vehicleDetails.engine_cc))} cc` : null],
     [t('detail.power'), vehicleDetails.power_hp ? `${vehicleDetails.power_hp} hp` : null],
-    [t('detail.drivetrain'), vehicleDetails.drivetrain],
+    [t('detail.drivetrain'), formatVehicleValue(vehicleDetails.drivetrain, t)],
     [t('detail.colour'), vehicleDetails.color],
     [t('detail.doors'), vehicleDetails.doors],
     [t('detail.seats'), vehicleDetails.seats],
     [t('detail.previous_owners'), vehicleDetails.owners],
     [t('detail.first_registration'), vehicleDetails.registration_year],
     [t('detail.vrt'), vehicleDetails.vrt_valid_until],
-    [t('detail.service_history'), vehicleDetails.service_history],
+    [t('detail.service_history'), formatVehicleValue(vehicleDetails.service_history, t)],
   ].filter(([, value]) => value !== undefined && value !== null && value !== '') : [];
-  const formatVehicleValue = (value) => {
-    const translated = t(`option.${value}`);
-    return translated === `option.${value}`
-      ? String(value).replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
-      : translated;
-  };
   const contactSeller = async () => {
     setContactingSeller(true);
     try {
@@ -167,9 +160,16 @@ const ListingDetail = () => {
             </span>
           )}
           <div className="flex items-center gap-4 mb-2">
-            <span className="text-3xl font-bold text-maltablue">
-              {listing.price ? formatCurrency(listing.price) : t('listing.price_on_request')}
-            </span>
+            <div className="flex flex-col items-start">
+              <span className="text-3xl font-bold text-maltablue">
+                {listing.price ? formatCurrency(listing.price) : t('listing.price_on_request')}
+              </span>
+              {listing.original_price && listing.original_price > listing.price && (
+                <span className="text-lg font-medium text-gray-400 line-through">
+                  {formatCurrency(listing.original_price)}
+                </span>
+              )}
+            </div>
             {listing.condition && (
               <span className="px-2 py-1 rounded bg-gray-100 text-gray-600 text-xs font-medium uppercase">
                 {listing.condition}
@@ -248,9 +248,16 @@ const ListingDetail = () => {
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm sticky top-6">
             <div className="mb-6">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('listing.price_label')}</p>
-              <p className="text-3xl font-bold text-gray-900">
-                {listing.price ? formatCurrency(listing.price) : t('listing.contact')}
-              </p>
+              <div className="flex flex-col items-start">
+                <p className="text-3xl font-bold text-gray-900">
+                  {listing.price ? formatCurrency(listing.price) : t('listing.contact')}
+                </p>
+                {listing.original_price && listing.original_price > listing.price && (
+                  <p className="text-lg font-medium text-gray-400 line-through">
+                    {formatCurrency(listing.original_price)}
+                  </p>
+                )}
+              </div>
             </div>
             {!user ? (
               <div className="space-y-3">

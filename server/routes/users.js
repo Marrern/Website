@@ -7,6 +7,7 @@ const Sale = require('../models/Sale');
 const SavedSearch = require('../models/SavedSearch');
 const UserNotification = require('../models/UserNotification');
 const { authMiddleware } = require('../middleware/auth');
+const auditLogMiddleware = require('../middleware/auditLog');
 const PhoneVerificationRateLimit = require('../models/PhoneVerificationRateLimit');
 const {
   PhoneVerificationError,
@@ -111,7 +112,7 @@ router.get('/favorites', authMiddleware, (req, res) => {
   }
 });
 
-router.post('/favorites/:listingId', authMiddleware, (req, res) => {
+router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const listing = Listing.findById(req.params.listingId);
     if (!listing) return res.status(404).json({ message: 'Listing not found' });
@@ -127,7 +128,7 @@ router.post('/favorites/:listingId', authMiddleware, (req, res) => {
   }
 });
 
-router.delete('/favorites/:listingId', authMiddleware, (req, res) => {
+router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     Favorite.remove(req.user.id, req.params.listingId);
     return res.json({ favorite: false });
@@ -146,7 +147,7 @@ router.get('/saved-searches', authMiddleware, (req, res) => {
   }
 });
 
-router.post('/saved-searches', authMiddleware, (req, res) => {
+router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) => {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ message: 'Saved search data must be an object.' });
   }
@@ -169,7 +170,7 @@ router.post('/saved-searches', authMiddleware, (req, res) => {
   }
 });
 
-router.delete('/saved-searches/:id', authMiddleware, (req, res) => {
+router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const result = SavedSearch.remove(req.params.id, req.user.id);
     return result.changes
@@ -215,6 +216,23 @@ router.patch('/notifications/:id/read', authMiddleware, (req, res) => {
   }
 });
 
+// Get user's sales and purchases stats
+router.get('/:id/sales-stats', authMiddleware, (req, res) => {
+  try {
+    const user = User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (req.user.id !== req.params.id && !req.user.is_admin && !req.user.is_owner) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    const salesStats = User.getSalesStats(req.params.id);
+    const purchasesStats = User.getPurchasesStats(req.params.id);
+    res.json({ ...salesStats, ...purchasesStats });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // Get user profile by ID
 router.get('/:id', (req, res) => {
   try {
@@ -229,6 +247,7 @@ router.get('/:id', (req, res) => {
         name: user.name,
         location: user.location_visible ? user.location : null,
         avatar: user.avatar,
+        banner: user.banner,
         bio: user.bio,
         phone: user.phone_visible ? user.phone : null,
         email: user.email_visible ? user.email : null,
@@ -246,7 +265,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Update user profile
-router.put('/profile', authMiddleware, (req, res) => {
+router.put('/profile', authMiddleware, auditLogMiddleware, (req, res) => {
   try {
     const updates = {};
     if (req.body.name) updates.name = req.body.name;
@@ -264,6 +283,44 @@ router.put('/profile', authMiddleware, (req, res) => {
     }
 
     res.json({ message: 'Profile updated successfully', user });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Upload profile picture
+router.post('/profile/avatar', authMiddleware, auditLogMiddleware, (req, res) => {
+  try {
+    const { avatar } = req.body;
+    if (!avatar || typeof avatar !== 'string') {
+      return res.status(400).json({ message: 'Avatar URL is required' });
+    }
+    if (avatar.length > 1000000) {
+      return res.status(400).json({ message: 'Avatar data too large' });
+    }
+    const user = User.update(req.user.id, { avatar });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: 'Profile picture updated', user });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Upload banner picture
+router.post('/profile/banner', authMiddleware, auditLogMiddleware, (req, res) => {
+  try {
+    const { banner } = req.body;
+    if (!banner || typeof banner !== 'string') {
+      return res.status(400).json({ message: 'Banner URL is required' });
+    }
+    if (banner.length > 1000000) {
+      return res.status(400).json({ message: 'Banner data too large' });
+    }
+    const user = User.update(req.user.id, { banner });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: 'Banner updated', user });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
@@ -300,7 +357,7 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
   }
 });
 
-router.post('/phone-verification/confirm', authMiddleware, async (req, res) => {
+router.post('/phone-verification/confirm', authMiddleware, auditLogMiddleware, async (req, res) => {
   const phone = normalizePhone(req.body.phone);
   const { code } = req.body;
   if (!phone || typeof code !== 'string' || !/^\d{4,10}$/.test(code.trim())) {

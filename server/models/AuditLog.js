@@ -11,11 +11,16 @@ class AuditLog {
         target_type TEXT,
         target_id TEXT,
         summary TEXT NOT NULL,
+        details TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
       )
     `).run();
     db.prepare('CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)').run();
+    const columns = db.prepare('PRAGMA table_info(audit_logs)').all();
+    if (!columns.some((column) => column.name === 'details')) {
+      db.prepare('ALTER TABLE audit_logs ADD COLUMN details TEXT').run();
+    }
     db.prepare(`
       INSERT OR IGNORE INTO audit_logs (id, actor_id, action, target_type, target_id, summary, created_at)
       SELECT id, admin_id, action, target_type, target_id, COALESCE(reason, action), created_at
@@ -23,12 +28,12 @@ class AuditLog {
     `).run();
   }
 
-  static record({ id = uuidv4(), actorId, action, targetType, targetId, summary, notificationType = 'audit' }) {
+  static record({ id = uuidv4(), actorId, action, targetType, targetId, summary, details, notificationType = 'audit' }) {
     const record = db.transaction(() => {
       db.prepare(`
-        INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, summary)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(id, actorId || null, action, targetType || null, targetId || null, summary);
+        INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, summary, details)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(id, actorId || null, action, targetType || null, targetId || null, summary, details ? JSON.stringify(details) : null);
 
       const AdminNotification = require('./AdminNotification');
       AdminNotification.createForAdmins({
@@ -46,7 +51,7 @@ class AuditLog {
 
   static findRecent(limit = 100) {
     return db.prepare(`
-      SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary, a.created_at,
+      SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary, a.details, a.created_at,
              u.name AS actor_name, u.email AS actor_email
       FROM audit_logs a
       LEFT JOIN users u ON u.id = a.actor_id

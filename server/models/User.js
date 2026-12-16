@@ -32,6 +32,7 @@ class User {
         phone TEXT,
         location TEXT DEFAULT 'Malta',
         avatar TEXT,
+        banner TEXT,
         bio TEXT,
         phone_visible INTEGER DEFAULT 0,
         email_visible INTEGER DEFAULT 0,
@@ -80,6 +81,9 @@ class User {
     if (!columns.some((column) => column.name === 'google_id')) {
       db.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run();
     }
+    if (!columns.some((column) => column.name === 'banner')) {
+      db.prepare('ALTER TABLE users ADD COLUMN banner TEXT').run();
+    }
     db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL').run();
 
     if (process.env.OWNER_EMAILS !== undefined) {
@@ -114,7 +118,33 @@ class User {
   }
 
   static findById(id) {
-    return db.prepare('SELECT id, name, email, phone, location, avatar, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
+    return db.prepare('SELECT id, name, email, phone, location, avatar, banner, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
+  }
+
+  static getSalesStats(userId) {
+    const sales = db.prepare(`
+      SELECT COUNT(*) as count, SUM(o.amount) as total_revenue
+      FROM sales s
+      JOIN offers o ON o.id = s.offer_id
+      WHERE s.seller_id = ? AND s.status = 'completed'
+    `).get(userId);
+    return {
+      total_sales: sales.count || 0,
+      total_revenue: sales.total_revenue || 0,
+    };
+  }
+
+  static getPurchasesStats(userId) {
+    const purchases = db.prepare(`
+      SELECT COUNT(*) as count, SUM(o.amount) as total_spent
+      FROM sales s
+      JOIN offers o ON o.id = s.offer_id
+      WHERE s.buyer_id = ? AND s.status = 'completed'
+    `).get(userId);
+    return {
+      total_purchases: purchases.count || 0,
+      total_spent: purchases.total_spent || 0,
+    };
   }
 
   static findOrCreateGoogleUser({ googleId, email, name, avatar }) {
@@ -210,6 +240,7 @@ class User {
       'phone',
       'location',
       'avatar',
+      'banner',
       'bio',
       'phone_visible',
       'email_visible',
