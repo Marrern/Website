@@ -13,6 +13,8 @@ const CategoryCard = ({ category, count, image }) => {
       <img
         src={image || '/images/listings/listing-placeholder.svg'}
         alt=""
+        loading="lazy"
+        decoding="async"
         className="h-16 w-16 shrink-0 rounded-lg bg-gray-100 object-cover"
       />
       <span className="min-w-0 flex-1">
