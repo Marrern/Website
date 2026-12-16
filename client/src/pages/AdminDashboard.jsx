@@ -486,7 +486,6 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => updateTrustedSeller(user)}
-                  onClick={() => updateTrustedSeller(user)}
                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold ${user.trusted_seller ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
                 >
                   <ShieldCheck size={15} />
