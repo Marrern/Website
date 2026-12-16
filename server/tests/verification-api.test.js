@@ -39,6 +39,7 @@ const sellerToken = jwt.sign({ userId: 'seller', email: 'seller@example.test' },
 const unverifiedEmailToken = jwt.sign({ userId: 'unverified-email', email: 'unverified@example.test' }, JWT_SECRET);
 
 before(async () => {
+  await app.initializeDatabase();
   // Isolate this suite from server/.env Google OAuth credentials so the
   // "not configured" provider assertions below are deterministic.
   previousGoogleEnv = {
