@@ -37,10 +37,13 @@ function registerPostgresSocial() {
   Message.unreadCount = async (userId) => num((await get('SELECT COUNT(*) AS count FROM messages WHERE receiver_id=? AND is_read=0', userId))?.count);
 
   Sale.conversationState = async (listingId,buyerId,sellerId) => {
-    const listing = await get('SELECT status FROM listings WHERE id=?', listingId);
-    const offers = await all('SELECT id,listing_id,buyer_id,seller_id,amount,status,created_at FROM offers WHERE listing_id=? AND buyer_id=? AND seller_id=? ORDER BY created_at ASC,id ASC', listingId,buyerId,sellerId);
-    const sale = await get('SELECT s.*,o.amount AS offer_amount FROM sales s JOIN offers o ON o.id=s.offer_id WHERE s.listing_id=? AND s.buyer_id=? AND s.seller_id=? ORDER BY s.created_at DESC,s.id DESC LIMIT 1', listingId,buyerId,sellerId);
-    const open = await get("SELECT id FROM sales WHERE listing_id=? AND status='awaiting_confirmation' LIMIT 1", listingId);
+    // These reads are independent; run them together to reduce message-panel latency.
+    const [listing, offers, sale, open] = await Promise.all([
+      get('SELECT status FROM listings WHERE id=?', listingId),
+      all('SELECT id,listing_id,buyer_id,seller_id,amount,status,created_at FROM offers WHERE listing_id=? AND buyer_id=? AND seller_id=? ORDER BY created_at ASC,id ASC', listingId,buyerId,sellerId),
+      get('SELECT s.*,o.amount AS offer_amount FROM sales s JOIN offers o ON o.id=s.offer_id WHERE s.listing_id=? AND s.buyer_id=? AND s.seller_id=? ORDER BY s.created_at DESC,s.id DESC LIMIT 1', listingId,buyerId,sellerId),
+      get("SELECT id FROM sales WHERE listing_id=? AND status='awaiting_confirmation' LIMIT 1", listingId),
+    ]);
     const reviews = sale ? await all('SELECT id,sale_id,reviewer_id,reviewee_id,rating,comment,created_at FROM reviews WHERE sale_id=? ORDER BY created_at ASC,id ASC', sale.id) : [];
     return { listing_status: listing?.status || null, purchase_in_progress: !!open, offers, sale: sale || null, reviews };
   };
