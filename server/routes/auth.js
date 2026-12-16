@@ -46,6 +46,7 @@ const serializeAuthUser = (user) => ({
   email_visible: Boolean(user.email_visible),
   location_visible: Boolean(user.location_visible),
   is_verified: Boolean(user.is_verified),
+  trusted_seller: user.trusted_seller === true || Number(user.trusted_seller) === 1,
   is_admin: Boolean(user.is_admin),
   is_owner: Boolean(user.is_owner),
   auth_provider: user.auth_provider || 'local',
