@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { Bell } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -76,8 +77,8 @@ const UserNotificationBell = ({ user }) => {
           </span>
         )}
       </button>
-      {open && (
-        <div className="fixed left-1/2 top-[5.25rem] z-[60] w-[calc(100vw-2rem)] max-w-80 -translate-x-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:z-50 sm:mt-2 sm:w-80 sm:max-w-[90vw] sm:translate-x-0">
+      {open && createPortal(
+        <div className="fixed left-1/2 top-[5.25rem] z-[9999] w-[calc(100vw-2rem)] max-w-80 -translate-x-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <h2 className="font-semibold text-gray-900">{t('userNotifications.title')}</h2>
             <Link to="/notifications" onClick={() => setOpen(false)} className="text-xs font-medium text-suqteal hover:underline">
@@ -104,7 +105,8 @@ const UserNotificationBell = ({ user }) => {
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
