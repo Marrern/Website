@@ -15,6 +15,7 @@ const EmailVerification = require('./models/EmailVerification');
 const PhoneVerificationRateLimit = require('./models/PhoneVerificationRateLimit');
 const SavedSearch = require('./models/SavedSearch');
 const ListingReport = require('./models/ListingReport');
+const ModerationReport = require('./models/ModerationReport');
 const ModerationAction = require('./models/ModerationAction');
 const AdminNotification = require('./models/AdminNotification');
 const UserNotification = require('./models/UserNotification');
@@ -47,7 +48,7 @@ async function initializeDatabase() {
     const requiredTables = [
       'users','categories','listings','conversations','messages','favorites','offers','sales',
       'reviews','saved_searches','listing_reports','moderation_actions','admin_notifications',
-      'user_notifications','audit_logs','email_verification_tokens','phone_verification_rate_limits',
+      'user_notifications','audit_logs','moderation_reports','email_verification_tokens','phone_verification_rate_limits',
     ];
     const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
     const present = new Set(rows.map((row) => row.table_name));
@@ -68,6 +69,7 @@ async function initializeDatabase() {
   Sale.createTables();
   SavedSearch.createTable();
   ListingReport.createTable();
+  await ModerationReport.createTable();
   ModerationAction.createTable();
   AdminNotification.createTable();
   UserNotification.createTable();
