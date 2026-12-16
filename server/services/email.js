@@ -50,4 +50,21 @@ const sendVerificationEmail = async (user) => {
   });
 };
 
-module.exports = { isSmtpConfigured, sendVerificationEmail };
+
+const sendPasswordResetEmail = async (user, token) => {
+  const transport = createTransport();
+  const resetUrl = new URL('/reset-password', process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173');
+  resetUrl.searchParams.set('token', token);
+  const safeName = String(user.name || 'there').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character]));
+  await transport.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: user.email,
+    subject: 'Reset your SUQ password',
+    text: `Hi ${user.name || 'there'},\\n\\nWe received a request to reset your SUQ password. Use this link within one hour:\\n${resetUrl.toString()}\\n\\nIf you did not request this, you can ignore this email.`,
+    html: `<p>Hi ${safeName},</p><p>We received a request to reset your SUQ password.</p><p><a href="${resetUrl.toString()}">Reset your password</a></p><p>This link expires in one hour. If you did not request this, you can ignore this email.</p>`,
+  });
+};
+
+module.exports = { isSmtpConfigured, sendVerificationEmail, sendPasswordResetEmail };
