@@ -4,6 +4,7 @@ import api from '../services/api';
 import { toast } from 'react-hot-toast';
 import { Plus, Trash2, List, Pencil, Eye, EyeOff, RefreshCw, BadgeCheck } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { PageCardSkeleton } from '../components/LoadingSkeletons';
 
 const MyListings = () => {
   const { t, formatCurrency, formatDate } = useLanguage();
@@ -72,8 +73,9 @@ const MyListings = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-maltablue"></div>
+      <div className="space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-gray-200" />
+        <PageCardSkeleton count={6} />
       </div>
     );
   }
