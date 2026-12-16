@@ -170,6 +170,33 @@ const statements = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_listing_reports_status_created ON listing_reports(status, created_at)`,
 
+
+  `CREATE TABLE IF NOT EXISTS moderation_reports (
+    id TEXT PRIMARY KEY,
+    report_type TEXT NOT NULL CHECK (report_type IN ('profile', 'message')),
+    reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    target_user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    message_id TEXT REFERENCES messages(id) ON DELETE CASCADE,
+    listing_id TEXT REFERENCES listings(id) ON DELETE SET NULL,
+    reason TEXT NOT NULL,
+    details TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'dismissed', 'actioned')),
+    moderator_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    moderator_note TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (
+      (report_type = 'profile' AND target_user_id IS NOT NULL AND message_id IS NULL)
+      OR (report_type = 'message' AND message_id IS NOT NULL AND target_user_id IS NOT NULL)
+    )
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS moderation_reports_profile_unique
+    ON moderation_reports(reporter_id, target_user_id) WHERE report_type = 'profile'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS moderation_reports_message_unique
+    ON moderation_reports(reporter_id, message_id) WHERE report_type = 'message'`,
+  `CREATE INDEX IF NOT EXISTS moderation_reports_status_created
+    ON moderation_reports(status, created_at DESC)`,
+
   `CREATE TABLE IF NOT EXISTS moderation_actions (
     id TEXT PRIMARY KEY,
     admin_id TEXT NOT NULL REFERENCES users(id),
