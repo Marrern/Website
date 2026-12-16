@@ -34,11 +34,12 @@ const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
 async function initializeDatabase() {
   if (db.isPostgres) {
-    // The existing models and routes still use better-sqlite3's synchronous
-    // API. Do not boot a PostgreSQL deployment with that incompatible API.
+    // Do not disable this guard until every route, model, middleware, service,
+    // and job has been migrated away from db.sync.*. The current authentication
+    // and marketplace API still contains synchronous SQLite calls.
     throw new Error(
-      'PostgreSQL is not ready for application traffic: models/routes still use synchronous SQLite calls. ' +
-      'Keep USE_POSTGRES disabled until the async SQL migration is complete.'
+      'Supabase/PostgreSQL connection is configured, but the marketplace API is not yet PostgreSQL-compatible. ' +
+      'Migrate all synchronous db.sync.* call sites to the async database API before enabling USE_POSTGRES.'
     );
   }
 
@@ -84,7 +85,7 @@ app.use('/api/admin', adminRoutes);
 app.get('/api/health', async (req, res) => {
   try {
     await db.prepare('SELECT 1 AS ok').get();
-    res.json({ status: 'ok', message: 'Suq API is running', database: db.engine });
+    res.json({ status: 'ok', message: 'Suq API is running', database: db.engine, provider: db.provider || 'sqlite' });
   } catch (error) {
     console.error('Health check database failure:', error.message);
     res.status(503).json({ status: 'error', message: 'Database unavailable' });
