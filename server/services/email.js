@@ -22,6 +22,10 @@ const createTransport = () => {
     port,
     secure,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
+    // Fail quickly when the host cannot reach Brevo instead of leaving auth requests hanging.
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 12000,
   });
 };
 
