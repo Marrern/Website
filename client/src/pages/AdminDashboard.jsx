@@ -171,7 +171,9 @@ const AdminDashboard = () => {
         trusted,
         reason: moderationReason,
       });
-      const confirmedStatus = Boolean(response.data?.user?.trusted_seller);
+      const confirmedStatus = response.data?.user?.trusted_seller === undefined
+        ? trusted
+        : Boolean(response.data.user.trusted_seller);
       setUsers((current) => current.map((item) => (
         item.id === target.id ? { ...item, trusted_seller: confirmedStatus } : item
       )));
@@ -504,7 +506,7 @@ const AdminDashboard = () => {
                     className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100"
                   >
                     <ShieldCheck size={15} />
-                    {user.is_admin ? t('admin.revoke_admin') : t('admin.grant_admin')}
+                    {user.is_admin ? 'Remove Admin' : 'Make Admin'}
                   </button>
                 )}
                 {!user.is_admin && !user.is_owner && (
