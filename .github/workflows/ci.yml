@@ -35,6 +35,12 @@ jobs:
       - name: Install client dependencies
         run: npm ci --prefix client
 
+      - name: Audit server dependencies
+        run: npm audit --omit=dev --audit-level=high --prefix server
+
+      - name: Audit client dependencies
+        run: npm audit --audit-level=high --prefix client
+
       - name: Run server tests
         run: npm test --prefix server
 
