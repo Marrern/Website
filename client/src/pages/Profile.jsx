@@ -42,6 +42,7 @@ const Profile = () => {
   const [salesStatsLoading, setSalesStatsLoading] = useState(true);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
+  const bannerFileInputRef = useRef(null);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -243,35 +244,70 @@ const Profile = () => {
   };
 
   const handleBannerUpload = async (event) => {
-    const file = event.target.files[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file');
+      input.value = '';
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('Image must be less than 10MB');
+      toast.error('Banner image must be less than 10MB');
+      input.value = '';
       return;
     }
 
     setBannerUploading(true);
     try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const response = await api.post('/users/profile/banner', { banner: reader.result });
-          updateUser(response.data.user);
-          toast.success('Banner updated');
-        } catch (error) {
-          toast.error(error.response?.data?.message || 'Failed to update banner');
-        } finally {
-          setBannerUploading(false);
-        }
-      };
-      reader.readAsDataURL(file);
+      // Keep banner uploads completely separate from avatar uploads and
+      // compress them to fit the API's 1 MB data-URL limit.
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the selected banner'));
+        reader.onload = () => {
+          const image = new window.Image();
+          image.onerror = () => reject(new Error('Could not decode the selected banner'));
+          image.onload = () => {
+            const maxDimension = 1600;
+            const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            const context = canvas.getContext('2d');
+            if (!context) {
+              reject(new Error('Image processing is unavailable in this browser'));
+              return;
+            }
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            let quality = 0.82;
+            let compressed = canvas.toDataURL('image/jpeg', quality);
+            while (compressed.length > 900000 && quality > 0.45) {
+              quality -= 0.08;
+              compressed = canvas.toDataURL('image/jpeg', quality);
+            }
+            if (compressed.length > 950000) {
+              reject(new Error('This banner could not be compressed enough. Please choose a smaller image.'));
+              return;
+            }
+            resolve(compressed);
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const response = await api.post('/users/profile/banner', { banner: dataUrl });
+      updateUser(response.data.user);
+      toast.success('Banner updated');
     } catch (error) {
-      toast.error('Failed to read file');
+      toast.error(error.response?.data?.message || error.message || 'Failed to update banner');
+    } finally {
       setBannerUploading(false);
+      input.value = '';
     }
   };
 
@@ -354,28 +390,24 @@ const Profile = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent rounded-t-2xl" />
           
           {/* Change/Add banner button - icon only, positioned on banner */}
-          <label className="absolute bottom-4 right-4 cursor-pointer group z-10">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleBannerUpload}
-              className="hidden"
-              id="banner-upload"
-              disabled={bannerUploading}
-            />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('banner-upload').click();
-              }}
-              disabled={bannerUploading}
-              className="rounded-full bg-white p-2.5 text-maltablue shadow-xl hover:bg-gray-100 disabled:opacity-50 transition-all duration-200 hover:scale-110"
-              aria-label={user?.banner ? 'Change banner' : 'Add banner'}
-            >
-              <Image size={20} />
-            </button>
-          </label>
+          <input
+            ref={(element) => { bannerFileInputRef.current = element; }}
+            type="file"
+            accept="image/*"
+            onChange={handleBannerUpload}
+            className="hidden"
+            id="banner-upload"
+            disabled={bannerUploading}
+          />
+          <button
+            type="button"
+            onClick={() => bannerFileInputRef.current?.click()}
+            disabled={bannerUploading}
+            className="absolute bottom-4 right-4 z-10 rounded-full bg-white p-2.5 text-maltablue shadow-xl hover:bg-gray-100 disabled:opacity-50 transition-all duration-200 hover:scale-110"
+            aria-label={user?.banner ? 'Change banner' : 'Add banner'}
+          >
+            <Image size={20} />
+          </button>
         </div>
 
         {/* Profile content with avatar overlapping banner */}
