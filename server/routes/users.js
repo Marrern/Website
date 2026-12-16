@@ -103,16 +103,16 @@ function sendPhoneVerificationError(res, error, action) {
   });
 }
 
-router.get('/favorites', authMiddleware, (req, res) => {
+router.get('/favorites', authMiddleware, async (req, res) => {
   try {
-    res.json({ favorites: Favorite.findByUser(req.user.id) });
+    res.json({ favorites: await Favorite.findByUser(req.user.id) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const listing = Listing.findById(req.params.listingId);
     if (!listing) return res.status(404).json({ message: 'Listing not found' });
@@ -120,7 +120,7 @@ router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, r
       return res.status(409).json({ message: 'Only active listings can be saved' });
     }
 
-    const result = Favorite.add(req.user.id, listing.id);
+    const result = await Favorite.add(req.user.id, listing.id);
     return res.status(result.changes ? 201 : 200).json({ favorite: true });
   } catch (error) {
     console.error(error);
@@ -128,9 +128,9 @@ router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, r
   }
 });
 
-router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    Favorite.remove(req.user.id, req.params.listingId);
+    await Favorite.remove(req.user.id, req.params.listingId);
     return res.json({ favorite: false });
   } catch (error) {
     console.error(error);
