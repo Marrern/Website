@@ -64,6 +64,12 @@ router.get('/', (req, res) => {
   });
 });
 
+router.get('/:id', (req, res) => {
+  const job = employerJobs.find((item) => item.id === req.params.id && isOpen(item));
+  if (!job) return res.status(404).json({ message: 'Job vacancy not found or no longer available.' });
+  res.json({ job, checkedAt: JOBS_CHECKED_AT });
+});
+
 router.getCategoryCounts = () => employerJobs.filter(isOpen).reduce((counts, job) => {
   counts[job.categorySlug] = (counts[job.categorySlug] || 0) + 1;
   return counts;
