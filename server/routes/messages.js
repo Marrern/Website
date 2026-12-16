@@ -169,7 +169,7 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
         data: { listing_title: listing.title, amount },
       });
       return created;
-    })();
+    });
     res.status(201).json({ offer });
   } catch (error) {
     sendWorkflowError(res, error);
