@@ -108,7 +108,7 @@ const CategoryListings = () => {
         )}
       </header>
 
-      {slug === 'jobs' && <JobFeedSection />}
+      {(slug === 'jobs' || (parentCategory?.slug === 'jobs')) && <JobFeedSection categorySlug={slug} />}
 
       <section aria-label={t('category.filter_listings')} className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
