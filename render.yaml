@@ -7,7 +7,9 @@ services:
     startCommand: npm start --prefix server
     healthCheckPath: /api/health
     envVars:
-      # Free instances have ephemeral storage; demo data is reseeded after restarts.
+      # Pin the runtime required by better-sqlite3 v13.
+      - key: NODE_VERSION
+        value: 22.\n      # Free instances have ephemeral storage; database and uploads are not persistent.
       - key: DATABASE_PATH
         value: /tmp/suq.sqlite
       - key: JWT_SECRET
