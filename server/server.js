@@ -56,7 +56,7 @@ async function initializeDatabase() {
   AdminNotification.createTable();
   UserNotification.createTable();
   AuditLog.createTable();
-  Category.ensureDefaults();
+  await Category.ensureDefaults();
   await db.ready();
 }
 
