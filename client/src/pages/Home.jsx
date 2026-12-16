@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import CategoryCard from '../components/CategoryCard';
+import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import { ArrowRight, MapPin, TrendingUp } from 'lucide-react';
 
 const CATEGORIES = [
@@ -140,17 +141,7 @@ const Home = () => {
           </Link>
         </div>
         {popularLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="card animate-pulse">
-                <div className="h-48 bg-[#dceae3]" />
-                <div className="p-4">
-                  <div className="mb-2 h-4 w-3/4 rounded bg-[#dceae3]" />
-                  <div className="h-4 w-1/2 rounded bg-[#dceae3]" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" />
         ) : popularLoadError ? (
           <p className="rounded-xl border border-[#d8e6ef] bg-white p-6 text-sm text-gray-600">
             {t('home.popular_load_error')}
@@ -199,17 +190,7 @@ const Home = () => {
           </Link>
         </div>
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="card animate-pulse">
-                <div className="h-48 bg-gray-200" />
-                <div className="p-4">
-                  <div className="mb-2 h-4 w-3/4 rounded bg-gray-200" />
-                  <div className="h-4 w-1/2 rounded bg-gray-200" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" />
         ) : loadError ? (
           <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">
             {t('home.load_error')}
