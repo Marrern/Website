@@ -12,7 +12,7 @@ const formatDate = (value) => {
   });
 };
 
-const JobFeedSection = () => {
+const JobFeedSection = ({ categorySlug = 'jobs' }) => {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -25,7 +25,7 @@ const JobFeedSection = () => {
     setLoading(true);
     setError('');
 
-    api.get('/jobs', { params: { page, search: search || undefined } })
+    api.get('/jobs', { params: { page, search: search || undefined, category: categorySlug } })
       .then((response) => {
         if (!cancelled) setData(response.data);
       })
@@ -42,7 +42,7 @@ const JobFeedSection = () => {
       });
 
     return () => { cancelled = true; };
-  }, [page, search]);
+  }, [page, search, categorySlug]);
 
   const submitSearch = (event) => {
     event.preventDefault();
