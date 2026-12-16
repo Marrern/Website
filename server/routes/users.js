@@ -114,7 +114,7 @@ router.get('/favorites', authMiddleware, async (req, res) => {
 
 router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.listingId);
+    const listing = await Listing.findById(req.params.listingId);
     if (!listing) return res.status(404).json({ message: 'Listing not found' });
     if (listing.status !== 'active' || listing.seller_suspended) {
       return res.status(409).json({ message: 'Only active listings can be saved' });
