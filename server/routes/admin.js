@@ -299,6 +299,44 @@ router.patch('/users/:id', adminOnly, async (req, res) => {
   }
 });
 
+router.patch('/users/:id/trusted-seller', adminOnly, async (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { trusted, reason } = body;
+  if (typeof trusted !== 'boolean') {
+    return res.status(400).json({ message: 'Choose whether this account should be a Trusted Seller.' });
+  }
+  if (typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 500) {
+    return res.status(400).json({ message: 'Provide a reason between 3 and 500 characters.' });
+  }
+  try {
+    const result = await runTransaction(async () => {
+      const target = await User.findById(req.params.id);
+      if (!target) throw moderationError('User not found.');
+      if (Boolean(target.trusted_seller) === trusted) {
+        throw moderationError(trusted ? 'This account is already a Trusted Seller.' : 'This account is not a Trusted Seller.');
+      }
+      const updatedUser = await User.setTrustedSeller(target.id, trusted);
+      if (!updatedUser) throw moderationError('Trusted Seller status could not be updated.');
+      await ModerationAction.create({
+        adminId: req.user.id,
+        action: trusted ? 'grant_trusted_seller' : 'revoke_trusted_seller',
+        targetType: 'user',
+        targetId: target.id,
+        reason: reason.trim(),
+      });
+      return {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        trusted_seller: Boolean(updatedUser.trusted_seller),
+      };
+    });
+    return res.json({ user: result });
+  } catch (error) {
+    return handleModerationError(res, error);
+  }
+});
+
 router.patch('/users/:id/role', ownerOnly, async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { is_admin: isAdmin, reason } = body;
