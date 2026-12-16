@@ -53,7 +53,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'listing_id, receiver_id, and content are required' });
     }
 
-    const listing = Listing.findById(listing_id);
+    const listing = await Listing.findById(listing_id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -139,7 +139,7 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
       return res.status(400).json({ message: 'Offer amount must be a positive amount with up to two decimal places' });
     }
 
-    const listing = Listing.findById(listingId);
+    const listing = await Listing.findById(listingId);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -149,7 +149,7 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
     if (listing.seller_id === req.user.id) {
       return res.status(400).json({ message: 'You cannot make an offer on your own listing' });
     }
-    if (!Message.findConversationByListing(listingId, req.user.id, listing.seller_id)) {
+    if (!await Message.findConversationByListing(listingId, req.user.id, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
 
