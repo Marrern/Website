@@ -83,6 +83,7 @@ const Messages = () => {
       ...target,
       other_user_id: isBuyer ? target.seller_id : target.buyer_id,
       other_user_name: isBuyer ? target.seller_name : target.buyer_name,
+      other_user_avatar: isBuyer ? target.seller_avatar : target.buyer_avatar,
     };
 
     console.log('Processing state conversation:', conversation);
@@ -302,8 +303,17 @@ const Messages = () => {
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
-                    <User size={20} className="text-gray-500" />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
+                    {conversation.other_user_avatar ? (
+                      <img
+                        src={conversation.other_user_avatar}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <User size={20} className="text-gray-500" />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-gray-900">
@@ -332,8 +342,16 @@ const Messages = () => {
               <ChevronLeft size={18} /> {t('messages.back')}
             </button>
             <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200">
-                <User size={20} className="text-gray-500" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
+                {activeConversation.other_user_avatar ? (
+                  <img
+                    src={activeConversation.other_user_avatar}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <User size={20} className="text-gray-500" />
+                )}
               </div>
               <div className="min-w-0">
                 <Link
