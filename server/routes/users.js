@@ -138,16 +138,16 @@ router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, async
   }
 });
 
-router.get('/saved-searches', authMiddleware, (req, res) => {
+router.get('/saved-searches', authMiddleware, async (req, res) => {
   try {
-    return res.json({ savedSearches: SavedSearch.findByUser(req.user.id) });
+    return res.json({ savedSearches: await SavedSearch.findByUser(req.user.id) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/saved-searches', authMiddleware, auditLogMiddleware, async (req, res) => {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ message: 'Saved search data must be an object.' });
   }
@@ -159,7 +159,7 @@ router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) =>
   if (normalized.error) return res.status(400).json({ message: normalized.error });
 
   try {
-    const savedSearch = SavedSearch.create(req.user.id, name, normalized.filters);
+    const savedSearch = await SavedSearch.create(req.user.id, name, normalized.filters);
     return res.status(201).json({ savedSearch });
   } catch (error) {
     if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -170,9 +170,9 @@ router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) =>
   }
 });
 
-router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const result = SavedSearch.remove(req.params.id, req.user.id);
+    const result = await SavedSearch.remove(req.params.id, req.user.id);
     return result.changes
       ? res.json({ removed: true })
       : res.status(404).json({ message: 'Saved search not found.' });
