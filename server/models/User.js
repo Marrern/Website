@@ -117,6 +117,14 @@ class User {
     return db.sync.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
   }
 
+  static async findByEmailAsync(email) {
+    return db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
+  }
+
+  static async findByIdAsync(id) {
+    return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  }
+
   static findByGoogleId(googleId) {
     return db.sync.prepare('SELECT * FROM users WHERE google_id = ?').get(googleId);
   }
