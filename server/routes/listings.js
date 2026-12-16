@@ -393,7 +393,7 @@ router.patch('/:id/status', authMiddleware, auditLogMiddleware, async (req, res)
 
 router.post('/:id/renew', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) return res.status(404).json({ message: 'Listing not found.' });
     if (listing.seller_id !== req.user.id) return res.status(403).json({ message: 'You can only renew your own listings.' });
     if (listing.status === 'deleted'
@@ -415,7 +415,7 @@ router.post('/:id/renew', authMiddleware, auditLogMiddleware, async (req, res) =
 // Get single listing
 router.get('/:id', async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing || ['removed', 'unavailable', 'expired', 'deleted'].includes(listing.status) || listing.seller_suspended) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -518,7 +518,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 // Update listing
 router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -618,7 +618,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
 // Delete listing
 router.delete('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
