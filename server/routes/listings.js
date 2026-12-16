@@ -497,6 +497,32 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 
     const listing = await runTransaction(async () => {
       const created = await Listing.create(listingData);
+      const normalizeText = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\\s+/g, ' ');
+      const normalizedTitle = normalizeText(created.title);
+      const duplicate = await db.prepare(`
+        SELECT id, title FROM listings
+        WHERE seller_id = ? AND category_id = ? AND id <> ?
+          AND status IN ('active', 'pending')
+          AND lower(regexp_replace(title, '[^a-zA-Z0-9]+', ' ', 'g')) = lower(?)
+        ORDER BY created_at DESC LIMIT 1
+      `).get(req.user.id, created.category_id, created.id, normalizedTitle);
+      const suspiciousTerms = ['whatsapp only', 'telegram only', 'crypto payment', 'send deposit first', 'western union', 'gift card payment', 'bank login'];
+      const combinedText = normalizeText(`${created.title} ${created.description}`);
+      const matchedTerms = suspiciousTerms.filter((term) => combinedText.includes(term));
+      if (duplicate) {
+        await db.prepare(`
+          INSERT INTO listing_risk_flags (listing_id, seller_id, risk_type, risk_score, details)
+          VALUES (?, ?, 'duplicate', 90, ?)
+          ON CONFLICT (listing_id, risk_type) DO NOTHING
+        `).run(created.id, req.user.id, JSON.stringify({ similar_listing_id: duplicate.id, similar_title: duplicate.title }));
+      }
+      if (matchedTerms.length) {
+        await db.prepare(`
+          INSERT INTO listing_risk_flags (listing_id, seller_id, risk_type, risk_score, details)
+          VALUES (?, ?, 'suspicious_content', ?, ?)
+          ON CONFLICT (listing_id, risk_type) DO NOTHING
+        `).run(created.id, req.user.id, Math.min(95, 55 + matchedTerms.length * 10), JSON.stringify({ matched_terms: matchedTerms }));
+      }
       const matchingSearches = await SavedSearch.findMatchingListing(created);
       for (const savedSearch of matchingSearches) {
         await UserNotification.create({
