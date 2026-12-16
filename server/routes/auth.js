@@ -308,6 +308,12 @@ router.post('/forgot-password', [
       try {
         await sendPasswordResetEmail(user, token);
       } catch (error) {
+        // Do not leave an unused, valid reset token behind when its email was not sent.
+        try {
+          await db.prepare('DELETE FROM password_reset_tokens WHERE token_hash=?').run(tokenHash);
+        } catch (cleanupError) {
+          console.error('Failed to remove unsent password reset token:', cleanupError);
+        }
         console.error('Failed to send password reset email:', error);
         return res.status(503).json({ message: 'Password reset email delivery is temporarily unavailable. Please try again later.' });
       }
