@@ -17,6 +17,7 @@ import {
   MessageCircle,
   Phone,
   Plus,
+  BadgeCheck,
   ShieldCheck,
   Trash2,
   User,
@@ -66,7 +67,13 @@ const Profile = () => {
       .catch(() => toast.error(t('profile.load_failed')))
       .finally(() => setProfileLoading(false));
     api.get(`/users/${user.id}`)
-      .then((response) => setReviewProfile(response.data))
+      .then((response) => {
+        setReviewProfile(response.data);
+        const trustedSeller = response.data.user?.trusted_seller === true
+          || response.data.user?.trusted_seller === 1
+          || response.data.user?.trusted_seller === '1';
+        updateUser({ trusted_seller: trustedSeller });
+      })
       .catch(() => toast.error(t('profile.load_reviews_failed')));
     api.get('/users/saved-searches')
       .then((response) => setSavedSearches(response.data.savedSearches || []))
@@ -395,13 +402,9 @@ const Profile = () => {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-3xl font-bold text-gray-900">{user?.name}</h2>
-                  {user?.trusted_seller ? (
+                  {(user?.trusted_seller === true || user?.trusted_seller === 1 || user?.trusted_seller === '1') && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-                      <ShieldCheck size={14} /> Trusted Seller
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100/60 px-3 py-1 text-xs font-medium text-gray-500">
-                      <ShieldCheck size={14} /> Not a Trusted Seller
+                      <BadgeCheck size={15} /> Trusted Seller
                     </span>
                   )}
                 </div>
