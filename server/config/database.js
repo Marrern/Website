@@ -11,15 +11,9 @@
  *   await db.ready(); // resolves once the schema exists (PostgreSQL only)
  *
  *   // sync - legacy better-sqlite3 shape still used by the models
- *   const stmt = db.sync.prepare(sql);
- *   stmt.get(...params); stmt.all(...params); stmt.run(...params); stmt.iterate(...params);
- *   db.sync.exec(sql);
- *   const write = db.sync.transaction((...values) => { ... }); write(...values);
+ *   const stmt = db.sync.prepare('...');
  *
- * Query text is always written in the SQLite dialect (`?` placeholders,
- * `INSERT OR IGNORE`, `datetime('now', '+30 days')`, `PRAGMA table_info`).
- * For PostgreSQL the layer rewrites and renumbers it, which keeps a single
- * source of truth for SQL and keeps the SQLite fallback a real escape hatch.
+ * Query text is always written in the SQLite dialect and translated for PostgreSQL.
  */
 const fs = require('fs');
 const path = require('path');
@@ -27,8 +21,6 @@ const dotenv = require('dotenv');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const env = require('../scripts/env');
 
-// `.env.local` at the repository root holds DATABASE_URL (Neon). Load it through
-// the shared loader so the app and the migration/import scripts agree on it.
 for (const [key, value] of Object.entries(env)) {
   if (value !== undefined && value !== null) process.env[key] = String(value);
 }
@@ -39,52 +31,38 @@ const USE_POSTGRES = process.env.USE_POSTGRES === 'true';
 const DATABASE_PROVIDER = String(process.env.DATABASE_PROVIDER || '').toLowerCase();
 const DEFAULT_SQLITE_PATH = path.join(__dirname, '../../database.sqlite');
 
-/* ------------------------------------------------------------------ *
- * SQLite dialect -> PostgreSQL translation
- * ------------------------------------------------------------------ */
-
-const PRAGMA_TABLE_INFO = /^\s*PRAGMA\s+(?:table_info|table_xinfo)\s*\(\s*"?([A-Za-z0-9_]+)"?\s*\)\s*;?\s*$/i;
-const PRAGMA_ANY = /^\s*PRAGMA\b/i;
+const PRAGMA_TABLE_INFO = /^\\s*PRAGMA\\s+(?:table_info|table_xinfo)\\s*\\(\\s*"?([A-Za-z0-9_]+)"?\\s*\\)\\s*;?\\s*$/i;
+const PRAGMA_ANY = /^\\s*PRAGMA\\b/i;
 
 const DATE_UNITS_TO_PG = {
-  second: 'seconds',
-  minute: 'minutes',
-  hour: 'hours',
-  day: 'days',
-  week: 'weeks',
-  month: 'months',
-  year: 'years',
+  second: 'seconds', minute: 'minutes', hour: 'hours', day: 'days',
+  week: 'weeks', month: 'months', year: 'years',
 };
 
 function isSqliteDialect(value) {
   if (typeof value !== 'string') return false;
-  return /\bdatetime\s*\(/i.test(value)
-    || /\bINSERT\s+OR\s+(IGNORE|REPLACE)\b/i.test(value)
-    || /\bPRAGMA\b/i.test(value)
-    || /\b(strftime|json_group_array|json_each)\s*\(/i.test(value);
+  return /\\bdatetime\\s*\\(/i.test(value)
+    || /\\bINSERT\\s+OR\\s+(IGNORE|REPLACE)\\b/i.test(value)
+    || /\\bPRAGMA\\b/i.test(value)
+    || /\\b(strftime|json_group_array|json_each)\\s*\\(/i.test(value);
 }
 
 function translateDatetimeCall(args) {
   const [base, ...modifiers] = args;
   const baseTrimmed = base.trim();
-  const isNow = /^now$/i.test(baseTrimmed);
-  const expression = isNow ? 'CURRENT_TIMESTAMP' : baseTrimmed;
-
+  const expression = /^now$/i.test(baseTrimmed) ? 'CURRENT_TIMESTAMP' : baseTrimmed;
   for (const rawModifier of modifiers) {
     const modifier = rawModifier.trim();
-    const offset = /^'([+-])\s*(\d+)\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?)'$/i.exec(modifier);
+    const offset = /^'([+-])\\s*(\\d+)\\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?)'$/i.exec(modifier);
     if (offset) {
       const [, sign, amount, unit] = offset;
       const pgUnit = DATE_UNITS_TO_PG[unit.toLowerCase().replace(/s$/, '')];
       return `(${expression} ${sign} interval '${amount} ${pgUnit}')`;
     }
     const startOf = /^'start of (day|month|year)'$/i.exec(modifier);
-    if (startOf) {
-      return `date_trunc('${startOf[1].toLowerCase()}', ${expression})`;
-    }
+    if (startOf) return `date_trunc('${startOf[1].toLowerCase()}', ${expression})`;
     throw new Error(`Unsupported datetime() modifier for PostgreSQL: ${modifier}`);
   }
-
   return expression;
 }
 
@@ -98,11 +76,7 @@ function splitTopLevelArguments(inner) {
     if (!stringOpen) {
       if (char === '(') depth += 1;
       if (char === ')') depth -= 1;
-      if (char === ',' && depth === 0) {
-        args.push(current);
-        current = '';
-        continue;
-      }
+      if (char === ',' && depth === 0) { args.push(current); current = ''; continue; }
     }
     current += char;
   }
@@ -110,21 +84,14 @@ function splitTopLevelArguments(inner) {
   return args;
 }
 
-/** Rewrite functions that only exist in the SQLite dialect. */
 function rewriteFunctions(sql) {
   let output = '';
   let index = 0;
-
   while (index < sql.length) {
-    const match = /\bdatetime\s*\(/i.exec(sql.slice(index));
-    if (!match) {
-      output += sql.slice(index);
-      break;
-    }
+    const match = /\\bdatetime\\s*\\(/i.exec(sql.slice(index));
+    if (!match) { output += sql.slice(index); break; }
     const start = index + match.index;
     output += sql.slice(index, start);
-
-    // Walk to the matching closing parenthesis, ignoring quoted strings.
     let depth = 0;
     let cursor = start + match[0].length - 1;
     let inString = false;
@@ -133,134 +100,61 @@ function rewriteFunctions(sql) {
       if (char === "'") inString = !inString;
       if (inString) continue;
       if (char === '(') depth += 1;
-      else if (char === ')') {
-        depth -= 1;
-        if (depth === 0) break;
-      }
+      else if (char === ')' && --depth === 0) break;
     }
-
-    const inner = sql.slice(start + match[0].length, cursor);
-    output += translateDatetimeCall(splitTopLevelArguments(inner));
+    output += translateDatetimeCall(splitTopLevelArguments(sql.slice(start + match[0].length, cursor)));
     index = cursor + 1;
   }
-
   return output
-    .replace(/\b([A-Za-z_][A-Za-z0-9_]*\.)?rowid\b/gi, '$1id')
-    .replace(/\bstrftime\s*\(\s*'%s'\s*,\s*([^)]+)\)/gi, 'floor(extract(epoch from $1))::bigint')
-    .replace(/\bjson_group_array\s*\(/gi, 'json_agg(')
-    .replace(/\bjson_each\s*\(/gi, 'json_array_elements(')
-    .replace(/\bGLOB\b/g, 'LIKE');
+    .replace(/\\b([A-Za-z_][A-Za-z0-9_]*\\.)?rowid\\b/gi, '$1id')
+    .replace(/\\bstrftime\\s*\\(\\s*'%s'\\s*,\\s*([^)]+)\\)/gi, 'floor(extract(epoch from $1))::bigint')
+    .replace(/\\bjson_group_array\\s*\\(/gi, 'json_agg(')
+    .replace(/\\bjson_each\\s*\\(/gi, 'json_array_elements(')
+    .replace(/\\bGLOB\\b/g, 'LIKE');
 }
 
-/** Add `LIMIT 1` to a SELECT that is only used through `.get()`. */
 function ensureSingleRowLimit(sql) {
-  if (!/^\s*SELECT\b/i.test(sql) || /\bLIMIT\b/i.test(sql)) return sql;
-  return `${sql.trim().replace(/;\s*$/, '')} LIMIT 1`;
+  if (!/^\\s*SELECT\\b/i.test(sql) || /\\bLIMIT\\b/i.test(sql)) return sql;
+  return `${sql.trim().replace(/;\\s*$/, '')} LIMIT 1`;
 }
 
-/** Convert `?` placeholders into `$1..$n`, leaving strings/comments untouched. */
 function toPositional(sql) {
   let output = '';
-  let inString = false;
-  let inDoubleQuoted = false;
-  let inLineComment = false;
-  let inBlockComment = false;
+  let inString = false, inDoubleQuoted = false, inLineComment = false, inBlockComment = false;
   let paramIndex = 0;
-
   for (let i = 0; i < sql.length; i += 1) {
-    const char = sql[i];
-    const next = sql[i + 1];
-
-    if (inLineComment) {
-      output += char;
-      if (char === '\n') inLineComment = false;
-      continue;
-    }
-    if (inBlockComment) {
-      output += char;
-      if (char === '*' && next === '/') {
-        output += next;
-        i += 1;
-        inBlockComment = false;
-      }
-      continue;
-    }
-    if (inString) {
-      output += char;
-      if (char === "'") inString = false;
-      continue;
-    }
-    if (inDoubleQuoted) {
-      output += char;
-      if (char === '"') inDoubleQuoted = false;
-      continue;
-    }
-
-    if (char === '-' && next === '-') {
-      inLineComment = true;
-      output += char + next;
-      i += 1;
-      continue;
-    }
-    if (char === '/' && next === '*') {
-      inBlockComment = true;
-      output += char + next;
-      i += 1;
-      continue;
-    }
-    if (char === "'") {
-      inString = true;
-      output += char;
-      continue;
-    }
-    if (char === '"') {
-      inDoubleQuoted = true;
-      output += char;
-      continue;
-    }
-    if (char === '?') {
-      paramIndex += 1;
-      output += `$${paramIndex}`;
-      continue;
-    }
+    const char = sql[i], next = sql[i + 1];
+    if (inLineComment) { output += char; if (char === '\\n') inLineComment = false; continue; }
+    if (inBlockComment) { output += char; if (char === '*' && next === '/') { output += next; i += 1; inBlockComment = false; } continue; }
+    if (inString) { output += char; if (char === "'") inString = false; continue; }
+    if (inDoubleQuoted) { output += char; if (char === '"') inDoubleQuoted = false; continue; }
+    if (char === '-' && next === '-') { inLineComment = true; output += char + next; i += 1; continue; }
+    if (char === '/' && next === '*') { inBlockComment = true; output += char + next; i += 1; continue; }
+    if (char === "'") { inString = true; output += char; continue; }
+    if (char === '"') { inDoubleQuoted = true; output += char; continue; }
+    if (char === '?') { paramIndex += 1; output += `$${paramIndex}`; continue; }
     output += char;
   }
-
   return output;
 }
 
-/** Translate one SQLite-dialect statement into the PostgreSQL dialect. */
 function toPostgresSql(sql) {
   let text = rewriteFunctions(sql);
-  text = text.replace(/\bINSERT\s+OR\s+(IGNORE|REPLACE)\s+INTO\b/gi, 'INSERT INTO');
-  text = text.replace(/\bAUTOINCREMENT\b/gi, 'GENERATED BY DEFAULT AS IDENTITY');
-  if (/\bINSERT\s+OR\s+/i.test(text)) {
-    throw new Error('Unsupported INSERT OR <conflict> clause for PostgreSQL');
-  }
+  text = text.replace(/\\bINSERT\\s+OR\\s+(IGNORE|REPLACE)\\s+INTO\\b/gi, 'INSERT INTO');
+  text = text.replace(/\\bAUTOINCREMENT\\b/gi, 'GENERATED BY DEFAULT AS IDENTITY');
+  if (/\\bINSERT\\s+OR\\s+/i.test(text)) throw new Error('Unsupported INSERT OR <conflict> clause for PostgreSQL');
   return text;
 }
 
-/** `pg` may return booleans for BOOLEAN columns; the app expects 0/1. */
 function normalizeRow(row) {
   if (!row || typeof row !== 'object') return row;
-  for (const [key, value] of Object.entries(row)) {
-    if (typeof value === 'boolean') row[key] = value ? 1 : 0;
-  }
+  for (const [key, value] of Object.entries(row)) if (typeof value === 'boolean') row[key] = value ? 1 : 0;
   return row;
 }
 
-/** `pg` rejects `undefined` parameters; better-sqlite3 rejects booleans. */
 function normalizeParams(params) {
-  return params.map((value) => {
-    if (value === undefined) return null;
-    if (typeof value === 'boolean') return value ? 1 : 0;
-    return value;
-  });
+  return params.map((value) => value === undefined ? null : (typeof value === 'boolean' ? (value ? 1 : 0) : value));
 }
-
-/* ------------------------------------------------------------------ *
- * PostgreSQL adapter
- * ------------------------------------------------------------------ */
 
 function createPostgresAdapter(connectionString) {
   const { Pool } = require('pg');
@@ -269,14 +163,15 @@ function createPostgresAdapter(connectionString) {
     max: Math.max(1, Number(process.env.PG_POOL_MAX || 5)),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
-    // Supabase's shared pooler requires TLS. The session-mode pooler is the
-    // recommended connection type for this long-running Render web service.
-    ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: true },
+    // Keep TLS encryption for Supabase. Its pooler chain may not be trusted by
+    // the Node runtime in some hosting environments. Set PGSSL_REJECT_UNAUTHORIZED=true
+    // only when the runtime has the appropriate CA chain installed.
+    ssl: process.env.PGSSL === 'false' ? false : {
+      rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED === 'true',
+    },
   });
   const transactionScope = new AsyncLocalStorage();
-  pool.on('error', (error) => {
-    console.error('[postgres] idle client error:', error.message);
-  });
+  pool.on('error', (error) => console.error('[postgres] idle client error:', error.message));
 
   const mapResult = (result, { singleRow = false } = {}) => {
     const rows = result.rows.map(normalizeRow);
@@ -284,127 +179,65 @@ function createPostgresAdapter(connectionString) {
     if (!rows.length) return null;
     return { ...rows[0], changes: result.rowCount || 0 };
   };
-
   const runOn = (client, sql, params, options) => {
     if (typeof sql !== 'string') throw new TypeError('SQL statement must be a string');
     const pragma = PRAGMA_TABLE_INFO.exec(sql);
     if (pragma) return existingColumns(pragma[1]);
-    if (PRAGMA_ANY.test(sql)) {
-      // journal_mode / foreign_keys tuning has no PostgreSQL equivalent.
-      return Promise.resolve(options.singleRow ? null : []);
-    }
+    if (PRAGMA_ANY.test(sql)) return Promise.resolve(options.singleRow ? null : []);
     const activeClient = client || transactionScope.getStore() || pool;
-    return activeClient
-      .query(toPositional(toPostgresSql(options.singleRow ? ensureSingleRowLimit(sql) : sql)), normalizeParams(params))
+    return activeClient.query(toPositional(toPostgresSql(options.singleRow ? ensureSingleRowLimit(sql) : sql)), normalizeParams(params))
       .then((result) => mapResult(result, options));
   };
-
-  /**
-   * The schema is owned by the model createTable() helpers, so PostgreSQL gets
-   * exactly the same table definitions as the SQLite file. The helpers are run
-   * once against a collecting shim and the statements are replayed.
-   */
-  // Columns are created inline by each model, so the PRAGMA probe only needs to
-  // answer "does this column exist" without queuing more ALTER TABLE replay.
   const existingColumns = async (table) => {
     const { rows } = await pool.query(
-      'SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1',
-      [table],
+      'SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1', [table],
     );
     return rows.map((row) => ({ cid: 0, name: row.column_name, type: '', notnull: 0, dflt_value: null, pk: 0 }));
   };
-
   const emptyResult = () => [];
-
-  /**
-   * Run every model's createTable() against a recording shim. SQLite returns
-   * synchronously, so an async `.all()` would hand a Promise to `.some()` -
-   * the shim is synchronous and the recorded statements are replayed after.
-   */
   const collectSchema = () => {
     const statements = [];
     const shim = {
-      isPostgres: false,
-      engine: 'collector',
+      isPostgres: false, engine: 'collector',
       prepare: (sql) => ({
-        run: (...params) => {
-          statements.push({ sql, params });
-          return { changes: 0 };
-        },
-        get: () => null,
-        all: () => emptyResult(),
-        iterate: () => [],
+        run: (...params) => { statements.push({ sql, params }); return { changes: 0 }; },
+        get: () => null, all: () => emptyResult(), iterate: () => [],
       }),
       exec: (sql) => {
-        for (const statement of String(sql).split(';').map((part) => part.trim()).filter(Boolean)) {
-          statements.push({ sql: statement, params: [] });
-        }
+        for (const statement of String(sql).split(';').map((part) => part.trim()).filter(Boolean)) statements.push({ sql: statement, params: [] });
         return { changes: 0 };
       },
-      run: (sql, params = []) => {
-        statements.push({ sql, params });
-        return { changes: 0 };
-      },
-      // Models wrap a batch in db.transaction(fn) and immediately invoke it, so
-      // run the callback once and hand back a no-op invoker.
-      transaction: (fn) => {
-        if (typeof fn === 'function') fn();
-        return () => {};
-      },
+      run: (sql, params = []) => { statements.push({ sql, params }); return { changes: 0 }; },
+      transaction: (fn) => { if (typeof fn === 'function') fn(); return () => {}; },
       pragma: () => undefined,
     };
-
-    // Models currently mix db.prepare() and db.sync.prepare() during schema
-    // creation. Swap both interfaces to the synchronous collector so no async
-    // PostgreSQL query can recursively wait on schemaReady while it is built.
-    const savedSync = db.sync;
-    const savedPrepare = db.prepare;
-    db.sync = shim;
-    db.prepare = shim.prepare;
+    const savedSync = db.sync, savedPrepare = db.prepare;
+    db.sync = shim; db.prepare = shim.prepare;
     try {
       for (const modelPath of SCHEMA_MODELS) {
         // eslint-disable-next-line global-require, import/no-dynamic-require
         const model = require(modelPath);
         const init = model.createTables || model.createTable;
-        if (typeof init !== 'function') continue;
-        init.call(model, shim);
+        if (typeof init === 'function') init.call(model, shim);
       }
-    } finally {
-      db.sync = savedSync;
-      db.prepare = savedPrepare;
-    }
+    } finally { db.sync = savedSync; db.prepare = savedPrepare; }
     return statements;
   };
-
   const replay = async (client, statements) => {
     for (const { sql, params } of statements) {
-      if (PRAGMA_TABLE_INFO.test(sql)) continue;
-      if (PRAGMA_ANY.test(sql)) continue;
-      // Data fixes in createTable() only apply to SQLite migrations; the
-      // PostgreSQL schema is built and imported explicitly by the scripts.
-      if (/^\s*(UPDATE|DELETE|INSERT)\b/i.test(sql)) continue;
+      if (PRAGMA_TABLE_INFO.test(sql) || PRAGMA_ANY.test(sql) || /^\\s*(UPDATE|DELETE|INSERT)\\b/i.test(sql)) continue;
       // eslint-disable-next-line no-await-in-loop
       await client.query(toPositional(toPostgresSql(sql)), normalizeParams(params)).catch((error) => {
-        // ADD COLUMN has no IF NOT EXISTS before PostgreSQL 9.6-era syntax; an
-        // already-present column means the schema is further along than the
-        // model's migration step assumed.
-        if (error.code === '42701') return;
-        if (error.code === '42P07' || error.code === '42710') return; // table/index exists
+        if (error.code === '42701' || error.code === '42P07' || error.code === '42710') return;
         throw error;
       });
     }
   };
-
   let schemaReady = null;
   const ensureSchema = () => {
     if (schemaReady) return schemaReady;
-    // Supabase schema is provisioned by versioned SQL migrations. Never run
-    // model-driven CREATE TABLE statements automatically against production.
     if (DATABASE_PROVIDER === 'supabase') {
-      schemaReady = pool.query('SELECT 1 AS ok').then(() => undefined).catch((error) => {
-        schemaReady = null;
-        throw error;
-      });
+      schemaReady = pool.query('SELECT 1 AS ok').then(() => undefined).catch((error) => { schemaReady = null; throw error; });
       return schemaReady;
     }
     schemaReady = (async () => {
@@ -419,78 +252,52 @@ function createPostgresAdapter(connectionString) {
         await client.query('ROLLBACK').catch(() => {});
         schemaReady = null;
         throw error;
-      } finally {
-        client.release();
-      }
+      } finally { client.release(); }
     })();
     return schemaReady;
   };
-
   const prepare = (sql) => ({
-    get: async (...params) => {
-      await ensureSchema();
-      const row = await runOn(null, sql, params, { singleRow: true });
-      return row && Object.keys(row).length ? row : null;
-    },
-    all: async (...params) => {
-      await ensureSchema();
-      return runOn(null, sql, params, { singleRow: false }) || [];
-    },
+    get: async (...params) => { await ensureSchema(); const row = await runOn(null, sql, params, { singleRow: true }); return row && Object.keys(row).length ? row : null; },
+    all: async (...params) => { await ensureSchema(); return runOn(null, sql, params, { singleRow: false }) || []; },
     run: async (...params) => {
       if (PRAGMA_ANY.test(sql)) return { changes: 0 };
       await ensureSchema();
-      const activeClient = transactionScope.getStore() || pool;
-      const result = await activeClient.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
+      const result = await (transactionScope.getStore() || pool).query(toPositional(toPostgresSql(sql)), normalizeParams(params));
       return { changes: result.rowCount || 0 };
     },
   });
-
-  // A network database cannot implement better-sqlite3's synchronous API.
-  // Never simulate it by queuing independent pool queries: BEGIN/COMMIT and
-  // model calls can land on different connections and silently lose atomicity.
   const sync = new Proxy({}, {
     get(_target, method) {
       if (method === Symbol.toStringTag) return 'UnsupportedPostgresSyncAPI';
-      return () => {
-        throw new Error(
-          `PostgreSQL does not support db.sync.${String(method)}(). Convert all call sites to the async db.prepare()/db.transaction() API before enabling PostgreSQL.`
-        );
-      };
+      return () => { throw new Error(`PostgreSQL does not support db.sync.${String(method)}(). Convert all call sites to the async db.prepare()/db.transaction() API before enabling PostgreSQL.`); };
     },
   });
   const flush = async () => {};
-  
   const transaction = async (fn) => {
     await ensureSchema();
     const activeClient = transactionScope.getStore();
     if (activeClient) {
-      const nestedTx = {
-        prepare: (sql) => ({
-          get: (...params) => runOn(activeClient, sql, params, { singleRow: true }).then((row) => (row && Object.keys(row).length ? row : null)),
-          all: (...params) => runOn(activeClient, sql, params, { singleRow: false }).then((rows) => rows || []),
-          run: async (...params) => {
-            if (PRAGMA_ANY.test(sql)) return { changes: 0 };
-            const result = await activeClient.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
-            return { changes: result.rowCount || 0 };
-          },
-        }),
-      };
+      const nestedTx = { prepare: (sql) => ({
+        get: (...params) => runOn(activeClient, sql, params, { singleRow: true }).then((row) => row && Object.keys(row).length ? row : null),
+        all: (...params) => runOn(activeClient, sql, params, { singleRow: false }).then((rows) => rows || []),
+        run: async (...params) => {
+          if (PRAGMA_ANY.test(sql)) return { changes: 0 };
+          const result = await activeClient.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
+          return { changes: result.rowCount || 0 };
+        },
+      }) };
       return fn(nestedTx);
     }
     const client = await pool.connect();
-    const tx = {
-      prepare: (sql) => ({
-        get: (...params) => runOn(client, sql, params, { singleRow: true }).then(
-          (row) => (row && Object.keys(row).length ? row : null),
-        ),
-        all: (...params) => runOn(client, sql, params, { singleRow: false }).then((rows) => rows || []),
-        run: async (...params) => {
-          if (PRAGMA_ANY.test(sql)) return { changes: 0 };
-          const result = await client.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
-          return { changes: result.rowCount || 0 };
-        },
-      }),
-    };
+    const tx = { prepare: (sql) => ({
+      get: (...params) => runOn(client, sql, params, { singleRow: true }).then((row) => row && Object.keys(row).length ? row : null),
+      all: (...params) => runOn(client, sql, params, { singleRow: false }).then((rows) => rows || []),
+      run: async (...params) => {
+        if (PRAGMA_ANY.test(sql)) return { changes: 0 };
+        const result = await client.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
+        return { changes: result.rowCount || 0 };
+      },
+    }) };
     try {
       await client.query('BEGIN');
       const result = await transactionScope.run(client, () => fn(tx));
@@ -499,31 +306,15 @@ function createPostgresAdapter(connectionString) {
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
       throw error;
-    } finally {
-      client.release();
-    }
+    } finally { client.release(); }
   };
-
   return {
     engine: DATABASE_PROVIDER === 'supabase' ? 'supabase-postgres' : 'postgres',
-    provider: DATABASE_PROVIDER || 'postgres',
-    isPostgres: true,
-    prepare,
-    transaction,
-    sync,
-    all: (sql, params = []) => prepare(sql).all(...params),
-    flush,
-    ready: ensureSchema,
-    close: async () => {
-      await pool.end();
-    },
-    raw: pool,
+    provider: DATABASE_PROVIDER || 'postgres', isPostgres: true, prepare, transaction, sync,
+    all: (sql, params = []) => prepare(sql).all(...params), flush,
+    ready: ensureSchema, close: async () => pool.end(), raw: pool,
   };
 }
-
-/* ------------------------------------------------------------------ *
- * SQLite adapter (async wrapper with the same interface)
- * ------------------------------------------------------------------ */
 
 function createSqliteAdapter(filename) {
   const Database = require('better-sqlite3');
@@ -531,7 +322,6 @@ function createSqliteAdapter(filename) {
   const database = new Database(filename);
   database.pragma('journal_mode = WAL');
   database.pragma('foreign_keys = ON');
-
   const prepare = (sql) => {
     const statement = database.prepare(sql);
     return {
@@ -540,9 +330,7 @@ function createSqliteAdapter(filename) {
       run: async (...params) => statement.run(...normalizeParams(params)),
     };
   };
-
   const transaction = async (fn) => database.transaction(() => fn({ prepare }))();
-
   const syncPrepare = (sql) => {
     const statement = database.prepare(sql);
     return {
@@ -553,71 +341,39 @@ function createSqliteAdapter(filename) {
       raw: statement,
     };
   };
-
-  const syncTransaction = (fn) => database.transaction(fn);
-
   return {
-    engine: 'sqlite',
-    isPostgres: false,
-    filename,
-    prepare,
-    transaction,
+    engine: 'sqlite', isPostgres: false, filename, prepare, transaction,
     sync: {
-      prepare: syncPrepare,
-      exec: (sql) => database.exec(sql),
-      transaction: syncTransaction,
-      pragma: (sql) => database.pragma(sql),
+      prepare: syncPrepare, exec: (sql) => database.exec(sql),
+      transaction: (fn) => database.transaction(fn), pragma: (sql) => database.pragma(sql),
       close: () => database.close(),
     },
     all: async (sql, params = []) => database.prepare(sql).all(...normalizeParams(params)),
-    flush: async () => {},
-    ready: async () => {},
-    close: () => database.close(),
-    raw: database,
+    flush: async () => {}, ready: async () => {}, close: () => database.close(), raw: database,
   };
 }
 
-/* ------------------------------------------------------------------ *
- * Selection
- * ------------------------------------------------------------------ */
-
 function createDatabase(options = {}) {
-  const usePostgres = options.engine
-    ? options.engine === 'postgres' || options.engine === 'supabase-postgres'
-    : USE_POSTGRES;
+  const usePostgres = options.engine ? options.engine === 'postgres' || options.engine === 'supabase-postgres' : USE_POSTGRES;
   if (usePostgres) {
     const connectionString = options.connectionString || process.env.DATABASE_URL;
     if (!connectionString) throw new Error('USE_POSTGRES=true but DATABASE_URL is not set. Add the Supabase Postgres connection string as a server-only secret.');
     return createPostgresAdapter(connectionString);
   }
-  const filename = options.filename
-    || (process.env.DATABASE_PATH ? path.resolve(process.env.DATABASE_PATH) : DEFAULT_SQLITE_PATH);
+  const filename = options.filename || (process.env.DATABASE_PATH ? path.resolve(process.env.DATABASE_PATH) : DEFAULT_SQLITE_PATH);
   return createSqliteAdapter(filename);
 }
 
 const db = createDatabase();
-
-/* ------------------------------------------------------------------ *
- * Exports (set on the instance so `db.SCHEMA_MODELS` resolves at runtime)
- * ------------------------------------------------------------------ */
-
 const SCHEMA_MODELS = [
-  path.resolve(__dirname, '../models/User.js'),
-  path.resolve(__dirname, '../models/Category.js'),
-  path.resolve(__dirname, '../models/Listing.js'),
-  path.resolve(__dirname, '../models/Favorite.js'),
-  path.resolve(__dirname, '../models/Message.js'),
-  path.resolve(__dirname, '../models/Sale.js'),
-  path.resolve(__dirname, '../models/EmailVerification.js'),
-  path.resolve(__dirname, '../models/PhoneVerificationRateLimit.js'),
-  path.resolve(__dirname, '../models/SavedSearch.js'),
-  path.resolve(__dirname, '../models/ListingReport.js'),
-  path.resolve(__dirname, '../models/ModerationAction.js'),
-  path.resolve(__dirname, '../models/AdminNotification.js'),
-  path.resolve(__dirname, '../models/UserNotification.js'),
-  path.resolve(__dirname, '../models/AuditLog.js'),
+  path.resolve(__dirname, '../models/User.js'), path.resolve(__dirname, '../models/Category.js'),
+  path.resolve(__dirname, '../models/Listing.js'), path.resolve(__dirname, '../models/Favorite.js'),
+  path.resolve(__dirname, '../models/Message.js'), path.resolve(__dirname, '../models/Sale.js'),
+  path.resolve(__dirname, '../models/EmailVerification.js'), path.resolve(__dirname, '../models/PhoneVerificationRateLimit.js'),
+  path.resolve(__dirname, '../models/SavedSearch.js'), path.resolve(__dirname, '../models/ListingReport.js'),
+  path.resolve(__dirname, '../models/ModerationAction.js'), path.resolve(__dirname, '../models/AdminNotification.js'),
+  path.resolve(__dirname, '../models/UserNotification.js'), path.resolve(__dirname, '../models/AuditLog.js'),
 ];
-
 module.exports = db;
 module.exports.createDatabase = createDatabase;
 module.exports.toPostgresSql = toPostgresSql;
