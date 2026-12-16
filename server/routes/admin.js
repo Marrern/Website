@@ -308,16 +308,28 @@ router.patch('/users/:id/trusted-seller', adminOnly, async (req, res) => {
   if (typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 500) {
     return res.status(400).json({ message: 'Provide a reason between 3 and 500 characters.' });
   }
+
   try {
-    const result = await runTransaction(async () => {
-      const target = await User.findById(req.params.id);
+    const updatedUser = await db.transaction(async (tx) => {
+      const target = await tx.prepare(
+        'SELECT id, name, email, trusted_seller FROM users WHERE id = ?'
+      ).get(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (Boolean(target.trusted_seller) === trusted) {
-        throw moderationError(trusted ? 'This account is already a Trusted Seller.' : 'This account is not a Trusted Seller.');
+        throw moderationError(trusted ? 'This user is already a Trusted Seller.' : 'This user is not a Trusted Seller.');
       }
-      const updatedUser = await User.setTrustedSeller(target.id, trusted);
-      if (!updatedUser) throw moderationError('Trusted Seller status could not be updated.');
-      await db.prepare(`
+
+      const update = await tx.prepare(`
+        UPDATE users
+        SET trusted_seller = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(trusted ? 1 : 0, target.id);
+      if (!update.changes) throw moderationError('Trusted Seller status could not be updated.');
+
+      const savedUser = await tx.prepare(
+        'SELECT id, name, email, trusted_seller FROM users WHERE id = ?'
+      ).get(target.id);
+      await tx.prepare(`
         INSERT INTO moderation_actions (id, admin_id, action, target_type, target_id, reason)
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(
@@ -328,14 +340,17 @@ router.patch('/users/:id/trusted-seller', adminOnly, async (req, res) => {
         target.id,
         reason.trim(),
       );
-      return {
+      return savedUser;
+    });
+
+    return res.json({
+      user: {
         id: updatedUser.id,
         name: updatedUser.name,
         email: updatedUser.email,
         trusted_seller: Boolean(updatedUser.trusted_seller),
-      };
+      },
     });
-    return res.json({ user: result });
   } catch (error) {
     return handleModerationError(res, error);
   }
