@@ -41,6 +41,7 @@ const Register = () => {
         navigate('/verify-email', {
           state: { email: response.email, error: response.message },
         });
+        setLoading(false);
         return;
       }
       setError(response?.message || response?.errors?.[0]?.msg || t('register.failed'));
