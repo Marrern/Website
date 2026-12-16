@@ -16,7 +16,7 @@ const JobFeedSection = () => {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState({ jobs: [], total: 0, pages: 1 });
+  const [data, setData] = useState({ jobs: [], total: 0, pages: 1, checkedAt: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -58,7 +58,7 @@ const JobFeedSection = () => {
             <BriefcaseBusiness size={17} /> Malta vacancies
           </div>
           <h2 id="malta-jobs-heading" className="text-xl font-bold text-gray-900">Jobs in Malta</h2>
-          <p className="mt-1 text-sm text-gray-600">Browse vacancies from employers and job platforms across Malta.</p>
+          <p className="mt-1 text-sm text-gray-600">Browse verified vacancies published directly by Maltese employers.</p>
         </div>
         <form onSubmit={submitSearch} className="flex w-full gap-2 sm:max-w-sm">
           <label htmlFor="malta-job-search" className="sr-only">Search job titles</label>
@@ -100,13 +100,13 @@ const JobFeedSection = () => {
                     <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-500">
                       {job.employmentType && <span className="rounded-full bg-gray-100 px-2.5 py-1">{job.employmentType}</span>}
                       {job.workplace && <span className="rounded-full bg-gray-100 px-2.5 py-1">{job.workplace}</span>}
-                      {job.datePosted && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />{formatDate(job.datePosted)}</span>}
+                      {job.datePosted && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Posted {formatDate(job.datePosted)}</span>}{job.closingDate && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Closes {formatDate(job.closingDate)}</span>}
                     </div>
                   )}
                   {job.description && <p className="mt-4 line-clamp-4 whitespace-pre-line text-sm leading-6 text-gray-600">{job.description}</p>}
                 </div>
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
-                  <span className="text-xs text-gray-400">Source: {job.source}</span>
+                  <span className="text-xs text-gray-400">Employer: {job.source}</span>
                   <a
                     href={job.applyUrl}
                     target="_blank"
@@ -138,7 +138,7 @@ const JobFeedSection = () => {
           )}
         </>
       )}
-      <p className="text-xs text-gray-400">Job data provided by Techmap. Applications are handled by the original employer or job platform.</p>
+      <p className="text-xs text-gray-400">Listings are collected from employers’ official career pages. Always check the employer page for the latest details and closing dates. Applications are handled directly by the employer.</p>
     </section>
   );
 };
