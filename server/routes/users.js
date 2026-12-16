@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 require('../middleware/wrapAsyncRoutes')(router);
 const User = require('../models/User');
+const db = require('../config/database');
 const ModerationReport = require('../models/ModerationReport');
 const Favorite = require('../models/Favorite');
 const Listing = require('../models/Listing');
@@ -239,7 +240,13 @@ router.post('/:id/report', authMiddleware, async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
+    const user = await db.prepare(`
+      SELECT id, name, location, location_visible, avatar, banner, bio,
+             phone, phone_visible, email, email_visible, trusted_seller,
+             created_at, is_suspended
+      FROM users
+      WHERE id = ?
+    `).get(req.params.id);
     if (!user || user.is_suspended) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -254,7 +261,7 @@ router.get('/:id', async (req, res) => {
         bio: user.bio,
         phone: user.phone_visible ? user.phone : null,
         email: user.email_visible ? user.email : null,
-        trusted_seller: Boolean(user.trusted_seller),
+        trusted_seller: user.trusted_seller === true || Number(user.trusted_seller) === 1,
         created_at: user.created_at,
         rating: ratingSummary.average,
         review_count: ratingSummary.count,
@@ -334,7 +341,7 @@ router.post('/profile/banner', authMiddleware, auditLogMiddleware, async (req, r
 router.get('/:id/listings', async (req, res) => {
   try {
     const { page, limit } = req.query;
-    const seller = await User.findById(req.params.id);
+    const seller = await db.prepare('SELECT id, is_suspended FROM users WHERE id = ?').get(req.params.id);
     if (!seller || seller.is_suspended) return res.json({ listings: [] });
     const listings = await Listing.findBySeller(req.params.id, { page, limit, publicView: true });
     res.json({ listings });
