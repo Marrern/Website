@@ -375,7 +375,7 @@ const Messages = () => {
               </select>
             </label>
             <label className="block text-sm font-medium text-gray-700">{t('report.details_optional')}
-              <textarea rows={4} maxLength={1000} value={messageReportDetails} onChange={(event) => setMessageReportDetails(event.target.value)} className="input mt-1" placeholder="{t('report.message_placeholder')}" />
+              <textarea rows={4} maxLength={1000} value={messageReportDetails} onChange={(event) => setMessageReportDetails(event.target.value)} className="input mt-1" placeholder={t('report.message_placeholder')} />
             </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setReportingMessage(null)} className="btn-secondary px-4 py-2">{t('report.cancel')}</button>
