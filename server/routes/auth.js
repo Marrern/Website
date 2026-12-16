@@ -189,6 +189,14 @@ router.post('/register', [
 
     const { name, email, password, phone, location } = req.body;
 
+    // Avoid creating accounts that cannot be activated when SMTP is not configured.
+    if (!isSmtpConfigured()) {
+      return res.status(503).json({
+        code: 'EMAIL_DELIVERY_NOT_CONFIGURED',
+        message: 'Email verification is temporarily unavailable. Please try again later.',
+      });
+    }
+
     const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered' });
