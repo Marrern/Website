@@ -34,10 +34,6 @@ const Profile = () => {
   const [savedSearches, setSavedSearches] = useState([]);
   const [reviewProfile, setReviewProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
-  const [phoneVerificationRequested, setPhoneVerificationRequested] = useState(false);
-  const [phoneVerificationPhone, setPhoneVerificationPhone] = useState('');
-  const [phoneVerificationCode, setPhoneVerificationCode] = useState('');
-  const [phoneVerificationLoading, setPhoneVerificationLoading] = useState(false);
   const [salesStats, setSalesStats] = useState({ total_sales: 0, total_revenue: 0, total_purchases: 0, total_spent: 0 });
   const [salesStatsLoading, setSalesStatsLoading] = useState(true);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -92,62 +88,12 @@ const Profile = () => {
     try {
       const response = await api.put('/users/profile', formData);
       updateUser(response.data.user);
-      if (response.data.user.phone !== user.phone) {
-        setPhoneVerificationRequested(false);
-        setPhoneVerificationPhone('');
-        setPhoneVerificationCode('');
-      }
       toast.success(t('profile.updated'));
       setEditing(false);
     } catch (error) {
       toast.error(error.response?.data?.message || t('profile.update_failed'));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const startPhoneVerification = async () => {
-    if (!user?.phone) {
-      setEditing(true);
-      return;
-    }
-
-    setPhoneVerificationLoading(true);
-    try {
-      const response = await api.post('/users/phone-verification/start', { phone: user.phone });
-      setPhoneVerificationPhone(response.data.phone);
-      setPhoneVerificationRequested(true);
-      setPhoneVerificationCode('');
-      toast.success(t('profile.phone_code_sent'));
-    } catch (error) {
-      const response = error.response?.data;
-      if (response?.code === 'PHONE_VERIFICATION_COOLDOWN') {
-        toast.error(t('profile.phone_cooldown', { seconds: response.retryAfterSeconds }));
-      } else {
-        toast.error(response?.message || t('profile.phone_verification_failed'));
-      }
-    } finally {
-      setPhoneVerificationLoading(false);
-    }
-  };
-
-  const confirmPhoneVerification = async (event) => {
-    event.preventDefault();
-    setPhoneVerificationLoading(true);
-    try {
-      const response = await api.post('/users/phone-verification/confirm', {
-        phone: phoneVerificationPhone,
-        code: phoneVerificationCode.trim(),
-      });
-      updateUser(response.data.user);
-      setPhoneVerificationRequested(false);
-      setPhoneVerificationPhone('');
-      setPhoneVerificationCode('');
-      toast.success(t('profile.phone_verified'));
-    } catch (error) {
-      toast.error(error.response?.data?.message || t('profile.phone_verification_failed'));
-    } finally {
-      setPhoneVerificationLoading(false);
     }
   };
 
@@ -449,13 +395,13 @@ const Profile = () => {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-3xl font-bold text-gray-900">{user?.name}</h2>
-                  {user?.is_verified ? (
+                  {user?.trusted_seller ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-                      <ShieldCheck size={14} /> {t('profile.verified')}
+                      <ShieldCheck size={14} /> Trusted Seller
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100/60 px-3 py-1 text-xs font-medium text-gray-500">
-                      <ShieldCheck size={14} /> {t('profile.not_verified')}
+                      <ShieldCheck size={14} /> Not a Trusted Seller
                     </span>
                   )}
                 </div>
@@ -595,66 +541,6 @@ const Profile = () => {
         )}
 
         <aside className="space-y-4">
-          {!user?.is_verified && (
-            <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-              <div className="flex items-center gap-2 text-emerald-900">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm">
-                  <ShieldCheck size={19} className="text-emerald-700" />
-                </div>
-                <h2 className="font-bold">{t('profile.phone_verification_title')}</h2>
-              </div>
-              <p className="mt-2 text-sm text-emerald-900/80">{t('profile.phone_verification_help')}</p>
-              {!user?.phone ? (
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="btn-primary mt-4 w-full py-2"
-                >
-                  {t('profile.add_phone')}
-                </button>
-              ) : phoneVerificationRequested ? (
-                <form onSubmit={confirmPhoneVerification} className="mt-4 space-y-3">
-                  <p className="text-sm text-emerald-900">
-                    {t('profile.phone_code_sent_to', { phone: phoneVerificationPhone })}
-                  </p>
-                  <label htmlFor="phone-verification-code" className="block text-sm font-medium text-gray-700">
-                    {t('profile.phone_code_label')}
-                  </label>
-                  <input
-                    id="phone-verification-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={10}
-                    required
-                    className="input"
-                    value={phoneVerificationCode}
-                    onChange={(event) => setPhoneVerificationCode(event.target.value)}
-                  />
-                  <button type="submit" disabled={phoneVerificationLoading} className="btn-primary w-full py-2">
-                    {t('profile.phone_code_verify')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={phoneVerificationLoading}
-                    onClick={startPhoneVerification}
-                    className="w-full text-sm font-medium text-maltablue hover:underline disabled:opacity-50"
-                  >
-                    {t('profile.phone_code_resend')}
-                  </button>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  disabled={phoneVerificationLoading}
-                  onClick={startPhoneVerification}
-                  className="btn-primary mt-4 w-full py-2 disabled:opacity-50"
-                >
-                  {t('profile.phone_code_send')}
-                </button>
-              )}
-            </section>
-          )}
           <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 className="mb-4 font-bold text-gray-900">{t('profile.contact_details')}</h2>
             <div className="space-y-3">
