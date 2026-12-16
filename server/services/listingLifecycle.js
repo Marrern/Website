@@ -1,7 +1,7 @@
 const db = require('../config/database');
 const UserNotification = require('../models/UserNotification');
 
-function processListingLifecycle() {
+function processSqliteListingLifecycle() {
   return db.sync.transaction(() => {
     const expiring = db.sync.prepare(`
       SELECT id, seller_id, title, expires_at
@@ -58,12 +58,82 @@ function processListingLifecycle() {
         AND datetime(expires_at, '+3 days') <= CURRENT_TIMESTAMP
     `).run();
 
+    return { expiring: expiring.length, expired: newlyExpired.length, deleted: deleted.changes };
+  })();
+}
+
+async function processPostgresListingLifecycle() {
+  return db.transaction(async () => {
+    const expiring = await db.prepare(`
+      SELECT id, seller_id, title, expires_at
+      FROM listings
+      WHERE status = 'active'
+        AND expiration_notice_sent_at IS NULL
+        AND expires_at > CURRENT_TIMESTAMP
+        AND expires_at <= CURRENT_TIMESTAMP + INTERVAL '3 days'
+      ORDER BY expires_at ASC
+      FOR UPDATE SKIP LOCKED
+    `).all();
+
+    for (const listing of expiring) {
+      await UserNotification.create({
+        userId: listing.seller_id,
+        type: 'listing_expiring',
+        targetType: 'listing',
+        targetId: listing.id,
+        data: { listing_title: listing.title, expires_at: listing.expires_at },
+      });
+      await db.prepare(`
+        UPDATE listings SET expiration_notice_sent_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND expiration_notice_sent_at IS NULL
+      `).run(listing.id);
+    }
+
+    const newlyExpired = await db.prepare(`
+      SELECT id, seller_id, title, expires_at
+      FROM listings
+      WHERE status = 'active' AND expires_at <= CURRENT_TIMESTAMP
+      ORDER BY expires_at ASC
+      FOR UPDATE SKIP LOCKED
+    `).all();
+
+    for (const listing of newlyExpired) {
+      await db.prepare(`
+        UPDATE listings
+        SET status = 'expired', expired_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND status = 'active'
+      `).run(listing.id);
+      const renewBy = new Date(new Date(listing.expires_at).getTime() + 3 * 24 * 60 * 60 * 1000).toISOString();
+      await UserNotification.create({
+        userId: listing.seller_id,
+        type: 'listing_expired',
+        targetType: 'listing',
+        targetId: listing.id,
+        data: {
+          listing_title: listing.title,
+          expires_at: listing.expires_at,
+          renew_by: renewBy,
+        },
+      });
+    }
+
+    const deleted = await db.prepare(`
+      UPDATE listings
+      SET status = 'deleted', updated_at = CURRENT_TIMESTAMP
+      WHERE status = 'expired'
+        AND expires_at + INTERVAL '3 days' <= CURRENT_TIMESTAMP
+    `).run();
+
     return {
       expiring: expiring.length,
       expired: newlyExpired.length,
       deleted: deleted.changes,
     };
-  })();
+  });
+}
+
+function processListingLifecycle() {
+  return db.isPostgres ? processPostgresListingLifecycle() : processSqliteListingLifecycle();
 }
 
 module.exports = processListingLifecycle;
