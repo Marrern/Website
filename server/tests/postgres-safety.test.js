@@ -36,7 +36,7 @@ test('application startup refuses PostgreSQL until model and route migration is 
     app.initializeDatabase().then(
       () => process.exit(2),
       (error) => {
-        if (!/PostgreSQL is not ready for application traffic/.test(error.message)) {
+        if (!/Supabase\/PostgreSQL connection is configured, but the marketplace API is not yet PostgreSQL-compatible/.test(error.message)) {
           console.error(error);
           process.exit(3);
         }
