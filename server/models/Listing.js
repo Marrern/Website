@@ -499,11 +499,11 @@ class Listing {
     return stmt.run(id, sellerId);
   }
 
-  static findBySeller(sellerId, { page = 1, limit = 20, publicView = false } = {}) {
+  static async findBySeller(sellerId, { page = 1, limit = 20, publicView = false } = {}) {
     const publicVisibilityFilter = publicView
       ? "AND l.status NOT IN ('removed', 'unavailable', 'expired', 'deleted') AND COALESCE(u.is_suspended, 0) = 0"
       : '';
-    return db.sync.prepare(`
+    const listings = await db.prepare(`
       SELECT l.*, u.trusted_seller as seller_verified,
              c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug
@@ -514,8 +514,8 @@ class Listing {
       WHERE l.seller_id = ? AND l.status != 'deleted' ${publicVisibilityFilter}
       ORDER BY l.created_at DESC
       LIMIT ? OFFSET ?
-    `).all(sellerId, parseInt(limit), (parseInt(page) - 1) * parseInt(limit))
-      .map((listing) => this.parseImages(listing));
+    `).all(sellerId, parseInt(limit, 10), (parseInt(page, 10) - 1) * parseInt(limit, 10));
+    return listings.map((listing) => this.parseImages(listing));
   }
 
   static findRecent(limit = 10) {
