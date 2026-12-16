@@ -133,6 +133,8 @@ const ListingDetail = () => {
         <img
           src={mainImage}
           alt={listing.title}
+          fetchPriority="high"
+          decoding="async"
           onError={handleImageError}
           className="w-full h-[400px] object-cover rounded-xl bg-gray-200"
         />
@@ -144,6 +146,8 @@ const ListingDetail = () => {
                 key={i}
                 src={img}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 onError={handleImageError}
                 className="w-12 h-12 rounded object-cover border-2 border-white shadow-sm"
               />
@@ -220,6 +224,8 @@ const ListingDetail = () => {
               <img
                 src={listing.seller_avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + listing.seller_name}
                 alt={t('listing.seller_avatar')}
+                loading="lazy"
+                decoding="async"
                 className="w-12 h-12 rounded-full"
               />
               <div>
