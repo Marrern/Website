@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const CategoryListings = () => {
@@ -160,9 +160,27 @@ const CategoryListings = () => {
         {loading ? (
           <ListingGridSkeleton count={6} columns="sm:grid-cols-2 lg:grid-cols-3" />
         ) : listings.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-lg text-gray-500">{t('category.empty')}</p>
-            <p className="text-sm text-gray-400">{t('category.empty_hint')}</p>
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-suqteal"><Plus size={26} /></div>
+            <p className="mt-4 text-lg font-semibold text-gray-900">{t('category.empty')}</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">{t('category.empty_hint')}</p>
+            <Link to="/create-listing" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-suqteal px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">
+              <Plus size={17} /> {t('category.be_first')}
+            </Link>
+            {subcategories.some((item) => Number(item.listing_count) > 0) && (
+              <div className="mx-auto mt-8 max-w-2xl">
+                <p className="mb-3 text-sm font-semibold text-gray-700">{t('category.try_popular')}</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {subcategories.filter((item) => Number(item.listing_count) > 0)
+                    .sort((a, b) => Number(b.listing_count) - Number(a.listing_count)).slice(0, 4)
+                    .map((item) => (
+                      <Link key={item.id} to={`/category/${item.slug}`} className="rounded-full border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-suqteal hover:border-suqteal hover:bg-emerald-50">
+                        {categoryName(item.slug, item.name)} · {item.listing_count}
+                      </Link>
+                    ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
