@@ -10,7 +10,7 @@ const TABS = ['reports', 'audit', 'listings', 'users'];
 
 const AdminDashboard = () => {
   const { t, formatDate } = useLanguage();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, updateUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTab = searchParams.get('tab');
   const [tab, setTab] = useState(() => TABS.includes(queryTab) ? queryTab : 'reports');
@@ -171,10 +171,18 @@ const AdminDashboard = () => {
         trusted,
         reason: moderationReason,
       });
+      const savedTrustedStatus = Boolean(response.data?.user?.trusted_seller);
+      if (savedTrustedStatus !== trusted) {
+        throw new Error('The server did not confirm the Trusted Seller status change.');
+      }
       setUsers((current) => current.map((item) => (
-        item.id === target.id ? { ...item, trusted_seller: trusted } : item
+        item.id === target.id ? { ...item, trusted_seller: savedTrustedStatus } : item
       )));
+      if (currentUser?.id === target.id) {
+        updateUser({ trusted_seller: savedTrustedStatus });
+      }
       setReason('');
+      refresh();
       toast.success(t('admin.moderation_saved'));
     } catch (error) {
       toast.error(error.response?.data?.message || t('admin.moderation_failed'));
