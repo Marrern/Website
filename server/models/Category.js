@@ -181,7 +181,7 @@ class Category {
       },
     ];
 
-    categories.forEach((category) => {
+    for (const category of categories) {
       const { subcategories, ...categoryData } = category;
       const parent = await this.findBySlug(category.slug)
         || await this.create({ ...categoryData, id: category.slug });
@@ -197,7 +197,6 @@ class Category {
             parent_id: parent.id,
           });
         }
-      });
       }
     }
   }
@@ -237,7 +236,7 @@ class Category {
   }
 
   static async findSubcategories(parentId) {
-    return db.sync.prepare(`
+    return db.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM listings l
          JOIN users u ON u.id = l.seller_id
