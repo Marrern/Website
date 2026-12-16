@@ -14,7 +14,7 @@ const authMiddleware = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await User.findById(decoded.userId);
+    const user = await User.findByIdAsync(decoded.userId);
     if (!user || !user.email_verified) {
       return res.status(403).json({ message: 'Email verification is required' });
     }
