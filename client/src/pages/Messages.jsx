@@ -127,8 +127,10 @@ const Messages = () => {
     if (!activeConversation) return;
     let requestPending = false;
     let errorNotified = false;
+    // Refresh only while the chat is visible, and avoid excessive polling.
+    // The active conversation is refreshed every 15 seconds instead of every 5.
     const intervalId = window.setInterval(async () => {
-      if (requestPending || !activeConversation) return;
+      if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
       requestPending = true;
       try {
         await loadConversationData(activeConversation);
@@ -141,7 +143,7 @@ const Messages = () => {
       } finally {
         requestPending = false;
       }
-    }, 5000);
+    }, 15000);
     return () => window.clearInterval(intervalId);
   }, [activeConversation, loadConversationData, t]);
 
