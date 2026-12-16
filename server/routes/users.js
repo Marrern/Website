@@ -351,4 +351,24 @@ router.get('/:id/listings', async (req, res) => {
   }
 });
 
+
+router.get('/:id/blocked', authMiddleware, async (req, res) => {
+  if (req.params.id !== req.user.id) return res.status(403).json({ message: 'Not authorized.' });
+  const rows = await db.prepare('SELECT blocked_id FROM user_blocks WHERE blocker_id = ?').all(req.user.id);
+  res.json({ blockedUserIds: rows.map((row) => row.blocked_id) });
+});
+
+router.post('/:id/block', authMiddleware, auditLogMiddleware, async (req, res) => {
+  if (req.params.id === req.user.id) return res.status(400).json({ message: 'You cannot block yourself.' });
+  const target = await User.findByIdAsync(req.params.id);
+  if (!target) return res.status(404).json({ message: 'User not found.' });
+  await db.prepare('INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?) ON CONFLICT (blocker_id, blocked_id) DO NOTHING').run(req.user.id, req.params.id);
+  res.json({ blocked: true, userId: req.params.id });
+});
+
+router.delete('/:id/block', authMiddleware, auditLogMiddleware, async (req, res) => {
+  await db.prepare('DELETE FROM user_blocks WHERE blocker_id = ? AND blocked_id = ?').run(req.user.id, req.params.id);
+  res.json({ blocked: false, userId: req.params.id });
+});
+
 module.exports = router;
