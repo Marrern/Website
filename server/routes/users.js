@@ -339,7 +339,7 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
     return res.status(409).json({ code: 'PHONE_ALREADY_VERIFIED', message: 'This phone number is already verified.' });
   }
 
-  const retryAfterSeconds = PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
+  const retryAfterSeconds = await PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
   if (retryAfterSeconds > 0) {
     return res.status(429).json({
       code: 'PHONE_VERIFICATION_COOLDOWN',
@@ -350,7 +350,7 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
 
   try {
     await sendVerificationCode(phone);
-    PhoneVerificationRateLimit.recordSent(req.user.id);
+    await PhoneVerificationRateLimit.recordSent(req.user.id);
     return res.json({ message: 'Verification code sent', phone });
   } catch (error) {
     return sendPhoneVerificationError(res, error, 'send');
