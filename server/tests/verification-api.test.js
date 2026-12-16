@@ -140,7 +140,7 @@ test('phone verification grants the seller badge only after provider approval', 
   process.env.TWILIO_AUTH_TOKEN = twilioConfig.authToken;
   process.env.TWILIO_VERIFY_SERVICE_SID = twilioConfig.serviceSid;
   assert.equal(notConfigured.status, 503);
-  assert.equal(db.prepare('SELECT is_verified FROM users WHERE id = ?').get('seller').is_verified, 0);
+  assert.equal(db.sync.prepare('SELECT is_verified FROM users WHERE id = ?').get('seller').is_verified, 0);
 
   const start = await request('/users/phone-verification/start', sellerToken, {
     method: 'POST',
@@ -151,7 +151,7 @@ test('phone verification grants the seller badge only after provider approval', 
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /\/Services\/VA-test\/Verifications$/);
   assert.equal(new URLSearchParams(requests[0].options.body).get('To'), '+35679001234');
-  assert.equal(db.prepare('SELECT is_verified FROM users WHERE id = ?').get('seller').is_verified, 0);
+  assert.equal(db.sync.prepare('SELECT is_verified FROM users WHERE id = ?').get('seller').is_verified, 0);
 
   const cooldown = await request('/users/phone-verification/start', sellerToken, {
     method: 'POST',
@@ -165,7 +165,7 @@ test('phone verification grants the seller badge only after provider approval', 
     body: JSON.stringify({ phone: '+35679001234', code: '000000' }),
   });
   assert.equal(invalidCode.status, 400);
-  assert.equal(db.prepare('SELECT is_verified FROM users WHERE id = ?').get('seller').is_verified, 0);
+  assert.equal(db.sync.prepare('SELECT is_verified FROM users WHERE id = ?').get('seller').is_verified, 0);
 
   const verified = await request('/users/phone-verification/confirm', sellerToken, {
     method: 'POST',
