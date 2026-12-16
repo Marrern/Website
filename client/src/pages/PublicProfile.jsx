@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, CalendarDays, Flag, MapPin, Star, X } from 'lucide-react';
+import { BadgeCheck, Ban, CalendarDays, Flag, MapPin, Star, X } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import UserReviews from '../components/UserReviews';
@@ -19,6 +19,8 @@ const PublicProfile = () => {
   const [reportReason, setReportReason] = useState('');
   const [reportDetails, setReportDetails] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockSubmitting, setBlockSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -67,6 +69,23 @@ const PublicProfile = () => {
 
   const { user, reviews = [] } = profile;
   const isTrustedSeller = user.trusted_seller === true || user.trusted_seller === 1 || user.trusted_seller === '1';
+
+  const toggleBlock = async () => {
+    setBlockSubmitting(true);
+    try {
+      if (isBlocked) {
+        await api.delete(`/users/${encodeURIComponent(id)}/block`);
+        setIsBlocked(false);
+        toast.success('User unblocked.');
+      } else {
+        await api.post(`/users/${encodeURIComponent(id)}/block`);
+        setIsBlocked(true);
+        toast.success('User blocked. They can no longer message you.');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update block settings.');
+    } finally { setBlockSubmitting(false); }
+  };
 
   const submitProfileReport = async (event) => {
     event.preventDefault();
@@ -133,6 +152,9 @@ const PublicProfile = () => {
           </div>
           <div className="flex flex-wrap items-center gap-3">
           {currentUser?.id && currentUser.id !== user.id && (
+            <button type="button" onClick={toggleBlock} disabled={blockSubmitting} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700 disabled:opacity-50">
+              <Ban size={15} /> {blockSubmitting ? 'Please wait…' : isBlocked ? 'Unblock user' : 'Block user'}
+            </button>
             <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700">
               <Flag size={15} /> {t('report.profile_button')}
             </button>
