@@ -101,6 +101,25 @@ class Message {
     `).all(listingId, userId1, userId2, userId2, userId1, parseInt(limit), (parseInt(page) - 1) * parseInt(limit));
   }
 
+  static findMessagesAfter(listingId, userId1, userId2, afterMessageId, limit = 100) {
+    return db.sync.prepare(`
+      SELECT m.*, u.name as sender_name
+      FROM messages m
+      JOIN users u ON m.sender_id = u.id
+      WHERE m.listing_id = ?
+        AND (
+          (m.sender_id = ? AND m.receiver_id = ?) OR
+          (m.sender_id = ? AND m.receiver_id = ?)
+        )
+        AND m.rowid > (
+          SELECT cursor.rowid FROM messages cursor
+          WHERE cursor.id = ? AND cursor.listing_id = ?
+        )
+      ORDER BY m.rowid ASC
+      LIMIT ?
+    `).all(listingId, userId1, userId2, userId2, userId1, afterMessageId, listingId, limit);
+  }
+
   static findConversationsByUser(userId) {
     return db.sync.prepare(`
       SELECT c.id, c.listing_id, c.buyer_id, c.seller_id,
