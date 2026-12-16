@@ -86,7 +86,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
         data: { listing_title: listing.title },
       });
       return created;
-    })();
+    });
 
     res.status(201).json({ message: 'Message sent', message });
   } catch (error) {
