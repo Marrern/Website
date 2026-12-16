@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -37,13 +37,15 @@ const AdminRoute = ({ children }) => {
 
 function App() {
   const { user, loading } = useAuth();
+  const location = useLocation();
+  const isMessagesPage = location.pathname === '/messages';
 
   if (loading) return null;
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar user={user} />
-      <main className="flex-1 container mx-auto px-4 py-6">
+      <main className={isMessagesPage ? 'flex-1 min-h-0 w-full' : 'flex-1 container mx-auto px-4 py-6'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -66,7 +68,7 @@ function App() {
           <Route path="/search" element={<SearchPage />} />
         </Routes>
       </main>
-      <Footer />
+      {!isMessagesPage && <Footer />}
     </div>
   );
 }
