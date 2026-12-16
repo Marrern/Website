@@ -9,16 +9,19 @@ const VerifyEmail = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const verificationStarted = useRef(false);
+  const lastVerifiedToken = useRef(null);
   const [email, setEmail] = useState(location.state?.email || '');
   const [status, setStatus] = useState(token ? 'checking' : 'pending');
   const [message, setMessage] = useState(location.state?.message || '');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(location.state?.error || '');
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    if (!token || verificationStarted.current) return;
-    verificationStarted.current = true;
+    if (!token || lastVerifiedToken.current === token) return;
+    lastVerifiedToken.current = token;
+    setStatus('checking');
+    setError('');
+    setMessage('');
     api.post('/auth/verify-email', { token })
       .then((response) => {
         setMessage(response.data.message);

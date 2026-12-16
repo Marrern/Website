@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Mail, Lock, Phone, MapPin } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
 const Register = () => {
   const { t } = useLanguage();
@@ -23,16 +24,21 @@ const Register = () => {
     setLoading(true);
     try {
       const res = await api.post('/auth/register', formData);
-      navigate('/verify-email', { state: { email: res.data.email } });
+      navigate('/verify-email', {
+        state: {
+          email: res.data.email,
+          message: res.data.message,
+        },
+      });
     } catch (err) {
       const response = err.response?.data;
       if (response?.accountCreated) {
         navigate('/verify-email', {
-          state: { email: response.email, message: response.message },
+          state: { email: response.email, error: response.message },
         });
         return;
       }
-      setError(response?.message || t('register.failed'));
+      setError(response?.message || response?.errors?.[0]?.msg || t('register.failed'));
       setLoading(false);
     }
   };
@@ -143,6 +149,10 @@ const Register = () => {
             {loading ? t('register.creating') : t('register.create')}
           </button>
         </form>
+
+        <div className="mt-5">
+          <GoogleSignInButton onError={setError} />
+        </div>
 
         <p className="mt-8 text-center text-sm text-gray-600">
           {t('register.have_account')}{' '}

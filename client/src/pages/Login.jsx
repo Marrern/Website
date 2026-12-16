@@ -1,9 +1,20 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { Mail, Lock, ArrowRight, Home } from 'lucide-react';
+import { Mail, Lock } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+
+const OAUTH_ERROR_KEYS = {
+  google_not_configured: 'auth.google_not_configured',
+  google_cancelled: 'auth.google_cancelled',
+  google_state_invalid: 'auth.google_failed',
+  google_email_unverified: 'auth.google_email_unverified',
+  google_account_mismatch: 'auth.google_account_mismatch',
+  account_suspended: 'login.account_suspended',
+  google_failed: 'auth.google_failed',
+};
 
 const Login = () => {
   const { t } = useLanguage();
@@ -11,7 +22,15 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
+  const oauthError = searchParams.get('oauthError');
+
+  useEffect(() => {
+    if (!oauthError) return;
+    const key = OAUTH_ERROR_KEYS[oauthError] || 'auth.google_failed';
+    setError(t(key));
+  }, [oauthError, t]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -100,6 +119,10 @@ const Login = () => {
             {loading ? t('login.signing_in') : t('login.sign_in')}
           </button>
         </form>
+
+        <div className="mt-5">
+          <GoogleSignInButton onError={setError} />
+        </div>
 
         <p className="mt-8 text-center text-sm text-gray-600">
           {t('login.no_account')}{' '}

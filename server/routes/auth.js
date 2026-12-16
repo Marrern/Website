@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
@@ -6,8 +7,169 @@ const User = require('../models/User');
 const EmailVerification = require('../models/EmailVerification');
 const AuditLog = require('../models/AuditLog');
 const db = require('../config/database');
-const { sendVerificationEmail } = require('../services/email');
+const { isSmtpConfigured, sendVerificationEmail } = require('../services/email');
+const {
+  isGoogleAuthConfigured,
+  getClientBaseUrl,
+  buildGoogleAuthUrl,
+  exchangeGoogleCode,
+  createExchangeCode,
+  consumeExchangeCode,
+} = require('../services/googleAuth');
 const { JWT_SECRET } = require('../middleware/auth');
+
+const OAUTH_STATE_COOKIE = 'suq_oauth_state';
+
+const parseCookies = (cookieHeader) => {
+  if (!cookieHeader) return {};
+  return cookieHeader.split(';').reduce((cookies, part) => {
+    const separatorIndex = part.indexOf('=');
+    if (separatorIndex === -1) return cookies;
+    const key = part.slice(0, separatorIndex).trim();
+    const value = part.slice(separatorIndex + 1).trim();
+    if (key) cookies[key] = decodeURIComponent(value);
+    return cookies;
+  }, {});
+};
+
+const serializeAuthUser = (user) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  location: user.location,
+  avatar: user.avatar,
+  bio: user.bio,
+  phone_visible: Boolean(user.phone_visible),
+  email_visible: Boolean(user.email_visible),
+  location_visible: Boolean(user.location_visible),
+  is_verified: Boolean(user.is_verified),
+  is_admin: Boolean(user.is_admin),
+  is_owner: Boolean(user.is_owner),
+  auth_provider: user.auth_provider || 'local',
+  created_at: user.created_at,
+});
+
+const oauthErrorRedirect = (res, errorCode) => {
+  const url = new URL('/login', getClientBaseUrl());
+  url.searchParams.set('oauthError', errorCode);
+  return res.redirect(url.toString());
+};
+
+router.get('/providers', (req, res) => {
+  res.json({
+    google: isGoogleAuthConfigured(),
+    smtp: isSmtpConfigured(),
+  });
+});
+
+router.get('/google', (req, res) => {
+  if (!isGoogleAuthConfigured()) {
+    return oauthErrorRedirect(res, 'google_not_configured');
+  }
+
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const state = jwt.sign({ nonce, purpose: 'google_oauth' }, JWT_SECRET, { expiresIn: '10m' });
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+
+  res.cookie(OAUTH_STATE_COOKIE, nonce, {
+    path: '/api/auth/google',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isHttps,
+    maxAge: 10 * 60 * 1000,
+  });
+
+  return res.redirect(buildGoogleAuthUrl(state));
+});
+
+router.get('/google/callback', async (req, res) => {
+  const cookies = parseCookies(req.headers.cookie);
+  const cookieNonce = cookies[OAUTH_STATE_COOKIE];
+  res.clearCookie(OAUTH_STATE_COOKIE, { path: '/api/auth/google', httpOnly: true, sameSite: 'lax' });
+
+  if (req.query.error) {
+    return oauthErrorRedirect(res, 'google_cancelled');
+  }
+
+  const { code, state } = req.query;
+  if (typeof code !== 'string' || !code || typeof state !== 'string' || !state || !cookieNonce) {
+    return oauthErrorRedirect(res, 'google_state_invalid');
+  }
+
+  try {
+    const decoded = jwt.verify(state, JWT_SECRET);
+    if (decoded.purpose !== 'google_oauth' || decoded.nonce !== cookieNonce) {
+      return oauthErrorRedirect(res, 'google_state_invalid');
+    }
+  } catch {
+    return oauthErrorRedirect(res, 'google_state_invalid');
+  }
+
+  try {
+    const profile = await exchangeGoogleCode(code);
+    const outcome = db.transaction(() => {
+      const result = User.findOrCreateGoogleUser(profile);
+      if (result.user && result.created) {
+        AuditLog.record({
+          actorId: result.user.id,
+          action: 'account.created',
+          targetType: 'user',
+          targetId: result.user.id,
+          summary: 'A new account was created with Google',
+        });
+      }
+      return result;
+    })();
+
+    if (outcome.error === 'GOOGLE_ACCOUNT_MISMATCH') {
+      return oauthErrorRedirect(res, 'google_account_mismatch');
+    }
+    if (!outcome.user) {
+      return oauthErrorRedirect(res, 'google_failed');
+    }
+    if (outcome.user.is_suspended) {
+      return oauthErrorRedirect(res, 'account_suspended');
+    }
+
+    const exchangeCode = createExchangeCode(outcome.user.id);
+    const callbackUrl = new URL('/auth/google/callback', getClientBaseUrl());
+    callbackUrl.searchParams.set('code', exchangeCode);
+    return res.redirect(callbackUrl.toString());
+  } catch (error) {
+    console.error('Google OAuth callback error:', error);
+    const errorCode = error.code === 'GOOGLE_EMAIL_UNVERIFIED'
+      ? 'google_email_unverified'
+      : 'google_failed';
+    return oauthErrorRedirect(res, errorCode);
+  }
+});
+
+router.post('/google/exchange', (req, res) => {
+  const { code } = req.body || {};
+  const userId = consumeExchangeCode(code);
+  if (!userId) {
+    return res.status(400).json({ message: 'This Google sign-in session is invalid or has expired.' });
+  }
+
+  const user = User.findById(userId);
+  if (!user || !user.email_verified) {
+    return res.status(403).json({ message: 'This account cannot be signed into.' });
+  }
+  if (user.is_suspended) {
+    return res.status(403).json({
+      code: 'ACCOUNT_SUSPENDED',
+      message: 'This account has been suspended. Contact support if you believe this is a mistake.',
+    });
+  }
+
+  const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+  return res.json({
+    message: 'Login successful',
+    token,
+    user: serializeAuthUser(user),
+  });
+});
 
 // Register
 router.post('/register', [
@@ -20,7 +182,7 @@ router.post('/register', [
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      return res.status(400).json({ message: errors.array()[0].msg, errors: errors.array() });
     }
 
     const { name, email, password, phone, location } = req.body;
@@ -61,6 +223,9 @@ router.post('/register', [
       email: user.email,
     });
   } catch (error) {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      return res.status(400).json({ message: 'Email already registered' });
+    }
     console.error(error);
     res.status(500).json({ message: 'Server error' });
   }
@@ -100,7 +265,7 @@ router.post('/resend-verification', [
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      return res.status(400).json({ message: errors.array()[0].msg, errors: errors.array() });
     }
 
     const user = User.findByEmail(req.body.email);
@@ -128,7 +293,7 @@ router.post('/login', [
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      return res.status(400).json({ message: errors.array()[0].msg, errors: errors.array() });
     }
 
     const { email, password } = req.body;
@@ -162,22 +327,7 @@ router.post('/login', [
     res.json({
       message: 'Login successful',
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        location: user.location,
-        avatar: user.avatar,
-        bio: user.bio,
-        phone_visible: Boolean(user.phone_visible),
-        email_visible: Boolean(user.email_visible),
-        location_visible: Boolean(user.location_visible),
-        is_verified: Boolean(user.is_verified),
-        is_admin: Boolean(user.is_admin),
-        is_owner: Boolean(user.is_owner),
-        created_at: user.created_at,
-      }
+      user: serializeAuthUser(user),
     });
   } catch (error) {
     console.error(error);

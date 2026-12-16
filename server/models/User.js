@@ -1,5 +1,7 @@
 const db = require('../config/database');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const { v4: uuidv4 } = require('uuid');
 
 class User {
   static configuredAdminEmails() {
@@ -40,6 +42,8 @@ class User {
         is_owner INTEGER NOT NULL DEFAULT 0,
         is_suspended INTEGER NOT NULL DEFAULT 0,
         suspension_reason TEXT,
+        auth_provider TEXT NOT NULL DEFAULT 'local',
+        google_id TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
@@ -70,6 +74,13 @@ class User {
     if (!columns.some((column) => column.name === 'suspension_reason')) {
       db.prepare('ALTER TABLE users ADD COLUMN suspension_reason TEXT').run();
     }
+    if (!columns.some((column) => column.name === 'auth_provider')) {
+      db.prepare("ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local'").run();
+    }
+    if (!columns.some((column) => column.name === 'google_id')) {
+      db.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run();
+    }
+    db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL').run();
 
     if (process.env.OWNER_EMAILS !== undefined) {
       const ownerEmails = [...this.configuredOwnerEmails()];
@@ -95,24 +106,70 @@ class User {
   }
 
   static findByEmail(email) {
-    return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    return db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
+  }
+
+  static findByGoogleId(googleId) {
+    return db.prepare('SELECT * FROM users WHERE google_id = ?').get(googleId);
   }
 
   static findById(id) {
-    return db.prepare('SELECT id, name, email, phone, location, avatar, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, created_at FROM users WHERE id = ?').get(id);
+    return db.prepare('SELECT id, name, email, phone, location, avatar, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
+  }
+
+  static findOrCreateGoogleUser({ googleId, email, name, avatar }) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const displayName = String(name || normalizedEmail.split('@')[0] || 'Suq User').trim() || 'Suq User';
+    const existing = this.findByGoogleId(googleId) || this.findByEmail(normalizedEmail);
+
+    if (existing) {
+      if (existing.google_id && existing.google_id !== googleId) {
+        return { error: 'GOOGLE_ACCOUNT_MISMATCH' };
+      }
+      if (!existing.email_verified) {
+        // Invalidate any unverified local password so a pre-registered account cannot be claimed without owning the inbox.
+        const replacementHash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
+        db.prepare(`
+          UPDATE users
+          SET password = ?, auth_provider = 'google', google_id = ?, email_verified = 1,
+              avatar = COALESCE(NULLIF(avatar, ''), ?), updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(replacementHash, googleId, avatar || null, existing.id);
+        db.prepare('DELETE FROM email_verification_tokens WHERE user_id = ?').run(existing.id);
+      } else {
+        db.prepare(`
+          UPDATE users
+          SET google_id = COALESCE(google_id, ?),
+              avatar = COALESCE(NULLIF(avatar, ''), ?),
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(googleId, avatar || null, existing.id);
+      }
+      return { user: this.findById(existing.id), created: false };
+    }
+
+    const id = uuidv4();
+    const randomPassword = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
+    const isOwner = this.configuredOwnerEmails().has(normalizedEmail) ? 1 : 0;
+    const isAdmin = isOwner || this.configuredAdminEmails().has(normalizedEmail) ? 1 : 0;
+    db.prepare(`
+      INSERT INTO users (id, name, email, password, phone, location, avatar, email_verified, is_admin, is_owner, auth_provider, google_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'google', ?)
+    `).run(id, displayName, normalizedEmail, randomPassword, '', 'Malta', avatar || null, isAdmin, isOwner, googleId);
+    return { user: this.findById(id), created: true };
   }
 
   static create(userData) {
     const { id, name, email, password, phone, location, email_verified = 1 } = userData;
     const hashedPassword = bcrypt.hashSync(password, 10);
-    const normalizedEmail = String(email).toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
     const isOwner = this.configuredOwnerEmails().has(normalizedEmail) ? 1 : 0;
     const isAdmin = isOwner || this.configuredAdminEmails().has(normalizedEmail) ? 1 : 0;
     const stmt = db.prepare(`
       INSERT INTO users (id, name, email, password, phone, location, email_verified, is_admin, is_owner)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    stmt.run(id, name, email, hashedPassword, phone, location, email_verified ? 1 : 0, isAdmin, isOwner);
+    stmt.run(id, name, normalizedEmail, hashedPassword, phone, location, email_verified ? 1 : 0, isAdmin, isOwner);
     return this.findById(id);
   }
 

@@ -1,16 +1,26 @@
 const nodemailer = require('nodemailer');
 const EmailVerification = require('../models/EmailVerification');
 
-const createTransport = () => {
+const isSmtpConfigured = () => {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
-  if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS || !EMAIL_FROM) {
+  return Boolean(SMTP_HOST && SMTP_PORT && SMTP_USER && SMTP_PASS && EMAIL_FROM);
+};
+
+const createTransport = () => {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+  if (!isSmtpConfigured()) {
     throw new Error('Email delivery is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and EMAIL_FROM.');
   }
 
+  const port = Number(SMTP_PORT);
+  const secure = process.env.SMTP_SECURE !== undefined
+    ? process.env.SMTP_SECURE === 'true'
+    : port === 465;
+
   return nodemailer.createTransport({
     host: SMTP_HOST,
-    port: Number(SMTP_PORT),
-    secure: process.env.SMTP_SECURE === 'true',
+    port,
+    secure,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
   });
 };
@@ -40,4 +50,4 @@ const sendVerificationEmail = async (user) => {
   });
 };
 
-module.exports = { sendVerificationEmail };
+module.exports = { isSmtpConfigured, sendVerificationEmail };
