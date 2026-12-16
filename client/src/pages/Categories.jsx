@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { CategoryGridSkeleton } from '../components/LoadingSkeletons';
 
@@ -9,6 +9,7 @@ const Categories = () => {
   const { t, categoryName, categoryDescription } = useLanguage();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [expandedCategories, setExpandedCategories] = useState({});
 
   useEffect(() => {
     api.getCached('/categories')
@@ -49,6 +50,23 @@ const Categories = () => {
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">{t('categories.subtitle')}</p>
         </header>
 
+        {categories.some((category) => Number(category.listing_count) > 0) && (
+          <section className="mb-8 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5">
+            <h2 className="text-lg font-bold text-gray-900">{t('categories.popular_title')}</h2>
+            <p className="mt-1 text-sm text-gray-600">{t('categories.popular_hint')}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {categories.filter((category) => Number(category.listing_count) > 0)
+                .sort((a, b) => Number(b.listing_count) - Number(a.listing_count)).slice(0, 5)
+                .map((category) => (
+                  <Link key={category.id} to={`/category/${category.slug}`} className="inline-flex items-center gap-2 rounded-full border border-white bg-white px-4 py-2 text-sm font-semibold text-suqteal shadow-sm hover:border-suqteal">
+                    <span>{category.icon}</span>{categoryName(category.slug, category.name)}
+                    <span className="text-xs text-gray-500">{category.listing_count}</span>
+                  </Link>
+                ))}
+            </div>
+          </section>
+        )}
+
         <div className="space-y-8">
           {categories.map((category) => (
             <section key={category.id} className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
@@ -63,32 +81,39 @@ const Categories = () => {
                 <p className="mt-1 text-gray-600">{categoryDescription(category.slug, category.description)}</p>
               </div>
 
-              {(category.subcategories || []).length > 0 && (
-                <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {(category.subcategories || []).map((subcategory) => (
-                    <Link
-                      key={subcategory.id}
-                      to={`/category/${subcategory.slug}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4 transition-all hover:border-suqteal hover:bg-emerald-50 hover:shadow-md"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 text-xl">
-                          {subcategory.icon || '📦'}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 truncate">
-                            {categoryName(subcategory.slug, subcategory.name)}
-                          </p>
-                          <p className="text-sm text-gray-500 truncate">
-                            {subcategory.listing_count} {t('categories.listings')}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronRight size={20} className="text-gray-400" />
-                    </Link>
-                  ))}
-                </div>
-              )}
+              {(category.subcategories || []).length > 0 && (() => {
+                const available = category.subcategories.filter((item) => Number(item.listing_count) > 0);
+                const empty = category.subcategories.filter((item) => Number(item.listing_count) === 0);
+                const expanded = Boolean(expandedCategories[category.id]);
+                const hiddenEmpty = Math.max(0, empty.length - Math.max(0, 4 - available.length));
+                const visible = expanded ? category.subcategories : [...available, ...empty.slice(0, Math.max(0, 4 - available.length))];
+                return (
+                  <>
+                    <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {visible.map((subcategory) => (
+                        <Link key={subcategory.id} to={`/category/${subcategory.slug}`}
+                          className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition-all hover:border-suqteal hover:bg-emerald-50 hover:shadow-md ${Number(subcategory.listing_count) === 0 ? 'border-dashed border-gray-200 bg-gray-50/70' : 'border-gray-200'}`}>
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xl text-emerald-700">{subcategory.icon || '📦'}</span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-gray-900">{categoryName(subcategory.slug, subcategory.name)}</p>
+                              <p className="truncate text-sm text-gray-500">{Number(subcategory.listing_count) > 0 ? `${subcategory.listing_count} ${t('categories.listings')}` : t('categories.be_first_short')}</p>
+                            </div>
+                          </div>
+                          <ChevronRight size={20} className="text-gray-400" />
+                        </Link>
+                      ))}
+                    </div>
+                    {hiddenEmpty > 0 && (
+                      <button type="button" onClick={() => setExpandedCategories((current) => ({ ...current, [category.id]: !expanded }))}
+                        className="mx-6 mb-5 inline-flex items-center gap-2 text-sm font-semibold text-suqteal hover:underline">
+                        {expanded ? t('categories.show_less') : t('categories.show_more', { count: hiddenEmpty })}
+                        <ChevronDown size={16} className={expanded ? 'rotate-180' : ''} />
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
 
               {(category.subcategories || []).length === 0 && (
                 <div className="px-6 py-6 text-center">
