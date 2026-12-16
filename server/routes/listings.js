@@ -12,6 +12,7 @@ const UserNotification = require('../models/UserNotification');
 const AuditLog = require('../models/AuditLog');
 const auditLogMiddleware = require('../middleware/auditLog');
 const db = require('../config/database');
+const runTransaction = require('../services/runTransaction');
 const listingAttributeFields = require('../../shared/listingAttributes.json');
 const { authMiddleware } = require('../middleware/auth');
 
@@ -338,7 +339,7 @@ router.post('/:id/report', authMiddleware, auditLogMiddleware, async (req, res) 
   }
 
   try {
-    const report = await db.transaction(async () => {
+    const report = await runTransaction(async () => {
       const createdReport = await ListingReport.create({
         listingId: listing.id,
         reporterId: req.user.id,
@@ -494,7 +495,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       seller_id: req.user.id
     };
 
-    const listing = await db.transaction(async () => {
+    const listing = await runTransaction(async () => {
       const created = await Listing.create(listingData);
       const matchingSearches = await SavedSearch.findMatchingListing(created);
       for (const savedSearch of matchingSearches) {
@@ -586,7 +587,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
       updates.attributes = attributeResult.attributes;
     }
 
-    const updated = await db.transaction(async () => {
+    const updated = await runTransaction(async () => {
       const result = await Listing.update(req.params.id, updates, req.user.id);
       if (listing.status === 'active' && listing.price !== null && result?.price !== null
         && Number(result.price) < Number(listing.price)) {
