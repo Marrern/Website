@@ -193,14 +193,14 @@ router.patch('/listings/:id', adminOnly, async (req, res) => {
     return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
   }
   try {
-    const result = await runTransaction(() => {
+    const result = await runTransaction(async () => {
       const listing = await Listing.findById(req.params.id);
       if (!listing) throw moderationError('Listing not found.');
       const updatedListing = await Listing.setModerationStatus(listing.id, status);
       if (!updatedListing) {
         throw moderationError('Only active listings can be removed, and only removed listings can be restored.');
       }
-      ModerationAction.create({
+      await ModerationAction.create({
         adminId: req.user.id,
         action: status === 'removed' ? 'remove_listing' : 'restore_listing',
         targetType: 'listing',
