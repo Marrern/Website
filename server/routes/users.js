@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 require('../middleware/wrapAsyncRoutes')(router);
 const User = require('../models/User');
+const ModerationReport = require('../models/ModerationReport');
 const Favorite = require('../models/Favorite');
 const Listing = require('../models/Listing');
 const Sale = require('../models/Sale');
@@ -237,6 +238,41 @@ router.get('/:id/sales-stats', authMiddleware, async (req, res) => {
 });
 
 // Get user profile by ID
+
+router.post('/:id/report', authMiddleware, async (req, res) => {
+  const allowedReasons = ['scam', 'harassment', 'spam', 'fake_profile', 'inappropriate', 'other'];
+  const { reason, details } = req.body || {};
+  if (!allowedReasons.includes(reason)) {
+    return res.status(400).json({ message: 'Choose a valid reason for this report.' });
+  }
+  if (details !== undefined && (typeof details !== 'string' || details.trim().length > 1000)) {
+    return res.status(400).json({ message: 'Report details must be 1,000 characters or fewer.' });
+  }
+  if (req.params.id === req.user.id) {
+    return res.status(403).json({ message: 'You cannot report your own profile.' });
+  }
+  const target = await User.findById(req.params.id);
+  if (!target || target.is_suspended) {
+    return res.status(404).json({ message: 'This profile is not available to report.' });
+  }
+  try {
+    const report = await ModerationReport.create({
+      reportType: 'profile',
+      reporterId: req.user.id,
+      targetUserId: target.id,
+      reason,
+      details: typeof details === 'string' ? details.trim() : '',
+    });
+    return res.status(201).json({ report: { id: report.id, status: report.status } });
+  } catch (error) {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' || error.code === '23505') {
+      return res.status(409).json({ code: 'REPORT_ALREADY_EXISTS', message: 'You have already reported this profile.' });
+    }
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
 router.get('/:id', async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
