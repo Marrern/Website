@@ -317,13 +317,17 @@ router.patch('/users/:id/trusted-seller', adminOnly, async (req, res) => {
       }
       const updatedUser = await User.setTrustedSeller(target.id, trusted);
       if (!updatedUser) throw moderationError('Trusted Seller status could not be updated.');
-      await ModerationAction.create({
-        adminId: req.user.id,
-        action: trusted ? 'grant_trusted_seller' : 'revoke_trusted_seller',
-        targetType: 'user',
-        targetId: target.id,
-        reason: reason.trim(),
-      });
+      await db.prepare(`
+        INSERT INTO moderation_actions (id, admin_id, action, target_type, target_id, reason)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(
+        require('uuid').v4(),
+        req.user.id,
+        trusted ? 'grant_trusted_seller' : 'revoke_trusted_seller',
+        'user',
+        target.id,
+        reason.trim(),
+      );
       return {
         id: updatedUser.id,
         name: updatedUser.name,
