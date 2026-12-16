@@ -28,6 +28,7 @@ const adminToken = jwt.sign({ userId: 'admin', email: 'admin@example.test' }, JW
 const ownerToken = jwt.sign({ userId: 'owner', email: 'owner@example.test' }, JWT_SECRET);
 
 before(async () => {
+  await app.initializeDatabase();
   User.create({ id: 'buyer', name: 'Buyer', email: 'buyer@example.test', password: 'secret', phone: null, location: 'Malta' });
   User.create({ id: 'seller', name: 'Seller', email: 'seller@example.test', password: 'secret', phone: null, location: 'Malta' });
   User.create({ id: 'admin', name: 'Admin', email: 'admin@example.test', password: 'secret', phone: null, location: 'Malta' });
