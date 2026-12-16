@@ -37,7 +37,6 @@ dotenv.config();
 
 const USE_POSTGRES = process.env.USE_POSTGRES === 'true';
 const DATABASE_PROVIDER = String(process.env.DATABASE_PROVIDER || '').toLowerCase();
-const DATABASE_PROVIDER = String(process.env.DATABASE_PROVIDER || '').toLowerCase();
 const DEFAULT_SQLITE_PATH = path.join(__dirname, '../../database.sqlite');
 
 /* ------------------------------------------------------------------ *
