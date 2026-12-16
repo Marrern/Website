@@ -35,6 +35,7 @@ for (const [key, value] of Object.entries(env)) {
 dotenv.config();
 
 const USE_POSTGRES = process.env.USE_POSTGRES === 'true';
+const DATABASE_PROVIDER = String(process.env.DATABASE_PROVIDER || '').toLowerCase();
 const DEFAULT_SQLITE_PATH = path.join(__dirname, '../../database.sqlite');
 
 /* ------------------------------------------------------------------ *
@@ -472,7 +473,8 @@ function createPostgresAdapter(connectionString) {
   };
 
   return {
-    engine: 'postgres',
+    engine: DATABASE_PROVIDER === 'supabase' ? 'supabase-postgres' : 'postgres',
+    provider: DATABASE_PROVIDER || 'postgres',
     isPostgres: true,
     prepare,
     transaction,
@@ -553,7 +555,7 @@ function createDatabase(options = {}) {
     : USE_POSTGRES;
   if (usePostgres) {
     const connectionString = options.connectionString || process.env.DATABASE_URL;
-    if (!connectionString) throw new Error('USE_POSTGRES=true but DATABASE_URL is not set');
+    if (!connectionString) throw new Error('USE_POSTGRES=true but DATABASE_URL is not set. Add the Supabase Postgres connection string as a server-only secret.');
     return createPostgresAdapter(connectionString);
   }
   const filename = options.filename
