@@ -43,11 +43,13 @@ class ModerationReport {
       `).run(id, reportType, reporterId, targetUserId, messageId, listingId, reason, details || null);
 
       const summary = reportType === 'profile' ? 'A user profile was reported' : 'A chat message was reported';
-      await tx.prepare(`
-        INSERT INTO admin_notifications (id, user_id, type, target_type, target_id, summary)
-        SELECT ?, id, 'report', ?, ?, ? FROM users
-        WHERE is_admin = 1 AND COALESCE(is_suspended, 0) = 0
-      `).run(uuidv4(), reportType, id, summary);
+      const admins = await tx.prepare('SELECT id FROM users WHERE is_admin = 1 AND COALESCE(is_suspended, 0) = 0').all();
+      for (const admin of admins) {
+        await tx.prepare(`
+          INSERT INTO admin_notifications (id, user_id, type, target_type, target_id, summary)
+          VALUES (?, ?, 'report', ?, ?, ?)
+        `).run(uuidv4(), admin.id, reportType, id, summary);
+      }
       await tx.prepare(`
         INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, summary, details)
         VALUES (?, ?, ?, ?, ?, ?, ?)
