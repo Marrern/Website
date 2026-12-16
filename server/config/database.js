@@ -430,18 +430,18 @@ function createPostgresAdapter(connectionString) {
   const prepare = (sql) => ({
     get: async (...params) => {
       await ensureSchema();
-      const row = await runOn(pool, sql, params, { singleRow: true });
+      const row = await runOn(null, sql, params, { singleRow: true });
       return row && Object.keys(row).length ? row : null;
     },
     all: async (...params) => {
       await ensureSchema();
-      return runOn(pool, sql, params, { singleRow: false }) || [];
+      return runOn(null, sql, params, { singleRow: false }) || [];
     },
     run: async (...params) => {
       if (PRAGMA_ANY.test(sql)) return { changes: 0 };
       await ensureSchema();
-      const result = await pool.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
-      return { changes: result.rowCount || 0 };
+      const result = await runOn(null, sql, params, { singleRow: false });
+      return { changes: result?.length || 0 };
     },
   });
 
