@@ -1,111 +1,66 @@
 const express = require('express');
 const router = express.Router();
 
-const API_URL = 'https://daily-international-job-postings.p.rapidapi.com/api/v2/jobs/search';
-const API_HOST = 'daily-international-job-postings.p.rapidapi.com';
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const cache = new Map();
+// Initial Malta-only employer-direct pilot. Listings are manually verified against
+// the employers' public careers pages; applications always open on the employer site.
+// Refresh this list when checking the sources, and remove vacancies after their deadline.
+const JOBS_CHECKED_AT = '2026-12-16';
 
-function safeUrl(value) {
-  if (typeof value !== 'string') return null;
-  try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : null;
-  } catch {
-    return null;
-  }
+const employerJobs = [
+  // Debono Group
+  { id: 'debono-92990', title: 'Cashier', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Full-time', workplace: 'Hybrid', datePosted: '2026-11-26', closingDate: '2026-12-31', description: 'Handle customer payments, maintain transaction records, reconcile cash drawers and support finance and administration. Previous cashier, customer service, retail or administrative experience is an asset.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/92990/cashier', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-93691', title: 'Bodyshop Assembler', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Full-time', workplace: 'On-site', datePosted: '2026-11-24', closingDate: '2026-12-31', description: 'Refit and assemble vehicle components after repair and paint processes, inspect completed work and support quality control. Automotive bodyshop experience is preferred; a driving licence is required.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/93691/bodyshop-assembler', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-93664', title: 'Credit Control Leader', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Full-time', workplace: 'Hybrid', datePosted: '2026-11-23', closingDate: '2026-12-31', description: 'Lead the credit control function, oversee debt recovery, manage complex debtor cases and coordinate with legal and finance teams. Requires 5+ years of relevant experience and previous leadership experience.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/93664/credit-control-leader', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-93556', title: 'Technician - Material Handling Equipment & Mobile Shelving', company: 'Storage Systems Limited', location: 'Malta', employmentType: 'Full-time', workplace: 'On-site', datePosted: '2026-11-17', closingDate: '2026-12-31', description: 'Service, maintain and repair material handling equipment and mobile shelving systems. Mechanical, electrical or maintenance experience is an advantage; training is available.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/93556/technician-material-handling-equipment-and-mobile-shelving', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-93506', title: 'Sales Executive', company: 'Storage Systems Limited', location: 'Paola, Malta', employmentType: 'Full-time', workplace: 'On-site', datePosted: '2026-11-16', closingDate: '2026-12-31', description: 'Manage the sales process for storage and shelving products, develop client relationships, build a sales pipeline and meet targets. Sales experience, English and Maltese are required.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/93506/sales-executive', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-93202', title: 'Business Administrator - Apprenticeship', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Apprenticeship', workplace: 'On-site', datePosted: '2026-11-04', closingDate: '2026-12-31', description: 'MCAST student placement supporting business administration, vehicle registration, sales administration and logistics. This is a supervised student placement, not a full-time permanent role.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/93202/business-administrator-apprenticeship', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-90547', title: 'Technician (Auto Mechanic)', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Full-time', workplace: 'On-site', datePosted: '2026-10-30', closingDate: '2026-12-31', description: 'Carry out vehicle servicing, mechanical repairs, diagnostics, troubleshooting and quality checks. Requires an MCAST Level 4 mechanical qualification or equivalent and at least two years of automotive repair experience.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/90547/technician-auto-mechanic', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-92988', title: 'Income Auditor', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Full-time', workplace: 'Hybrid', datePosted: '2026-10-28', closingDate: '2026-12-31', description: 'Finance vacancy listed by Michael Debono Ltd. See the employer page for the full job description and requirements.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/92988/income-auditor', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+  { id: 'debono-92816', title: 'Parts Advisor', company: 'Michael Debono Ltd', location: 'Malta', employmentType: 'Full-time', workplace: 'On-site', datePosted: '2026-10-22', closingDate: '2026-12-31', description: 'Parts Advisor vacancy listed by Michael Debono Ltd. See the employer page for the full job description and requirements.', applyUrl: 'https://careers.debonogroup.com.mt/jobs/92816/parts-advisor', sourceUrl: 'https://careers.debonogroup.com.mt/', source: 'Debono Group' },
+
+  // WasteServ Malta
+  { id: 'wasteserv-170', title: 'Electrician', company: 'WasteServ Malta Ltd', location: 'Naxxar, Malta', employmentType: 'See employer listing', closingDate: '2026-12-28', description: 'Vacancy reference 010/2026. See WasteServ’s official vacancy notice for the full duties, eligibility criteria and application instructions.', applyUrl: 'https://wsm.com.mt/en/vacancies?id=170', sourceUrl: 'https://wsm.com.mt/en/vacancies', source: 'WasteServ Malta' },
+  { id: 'wasteserv-178', title: 'Senior Supervisor - Health & Safety and Security', company: 'WasteServ Malta Ltd', location: 'Malta', employmentType: 'See employer listing', closingDate: '2026-12-28', description: 'Vacancy reference 013/2026. See WasteServ’s official vacancy notice for the full duties, eligibility criteria and application instructions.', applyUrl: 'https://wsm.com.mt/en/vacancies?id=178', sourceUrl: 'https://wsm.com.mt/en/vacancies', source: 'WasteServ Malta' },
+  { id: 'wasteserv-133', title: 'Senior Technical Officer - Electrical Technician', company: 'WasteServ Malta Ltd', location: 'Malta', employmentType: 'See employer listing', closingDate: '2026-12-28', description: 'Vacancy reference 045/2026. See WasteServ’s official vacancy notice for the full duties, eligibility criteria and application instructions.', applyUrl: 'https://wsm.com.mt/en/vacancies?id=133', sourceUrl: 'https://wsm.com.mt/en/vacancies', source: 'WasteServ Malta' },
+  { id: 'wasteserv-177', title: 'Head of Shift - Thermal Treatment Facility', company: 'WasteServ Malta Ltd', location: 'Malta', employmentType: 'See employer listing', closingDate: '2026-12-28', description: 'Vacancy reference 76/2025. See WasteServ’s official vacancy notice for the full duties, eligibility criteria and application instructions.', applyUrl: 'https://wsm.com.mt/en/vacancies?id=177', sourceUrl: 'https://wsm.com.mt/en/vacancies', source: 'WasteServ Malta' },
+
+  // EMCS
+  { id: 'emcs-hr-operations', title: 'Associate - HR Operations', company: 'EMCS', location: 'Mriehel, Malta', employmentType: 'Full-time', description: 'Support employee onboarding, payroll coordination, relocation support and HR operations. Malta-based role open to suitably qualified EU nationals with local experience.', applyUrl: 'https://www.emcs.com.mt/hr-operations/', sourceUrl: 'https://www.emcs.com.mt/careers/', source: 'EMCS' },
+  { id: 'emcs-manager-tax', title: 'Manager Tax', company: 'EMCS', location: 'Mriehel, Malta', employmentType: 'Full-time / reduced working week', description: 'Management role contributing to tax compliance and advisory projects, with responsibility for strengthening technical expertise and mentoring team members.', applyUrl: 'https://www.emcs.com.mt/manager-tax/', sourceUrl: 'https://www.emcs.com.mt/careers/', source: 'EMCS' },
+  { id: 'emcs-assistant-manager-tax', title: 'Assistant Manager Tax', company: 'EMCS', location: 'Mriehel, Malta', employmentType: 'Full-time / reduced working week', description: 'Tax role supporting compliance and advisory projects for a portfolio of local and international clients.', applyUrl: 'https://www.emcs.com.mt/assistant-manager-tax/', sourceUrl: 'https://www.emcs.com.mt/careers/', source: 'EMCS' },
+  { id: 'emcs-research-interviewers', title: 'Research Interviewers', company: 'EMCS', location: 'Mriehel, Malta', employmentType: 'Flexible / short-term', description: 'Flexible, short-term opportunity to work as a research interviewer on a project.', applyUrl: 'https://www.emcs.com.mt/careers/research-interviewers/', sourceUrl: 'https://www.emcs.com.mt/careers/', source: 'EMCS' },
+];
+
+function isOpen(job) {
+  return !job.closingDate || job.closingDate >= new Date().toISOString().slice(0, 10);
 }
 
-function normalizeJob(job) {
-  const structured = job.jsonLD || {};
-  const applyUrl = safeUrl(structured.sameAs) || safeUrl(structured.url) || null;
-  const sourceUrl = safeUrl(structured.url) || applyUrl;
-  const description = typeof structured.description === 'string'
-    ? structured.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
-    : '';
-
-  return {
-    id: structured.identifier || [job.company, job.title, job.dateCreated].filter(Boolean).join('-'),
-    title: job.title || structured.title || 'Untitled vacancy',
-    company: job.company || structured.hiringOrganization?.name || 'Company not specified',
-    location: job.city || structured.jobLocation?.name || structured.jobLocation?.address?.addressLocality || 'Malta',
-    employmentType: structured.employmentType || (Array.isArray(job.workType) ? job.workType.join(', ') : job.workType) || '',
-    workplace: Array.isArray(job.workPlace) ? job.workPlace.join(', ') : (job.workPlace || ''),
-    datePosted: structured.datePosted || job.dateCreated || null,
-    description,
-    applyUrl,
-    sourceUrl,
-    source: job.portal || job.source || 'JobDataFeeds',
-  };
-}
-
-router.get('/', async (req, res) => {
-  const apiKey = process.env.TECHMAP_RAPIDAPI_KEY;
-  if (!apiKey) {
-    return res.status(503).json({
-      message: 'The Malta jobs feed is not configured yet.',
-      code: 'JOBS_FEED_NOT_CONFIGURED',
-    });
-  }
-
-  const page = Math.min(100, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
-  const search = String(req.query.search || '').trim().slice(0, 100);
-  const cacheKey = `${page}:${search.toLowerCase()}`;
-  const cached = cache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return res.json(cached.data);
-  }
-
-  try {
-    const params = new URLSearchParams({
-      countryCode: 'mt',
-      isActive: 'true',
-      isDuplicate: 'false',
-      sort: 'newest',
-      page: String(page),
-    });
-    if (search) params.set('title', search);
-
-    const response = await fetch(`${API_URL}?${params.toString()}`, {
-      headers: {
-        'X-RapidAPI-Key': apiKey,
-        'X-RapidAPI-Host': API_HOST,
-      },
-      signal: AbortSignal.timeout(15000),
+router.get('/', (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const pageSize = 10;
+  const search = String(req.query.search || '').trim().toLowerCase().slice(0, 100);
+  const jobs = employerJobs
+    .filter(isOpen)
+    .filter((job) => !search || [job.title, job.company, job.location, job.description].join(' ').toLowerCase().includes(search))
+    .sort((a, b) => {
+      const aDate = a.datePosted || a.closingDate || '';
+      const bDate = b.datePosted || b.closingDate || '';
+      return bDate.localeCompare(aDate);
     });
 
-    if (!response.ok) {
-      const providerError = await response.json().catch(() => ({}));
-      console.error('Techmap jobs API error:', response.status, providerError.message || 'Unknown error');
-      return res.status(response.status === 429 ? 503 : 502).json({
-        message: 'Job listings are temporarily unavailable. Please try again shortly.',
-        code: 'JOBS_PROVIDER_ERROR',
-      });
-    }
+  const total = jobs.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const start = (page - 1) * pageSize;
 
-    const payload = await response.json();
-    const jobs = (Array.isArray(payload.result) ? payload.result : [])
-      .map(normalizeJob)
-      .filter((job) => job.title && job.applyUrl);
-
-    const data = {
-      jobs,
-      total: Number(payload.totalCount) || jobs.length,
-      page,
-      pageSize: Number(payload.pageSize) || 10,
-      pages: Math.max(1, Math.ceil((Number(payload.totalCount) || jobs.length) / (Number(payload.pageSize) || 10))),
-      attribution: 'Job data provided by Techmap',
-    };
-
-    cache.set(cacheKey, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-    return res.json(data);
-  } catch (error) {
-    console.error('Failed to retrieve Malta job listings:', error.message);
-    return res.status(502).json({
-      message: 'Job listings are temporarily unavailable. Please try again shortly.',
-      code: 'JOBS_PROVIDER_ERROR',
-    });
-  }
+  res.json({
+    jobs: jobs.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize,
+    pages,
+    checkedAt: JOBS_CHECKED_AT,
+    attribution: 'Vacancies sourced directly from employer career pages. Applications are handled by the original employer.',
+  });
 });
 
 module.exports = router;
