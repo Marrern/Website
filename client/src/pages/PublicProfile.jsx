@@ -156,7 +156,7 @@ const PublicProfile = () => {
               </select>
             </label>
             <label className="block text-sm font-medium text-gray-700">{t('report.details_optional')}
-              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} className="input mt-1" placeholder="{t('report.profile_placeholder')}" />
+              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} className="input mt-1" placeholder={t('report.profile_placeholder')} />
             </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setReportOpen(false)} className="btn-secondary px-4 py-2">{t('report.cancel')}</button>
