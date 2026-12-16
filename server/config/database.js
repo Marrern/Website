@@ -551,7 +551,7 @@ function createSqliteAdapter(filename) {
 
 function createDatabase(options = {}) {
   const usePostgres = options.engine
-    ? options.engine === 'postgres'
+    ? options.engine === 'postgres' || options.engine === 'supabase-postgres'
     : USE_POSTGRES;
   if (usePostgres) {
     const connectionString = options.connectionString || process.env.DATABASE_URL;
