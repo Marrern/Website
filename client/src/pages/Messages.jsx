@@ -126,26 +126,37 @@ const Messages = () => {
   useEffect(() => {
     if (!activeConversation) return;
     let requestPending = false;
-    let errorNotified = false;
-    // Refresh only while the chat is visible, and avoid excessive polling.
-    // The active conversation is refreshed every 15 seconds instead of every 5.
-    const intervalId = window.setInterval(async () => {
-      if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
+    const pollMessages = async () => {
+      if (requestPending || document.visibilityState !== 'visible') return;
+      const lastMessage = [...messages].reverse().find((message) => !String(message.id).startsWith('pending-'));
+      if (!lastMessage) return;
       requestPending = true;
       try {
-        await loadConversationData(activeConversation);
-        errorNotified = false;
-      } catch {
-        if (!errorNotified) {
-          toast.error(t('messages.failed_messages'));
-          errorNotified = true;
+        const response = await api.get(
+          `/messages/conversation/${activeConversation.listing_id}?otherUserId=${activeConversation.other_user_id}&afterMessageId=${encodeURIComponent(lastMessage.id)}`
+        );
+        const incoming = response.data.messages || [];
+        if (incoming.length) {
+          setMessages((current) => {
+            const known = new Set(current.map((message) => message.id));
+            return [...current, ...incoming.filter((message) => !known.has(message.id))];
+          });
+          setConversations((current) => current.map((item) =>
+            item.listing_id === activeConversation.listing_id
+            && item.other_user_id === activeConversation.other_user_id
+              ? { ...item, last_message: incoming[incoming.length - 1].content, created_at: incoming[incoming.length - 1].created_at }
+              : item
+          ));
         }
+      } catch (error) {
+        console.error('Incremental message refresh failed:', error);
       } finally {
         requestPending = false;
       }
-    }, 15000);
+    };
+    const intervalId = window.setInterval(pollMessages, 5000);
     return () => window.clearInterval(intervalId);
-  }, [activeConversation, loadConversationData, t]);
+  }, [activeConversation, messages]);
 
   const refreshWorkflow = useCallback(() => {
     if (activeConversation) loadConversationData(activeConversation);
@@ -230,25 +241,39 @@ const Messages = () => {
 
   const sendMessage = async (event) => {
     event.preventDefault();
-    if (!input.trim() || !activeConversation) return;
+    const content = input.trim();
+    if (!content || !activeConversation || loading) return;
+    const pendingId = `pending-${Date.now()}`;
+    const optimisticMessage = {
+      id: pendingId,
+      content,
+      sender_id: user.id,
+      created_at: new Date().toISOString(),
+      sender_name: user.name,
+      delivery_status: 'sending',
+    };
+    setMessages((current) => [...current, optimisticMessage]);
+    setInput('');
     setLoading(true);
     try {
-      await api.post('/messages', {
+      const response = await api.post('/messages', {
         listing_id: activeConversation.listing_id,
         receiver_id: activeConversation.other_user_id,
-        content: input,
+        content,
       });
-      const newMessage = {
-        id: Date.now().toString(),
-        content: input,
-        sender_id: user.id,
-        created_at: new Date().toISOString(),
-        sender_name: user.name,
-      };
-      setMessages((currentMessages) => [...currentMessages, newMessage]);
-      setInput('');
-      loadConversations();
+      const savedMessage = response.data.message;
+      setMessages((current) => current.map((message) =>
+        message.id === pendingId ? { ...savedMessage, delivery_status: 'sent' } : message
+      ));
+      setConversations((current) => current.map((item) =>
+        item.listing_id === activeConversation.listing_id
+        && item.other_user_id === activeConversation.other_user_id
+          ? { ...item, last_message: content, created_at: savedMessage.created_at }
+          : item
+      ));
     } catch (error) {
+      setMessages((current) => current.filter((message) => message.id !== pendingId));
+      setInput(content);
       toast.error(t('messages.failed_send'));
     } finally {
       setLoading(false);
@@ -492,8 +517,10 @@ const Messages = () => {
                     <p className="text-sm">
                       {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
                     </p>
-                    <span className="mt-1 block text-[10px] opacity-60">
+                    <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                       {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
+                      {message.delivery_status === 'sending' && <span> · Sending…</span>}
+                      {message.delivery_status === 'sent' && <span> · Sent</span>}
                     </span>
                   </div>
                 </div>
