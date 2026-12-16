@@ -9,6 +9,8 @@ import JobDetail from './pages/JobDetail';
 import CreateListing from './pages/CreateListing';
 import MyListings from './pages/MyListings';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Register from './pages/Register';
 import VerifyEmail from './pages/VerifyEmail';
 import GoogleCallback from './pages/GoogleCallback';
@@ -56,6 +58,8 @@ function App() {
           <Route path="/edit-listing/:id" element={<ProtectedRoute><CreateListing /></ProtectedRoute>} />
           <Route path="/my-listings" element={<ProtectedRoute><MyListings /></ProtectedRoute>} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/auth/google/callback" element={<GoogleCallback />} />
