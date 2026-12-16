@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Check, RotateCcw, Search, ShieldCheck, Trash2, UserRoundX } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Check, RotateCcw, Search, ShieldCheck, Trash2, UserRoundX } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -482,7 +482,7 @@ const AdminDashboard = () => {
               <div className="min-w-0">
                 <p className="truncate font-semibold text-gray-900">{user.name}</p>
                 <p className="mt-1 text-sm text-gray-500">{user.email}</p>
-                {Boolean(user.trusted_seller) && <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck size={13} /> Trusted Seller</span>}
+                {Boolean(user.trusted_seller) && <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><BadgeCheck size={13} /> Trusted Seller</span>}
                 {user.is_owner ? (
                   <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-purple-700"><ShieldCheck size={13} /> {t('admin.owner')}</span>
                 ) : user.is_admin ? (
@@ -499,7 +499,7 @@ const AdminDashboard = () => {
                     Boolean(user.trusted_seller) ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                   }`}
                 >
-                  <ShieldCheck size={15} />
+                  <BadgeCheck size={15} />
                   {Boolean(user.trusted_seller) ? 'Remove Trusted Seller' : 'Make Trusted Seller'}
                 </button>
                 {currentUser?.is_owner && !user.is_owner && user.id !== currentUser.id && (
