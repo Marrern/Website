@@ -10,7 +10,17 @@ services:
       # Pin the runtime required by better-sqlite3 v13.
       - key: NODE_VERSION
         value: "22"
-      # Free instances have ephemeral storage. Do not use this as a production marketplace database.
+      # Supabase PostgreSQL settings. Leave USE_POSTGRES=false until all API
+      # models/routes have completed the async migration and passed integration tests.
+      - key: DATABASE_PROVIDER
+        value: supabase
+      - key: USE_POSTGRES
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: PG_POOL_MAX
+        value: "5"
+      # SQLite fallback remains available until the migration is complete.
       - key: DATABASE_PATH
         value: /tmp/suq.sqlite
       - key: JWT_SECRET
