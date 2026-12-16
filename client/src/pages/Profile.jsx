@@ -72,7 +72,12 @@ const Profile = () => {
         const trustedSeller = response.data.user?.trusted_seller === true
           || response.data.user?.trusted_seller === 1
           || response.data.user?.trusted_seller === '1';
-        updateUser({ trusted_seller: trustedSeller });
+        const currentTrustedSeller = user?.trusted_seller === true
+          || user?.trusted_seller === 1
+          || user?.trusted_seller === '1';
+        if (currentTrustedSeller !== trustedSeller) {
+          updateUser({ trusted_seller: trustedSeller });
+        }
       })
       .catch(() => toast.error(t('profile.load_reviews_failed')));
     api.get('/users/saved-searches')
