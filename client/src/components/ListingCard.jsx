@@ -107,10 +107,10 @@ const ListingCard = ({ listing }) => {
             className={listing.seller_verified
               ? "inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
               : "inline-flex items-center gap-1 text-xs font-medium text-gray-500"}
-            title={listing.seller_verified ? t('listing.card_verified') : 'Not verified'}
+            title={listing.seller_verified ? 'Trusted Seller' : 'Not a Trusted Seller'}
           >
             <ShieldCheck size={14} />
-            {listing.seller_verified ? t('listing.card_verified') : 'Not verified'}
+            {listing.seller_verified ? 'Trusted Seller' : 'Not a Trusted Seller'}
           </span>
         </div>
       </div>
