@@ -27,7 +27,7 @@ const createTransport = () => {
 
 const sendVerificationEmail = async (user) => {
   const transport = createTransport();
-  const token = EmailVerification.createForUser(user.id);
+  const token = await EmailVerification.createForUser(user.id);
   const verificationUrl = new URL(
     '/verify-email',
     process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'
