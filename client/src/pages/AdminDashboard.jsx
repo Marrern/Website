@@ -311,7 +311,7 @@ const AdminDashboard = () => {
                     )}
                     <p className="mt-1 text-sm text-gray-600">{t('report.reported_by', { name: report.reporter_name })}</p>
                     <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-amber-800">
-                      <AlertTriangle size={15} /> {report.reason?.replaceAll('_', ' ') || 'Other'}
+                      <AlertTriangle size={15} /> {report.report_type === 'listing' ? t(`report.${report.reason}`) : t(`report.reason_${report.reason}`)}
                     </p>
                     {report.details && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{report.details}</p>}
                     <p className="mt-2 text-xs text-gray-500">{formatDate(new Date(report.created_at))}</p>
@@ -341,7 +341,7 @@ const AdminDashboard = () => {
                     </>
                   ) : (
                     <button type="button" onClick={() => actOnReport(report, 'suspend_user')} className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
-                      <UserRoundX size={15} className="mr-1 inline" /> Suspend reported user
+                      <UserRoundX size={15} className="mr-1 inline" /> {t('admin.suspend_reported_user')}
                     </button>
                   )}
                 </div>}
