@@ -8,7 +8,7 @@ import GoogleSignInButton from '../components/GoogleSignInButton';
 const Register = () => {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({
-    name: '', email: '', password: '', phone: '', location: ''
+    name: '', email: '', password: '', confirmPassword: '', phone: '', location: ''
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,9 +21,14 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.password !== formData.confirmPassword) {
+      setError(t('register.password_mismatch'));
+      return;
+    }
     setLoading(true);
     try {
-      const res = await api.post('/auth/register', formData);
+      const { confirmPassword, ...registrationData } = formData;
+      const res = await api.post('/auth/register', registrationData);
       navigate('/verify-email', {
         state: {
           email: res.data.email,
@@ -110,6 +115,24 @@ const Register = () => {
               />
             </div>
             <p className="text-xs text-gray-500 mt-1">{t('register.password_help')}</p>
+          </div>
+          <div>
+            <label htmlFor="register-confirm-password" className="block text-sm font-medium text-gray-700 mb-1">{t('register.confirm_password')}</label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <input
+                id="register-confirm-password"
+                name="confirmPassword"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                className="input pl-10"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                placeholder="••••••••"
+              />
+            </div>
           </div>
           <div>
             <label htmlFor="register-phone" className="block text-sm font-medium text-gray-700 mb-1">{t('register.phone')}</label>
