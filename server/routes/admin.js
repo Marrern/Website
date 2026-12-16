@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../config/database');
+const runTransaction = require('../services/runTransaction');
 const User = require('../models/User');
 const Listing = require('../models/Listing');
 const ListingReport = require('../models/ListingReport');
@@ -118,7 +119,7 @@ router.patch('/reports/:id', adminOnly, async (req, res) => {
   }
 
   try {
-    const result = await db.transaction(async () => {
+    const result = await runTransaction(async () => {
       const report = await ListingReport.findById(req.params.id);
       if (!report || report.status !== 'pending') {
         throw moderationError('This report has already been reviewed or no longer exists.');
@@ -192,7 +193,7 @@ router.patch('/listings/:id', adminOnly, async (req, res) => {
     return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
   }
   try {
-    const result = await db.sync.transaction(() => {
+    const result = await runTransaction(() => {
       const listing = await Listing.findById(req.params.id);
       if (!listing) throw moderationError('Listing not found.');
       const updatedListing = await Listing.setModerationStatus(listing.id, status);
@@ -235,7 +236,7 @@ router.patch('/users/:id', adminOnly, async (req, res) => {
     return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
   }
   try {
-    const result = await db.sync.transaction(() => {
+    const result = await runTransaction(() => {
       const target = await User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_admin || target.id === req.user.id) {
@@ -277,7 +278,7 @@ router.patch('/users/:id/role', ownerOnly, async (req, res) => {
     return res.status(400).json({ message: 'Provide a reason between 3 and 500 characters.' });
   }
   try {
-    const result = await db.sync.transaction(() => {
+    const result = await runTransaction(() => {
       const target = User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_owner || target.id === req.user.id) {
