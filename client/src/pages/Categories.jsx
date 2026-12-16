@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { ChevronRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { CategoryGridSkeleton } from '../components/LoadingSkeletons';
 
 const Categories = () => {
   const { t, categoryName, categoryDescription } = useLanguage();
@@ -18,9 +19,23 @@ const Categories = () => {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-16">
-        <div className="flex justify-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-3 border-suqteal border-t-transparent" />
+      <div className="min-h-screen bg-gray-50">
+        <div className="container mx-auto space-y-8 px-4 py-12">
+          <header className="mb-12 space-y-3 text-center">
+            <div className="mx-auto h-8 w-56 animate-pulse rounded-lg bg-gray-200" />
+            <div className="mx-auto h-4 w-4/5 max-w-xl animate-pulse rounded bg-gray-200" />
+          </header>
+          <div className="space-y-8">
+            {[1, 2, 3].map((item) => (
+              <section key={item} className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                <div className="space-y-3 border-b border-gray-200 bg-gray-50 px-6 py-5">
+                  <div className="h-6 w-2/5 animate-pulse rounded bg-gray-200" />
+                  <div className="h-4 w-3/5 animate-pulse rounded bg-gray-200" />
+                </div>
+                <div className="p-6"><CategoryGridSkeleton count={4} /></div>
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     );
