@@ -278,7 +278,7 @@ router.patch('/users/:id/role', ownerOnly, async (req, res) => {
     return res.status(400).json({ message: 'Provide a reason between 3 and 500 characters.' });
   }
   try {
-    const result = await runTransaction(() => {
+    const result = await runTransaction(async () => {
       const target = await User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_owner || target.id === req.user.id) {
