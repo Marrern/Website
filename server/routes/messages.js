@@ -123,19 +123,16 @@ router.get('/conversation/:listingId', authMiddleware, async (req, res) => {
       );
       return res.json({ messages });
     }
-    if (req.query.workflowOnly !== 'true') {
-      const messages = Message.findConversation(
-        listingId, req.user.id, otherUserId, { page: 1, limit: 50 }
-      );
-      return res.json({ messages });
-    }
 
-    const workflow = await Sale.conversationState(listingId, buyerId, listing.seller_id);
     if (req.query.workflowOnly === 'true') {
+      const workflow = await Sale.conversationState(listingId, buyerId, listing.seller_id);
       return res.json(workflow);
     }
 
-    const messages = await Message.findConversation(listingId, req.user.id, otherUserId);
+    const [messages, workflow] = await Promise.all([
+      Message.findConversation(listingId, req.user.id, otherUserId),
+      Sale.conversationState(listingId, buyerId, listing.seller_id),
+    ]);
     res.json({ messages, ...workflow });
   } catch (error) {
     console.error(error);
