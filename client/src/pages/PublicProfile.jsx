@@ -73,12 +73,12 @@ const PublicProfile = () => {
     setReportSubmitting(true);
     try {
       await api.post(`/users/${encodeURIComponent(id)}/report`, { reason: reportReason, details: reportDetails });
-      toast.success('Profile report submitted. Thank you.');
+      toast.success(t('report.profile_success'));
       setReportOpen(false);
       setReportReason('');
       setReportDetails('');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Could not submit this report.');
+      toast.error(error.response?.data?.message || t('report.submit_failed'));
     } finally {
       setReportSubmitting(false);
     }
@@ -123,7 +123,7 @@ const PublicProfile = () => {
           <div className="flex flex-wrap items-center gap-3">
           {currentUser?.id && currentUser.id !== user.id && (
             <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700">
-              <Flag size={15} /> Report profile
+              <Flag size={15} /> {t('report.profile_button')}
             </button>
           )}
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
@@ -141,26 +141,26 @@ const PublicProfile = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="profile-report-title">
           <form onSubmit={submitProfileReport} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 id="profile-report-title" className="text-lg font-bold text-gray-900">Report this profile</h2>
+              <h2 id="profile-report-title" className="text-lg font-bold text-gray-900">{t('report.profile_title')}</h2>
               <button type="button" onClick={() => setReportOpen(false)} aria-label="Close" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><X size={18} /></button>
             </div>
-            <label className="block text-sm font-medium text-gray-700">Reason
+            <label className="block text-sm font-medium text-gray-700">{t('report.reason_label')}
               <select required value={reportReason} onChange={(event) => setReportReason(event.target.value)} className="input mt-1">
-                <option value="">Select a reason</option>
-                <option value="scam">Suspected scam or fraud</option>
-                <option value="harassment">Harassment or abusive behaviour</option>
-                <option value="spam">Spam</option>
-                <option value="fake_profile">Fake or impersonating profile</option>
-                <option value="inappropriate">Inappropriate content</option>
-                <option value="other">Other</option>
+                <option value="">{t('report.select_reason')}</option>
+                <option value="scam">{t('report.reason_scam')}</option>
+                <option value="harassment">{t('report.reason_harassment')}</option>
+                <option value="spam">{t('report.reason_spam')}</option>
+                <option value="fake_profile">{t('report.reason_fake_profile')}</option>
+                <option value="inappropriate">{t('report.reason_inappropriate')}</option>
+                <option value="other">{t('report.reason_other')}</option>
               </select>
             </label>
-            <label className="block text-sm font-medium text-gray-700">Additional details (optional)
-              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} className="input mt-1" placeholder="Tell us what happened..." />
+            <label className="block text-sm font-medium text-gray-700">{t('report.details_optional')}
+              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} className="input mt-1" placeholder="{t('report.profile_placeholder')}" />
             </label>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setReportOpen(false)} className="btn-secondary px-4 py-2">Cancel</button>
-              <button type="submit" disabled={reportSubmitting || !reportReason} className="btn-primary px-4 py-2 disabled:opacity-50">{reportSubmitting ? 'Submitting...' : 'Submit report'}</button>
+              <button type="button" onClick={() => setReportOpen(false)} className="btn-secondary px-4 py-2">{t('report.cancel')}</button>
+              <button type="submit" disabled={reportSubmitting || !reportReason} className="btn-primary px-4 py-2 disabled:opacity-50">{reportSubmitting ? t('report.submitting') : t('report.submit')}</button>
             </div>
           </form>
         </div>
