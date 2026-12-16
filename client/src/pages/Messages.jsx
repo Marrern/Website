@@ -310,7 +310,7 @@ const Messages = () => {
   );
 
   return (
-    <div className="flex h-[calc(100vh-160px)] min-h-0 flex-col md:flex-row">
+    <div className="flex h-[calc(100dvh-64px)] min-h-0 flex-col md:flex-row">
       <section className={`${activeConversation ? 'hidden md:flex' : 'flex'} min-h-0 flex-1 flex-col border-r border-gray-200 bg-white md:w-72 md:flex-none lg:w-80`}>
         <div className="border-b border-gray-200 p-3">
           <h1 className="flex items-center gap-2 text-lg font-bold text-gray-900">
@@ -552,7 +552,7 @@ const Messages = () => {
             )}
           </div>
 
-          <div className="border-t border-gray-200 bg-gray-50 p-3">
+          <div className="border-t border-gray-200 bg-white p-3">
             {user.id === activeConversation.buyer_id
               && !sale
               && !purchaseInProgress
@@ -604,7 +604,7 @@ const Messages = () => {
           </div>
         </section>
       ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-gray-50">
+        <div className="hidden min-h-0 flex-1 items-center justify-center bg-white md:flex">
           <div className="text-center text-gray-500">
             <MessageCircle size={64} className="mx-auto mb-4 opacity-20" />
             <p>{t('messages.select')}</p>
