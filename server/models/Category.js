@@ -18,7 +18,7 @@ class Category {
     db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON categories(parent_id)').run();
   }
 
-  static ensureDefaults() {
+  static async ensureDefaults() {
     const categories = [
       {
         slug: 'property',
@@ -183,12 +183,12 @@ class Category {
 
     categories.forEach((category) => {
       const { subcategories, ...categoryData } = category;
-      const parent = this.findBySlug(category.slug)
-        || this.create({ ...categoryData, id: category.slug });
+      const parent = await this.findBySlug(category.slug)
+        || await this.create({ ...categoryData, id: category.slug });
 
-      subcategories.forEach(([slug, name]) => {
-        if (!this.findBySlug(slug)) {
-          this.create({
+      for (const [slug, name] of subcategories) {
+        if (!await this.findBySlug(slug)) {
+          await this.create({
             id: slug,
             name,
             slug,
@@ -198,11 +198,12 @@ class Category {
           });
         }
       });
-    });
+      }
+    }
   }
 
-  static findAll() {
-    return db.sync.prepare(`
+  static async findAll() {
+    return db.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM listings l
          JOIN users u ON u.id = l.seller_id
@@ -217,25 +218,25 @@ class Category {
     `).all();
   }
 
-  static findById(id) {
-    return db.sync.prepare('SELECT * FROM categories WHERE id = ?').get(id);
+  static async findById(id) {
+    return db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
   }
 
-  static findBySlug(slug) {
-    return db.sync.prepare('SELECT * FROM categories WHERE slug = ?').get(slug);
+  static async findBySlug(slug) {
+    return db.prepare('SELECT * FROM categories WHERE slug = ?').get(slug);
   }
 
-  static create(categoryData) {
+  static async create(categoryData) {
     const { id, name, slug, icon, description, parent_id } = categoryData;
     const stmt = db.prepare(`
       INSERT INTO categories (id, name, slug, icon, description, parent_id)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
-    stmt.run(id, name, slug, icon, description, parent_id || null);
+    await stmt.run(id, name, slug, icon, description, parent_id || null);
     return this.findById(id);
   }
 
-  static findSubcategories(parentId) {
+  static async findSubcategories(parentId) {
     return db.sync.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM listings l
@@ -248,7 +249,7 @@ class Category {
     `).all(parentId);
   }
 
-  static findParent(category) {
+  static async findParent(category) {
     return category?.parent_id ? this.findById(category.parent_id) : null;
   }
 }
