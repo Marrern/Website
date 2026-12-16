@@ -111,13 +111,13 @@ const PublicProfile = () => {
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-gray-900">{user.name}</h1>
               <span
-                className={user.is_verified
+                className={user.trusted_seller
                   ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"
                   : "inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600"}
-                title={user.is_verified ? t('profile.verified') : 'Not verified'}
+                title={user.trusted_seller ? 'Trusted Seller' : 'Not a Trusted Seller'}
               >
                 <ShieldCheck size={14} />
-                {user.is_verified ? t('profile.verified') : 'Not verified'}
+                {user.trusted_seller ? 'Trusted Seller' : 'Not a Trusted Seller'}
               </span>
             </div>
             <p className="mt-1 text-gray-600">{user.bio || t('profile.marketplace_member')}</p>
