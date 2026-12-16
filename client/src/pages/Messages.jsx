@@ -129,11 +129,11 @@ const Messages = () => {
     const pollMessages = async () => {
       if (requestPending || document.visibilityState !== 'visible') return;
       const lastMessage = [...messages].reverse().find((message) => !String(message.id).startsWith('pending-'));
-      if (!lastMessage) return;
       requestPending = true;
       try {
+        const cursor = lastMessage ? `&afterMessageId=${encodeURIComponent(lastMessage.id)}` : '';
         const response = await api.get(
-          `/messages/conversation/${activeConversation.listing_id}?otherUserId=${activeConversation.other_user_id}&afterMessageId=${encodeURIComponent(lastMessage.id)}`
+          `/messages/conversation/${activeConversation.listing_id}?otherUserId=${activeConversation.other_user_id}${cursor}`
         );
         const incoming = response.data.messages || [];
         if (incoming.length) {
@@ -157,6 +157,30 @@ const Messages = () => {
     const intervalId = window.setInterval(pollMessages, 5000);
     return () => window.clearInterval(intervalId);
   }, [activeConversation, messages]);
+
+  useEffect(() => {
+    if (!activeConversation) return;
+    let requestPending = false;
+    const intervalId = window.setInterval(async () => {
+      if (requestPending || document.visibilityState !== 'visible') return;
+      requestPending = true;
+      try {
+        const response = await api.get(
+          `/messages/conversation/${activeConversation.listing_id}?otherUserId=${activeConversation.other_user_id}&workflowOnly=true`
+        );
+        setOffers(response.data.offers || []);
+        setSale(response.data.sale || null);
+        setReviews(response.data.reviews || []);
+        setListingStatus(response.data.listing_status || null);
+        setPurchaseInProgress(Boolean(response.data.purchase_in_progress));
+      } catch (error) {
+        console.error('Conversation workflow refresh failed:', error);
+      } finally {
+        requestPending = false;
+      }
+    }, 30000);
+    return () => window.clearInterval(intervalId);
+  }, [activeConversation]);
 
   const refreshWorkflow = useCallback(() => {
     if (activeConversation) loadConversationData(activeConversation);
