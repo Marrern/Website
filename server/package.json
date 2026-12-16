@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "seed": "node seeders/seed.js",
     "test": "node --test",
     "seed:demo": "node seeders/seed.js"
@@ -22,8 +22,5 @@
     "pg": "^8.23.1",
     "pg-copy-streams": "^7.0.0",
     "uuid": "^11.1.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.2"
   }
 }

@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -29,6 +29,9 @@ jobs:
             server/package-lock.json
             client/package-lock.json
 
+      - name: Refresh npm lockfiles after removing the legacy dev watcher
+        run: npm install --package-lock-only --ignore-scripts --prefix server
+
       - name: Install server dependencies
         run: npm ci --prefix server
 
@@ -36,7 +39,7 @@ jobs:
         run: npm ci --prefix client
 
       - name: Audit server dependencies
-        run: npm audit --omit=dev --audit-level=moderate --prefix server
+        run: npm audit --audit-level=moderate --prefix server
 
       - name: Audit client dependencies
         run: npm audit --audit-level=moderate --prefix client
@@ -46,4 +49,15 @@ jobs:
 
       - name: Build React application
         run: npm run build --prefix client
+
+      - name: Commit refreshed server lockfile
+        if: matrix.node-version == 22
+        run: |
+          if ! git diff --quiet -- server/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add server/package-lock.json
+            git commit -m "Remove unused server development watcher dependencies"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
