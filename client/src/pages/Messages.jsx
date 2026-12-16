@@ -5,6 +5,7 @@ import api from '../services/api';
 import { toast } from 'react-hot-toast';
 import { ChevronLeft, MessageCircle, Search, Send, Star, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 
 const SUGGESTED_MESSAGES = [
   'messages.suggestion_available',
@@ -17,6 +18,8 @@ const Messages = () => {
   const { user } = useAuth();
   const location = useLocation();
   const [conversations, setConversations] = useState([]);
+  const [conversationsLoading, setConversationsLoading] = useState(true);
+  const [conversationLoading, setConversationLoading] = useState(false);
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -35,7 +38,8 @@ const Messages = () => {
   const loadConversations = useCallback(() => {
     return api.get('/messages/conversations')
       .then((res) => setConversations(res.data.conversations || []))
-      .catch(() => toast.error(t('messages.failed_conversations')));
+      .catch(() => toast.error(t('messages.failed_conversations')))
+      .finally(() => setConversationsLoading(false));
   }, [t]);
 
   const loadConversationData = useCallback(async (conversation) => {
@@ -84,6 +88,7 @@ const Messages = () => {
     console.log('Processing state conversation:', conversation);
     stateProcessedRef.current = true;
     setActiveConversation(conversation);
+    setConversationLoading(true);
     setMessages([]);
     setOffers([]);
     setSale(null);
@@ -93,7 +98,8 @@ const Messages = () => {
       .catch((err) => {
         console.error('loadConversationData from state failed:', err);
         toast.error(t('messages.failed_messages'));
-      });
+      })
+      .finally(() => setConversationLoading(false));
   }, [location.state, user?.id, loadConversationData]);
 
   const selectConversation = useCallback((conversation) => {
@@ -103,6 +109,7 @@ const Messages = () => {
       return;
     }
     setActiveConversation(conversation);
+    setConversationLoading(true);
     setMessages([]);
     setOffers([]);
     setSale(null);
@@ -112,7 +119,8 @@ const Messages = () => {
       .catch((err) => {
         console.error('loadConversationData failed:', err);
         toast.error(t('messages.failed_messages'));
-      });
+      })
+      .finally(() => setConversationLoading(false));
   }, [loadConversationData, t]);
 
   useEffect(() => {
@@ -271,7 +279,9 @@ const Messages = () => {
         </div>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
-          {filteredConversations.length === 0 ? (
+          {conversationsLoading ? (
+            <ConversationListSkeleton />
+          ) : filteredConversations.length === 0 ? (
             <div className="py-10 text-center text-gray-500">
               <p>{conversations.length === 0 ? t('messages.none') : t('messages.none_found')}</p>
               <p className="text-xs">{t('messages.start_from_listings')}</p>
@@ -431,7 +441,19 @@ const Messages = () => {
               </section>
             )}
 
-            {messages.length === 0 && offers.length === 0 && !sale && !purchaseInProgress ? (
+            {conversationLoading ? (
+              <div role="status" aria-label="Loading messages" className="space-y-5 py-4">
+                {[0, 1, 2, 3, 4].map((item) => (
+                  <div key={item} className={`flex ${item % 2 === 0 ? 'justify-start' : 'justify-end'}`}>
+                    <div className={`w-3/4 max-w-sm space-y-2 rounded-2xl p-4 ${item % 2 === 0 ? 'bg-gray-100' : 'bg-emerald-50'}`}>
+                      <div className="h-3 w-full animate-pulse rounded bg-gray-200" />
+                      <div className="h-3 w-2/3 animate-pulse rounded bg-gray-200" />
+                    </div>
+                  </div>
+                ))}
+                <span className="sr-only">Loading messages…</span>
+              </div>
+            ) : messages.length === 0 && offers.length === 0 && !sale && !purchaseInProgress ? (
               <div className="flex min-h-full flex-col items-center justify-center gap-6 text-center">
                 <div className="text-gray-500">
                   <p>{t('messages.no_messages')}</p>
