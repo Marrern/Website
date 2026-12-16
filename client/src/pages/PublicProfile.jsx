@@ -23,6 +23,13 @@ const PublicProfile = () => {
   const [blockSubmitting, setBlockSubmitting] = useState(false);
 
   useEffect(() => {
+    if (!currentUser?.id || currentUser.id === id) { setIsBlocked(false); return; }
+    api.get(`/users/${encodeURIComponent(currentUser.id)}/blocked`)
+      .then((response) => setIsBlocked((response.data.blockedUserIds || []).includes(id)))
+      .catch(() => {});
+  }, [currentUser?.id, id]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     setLoadError('');
