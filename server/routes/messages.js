@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 require('../middleware/wrapAsyncRoutes')(router);
 const Message = require('../models/Message');
+const ModerationReport = require('../models/ModerationReport');
 const Listing = require('../models/Listing');
 const Sale = require('../models/Sale');
 const UserNotification = require('../models/UserNotification');
@@ -41,6 +42,41 @@ router.post('/conversations', authMiddleware, auditLogMiddleware, async (req, re
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+
+router.post('/:messageId/report', authMiddleware, async (req, res) => {
+  const allowedReasons = ['scam', 'harassment', 'spam', 'threats', 'inappropriate', 'other'];
+  const { reason, details } = req.body || {};
+  if (!allowedReasons.includes(reason)) {
+    return res.status(400).json({ message: 'Choose a valid reason for this report.' });
+  }
+  if (details !== undefined && (typeof details !== 'string' || details.trim().length > 1000)) {
+    return res.status(400).json({ message: 'Report details must be 1,000 characters or fewer.' });
+  }
+  const message = await Message.findById(req.params.messageId);
+  if (!message) return res.status(404).json({ message: 'Message not found.' });
+  if (message.receiver_id !== req.user.id || message.sender_id === req.user.id) {
+    return res.status(403).json({ message: 'You can only report a message sent to you by another user.' });
+  }
+  try {
+    const report = await ModerationReport.create({
+      reportType: 'message',
+      reporterId: req.user.id,
+      targetUserId: message.sender_id,
+      messageId: message.id,
+      listingId: message.listing_id,
+      reason,
+      details: typeof details === 'string' ? details.trim() : '',
+    });
+    return res.status(201).json({ report: { id: report.id, status: report.status } });
+  } catch (error) {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' || error.code === '23505') {
+      return res.status(409).json({ code: 'REPORT_ALREADY_EXISTS', message: 'You have already reported this message.' });
+    }
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
