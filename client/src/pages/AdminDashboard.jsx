@@ -82,7 +82,10 @@ const AdminDashboard = () => {
 
   const actOnReport = async (report, action) => {
     try {
-      await api.patch(`/admin/reports/${encodeURIComponent(report.id)}`, { action, note: reason.trim() });
+      const endpoint = report.report_type === 'listing'
+        ? `/admin/reports/${encodeURIComponent(report.id)}`
+        : `/admin/moderation-reports/${encodeURIComponent(report.id)}`;
+      await api.patch(endpoint, { action, note: reason.trim() });
       setReports((current) => current.filter((item) => item.id !== report.id));
       setReason('');
       toast.success(t('admin.moderation_saved'));
@@ -289,13 +292,26 @@ const AdminDashboard = () => {
             {reports.map((report) => (
               <article key={report.id} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <Link to={`/listings/${report.listing_id}`} className="font-bold text-maltablue hover:underline">
-                      {report.listing_title || t('admin.missing_listing')}
-                    </Link>
+                  <div className="min-w-0 flex-1">
+                    {report.report_type === 'listing' ? (
+                      <Link to={`/listings/${report.listing_id}`} className="font-bold text-maltablue hover:underline">
+                        {report.listing_title || t('admin.missing_listing')}
+                      </Link>
+                    ) : report.report_type === 'profile' ? (
+                      <Link to={`/users/${report.target_user_id}`} className="font-bold text-maltablue hover:underline">
+                        Reported profile: {report.target_user_name || t('admin.unknown_user')}
+                      </Link>
+                    ) : (
+                      <div>
+                        <p className="font-bold text-gray-900">Reported chat message</p>
+                        {report.listing_title && <p className="text-xs text-gray-500">Listing: {report.listing_title}</p>}
+                        <blockquote className="mt-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">{report.message_content || 'Message no longer available'}</blockquote>
+                        <p className="mt-1 text-sm text-gray-600">From: {report.target_user_name || t('admin.unknown_user')}</p>
+                      </div>
+                    )}
                     <p className="mt-1 text-sm text-gray-600">{t('report.reported_by', { name: report.reporter_name })}</p>
                     <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-amber-800">
-                      <AlertTriangle size={15} /> {t(`report.${report.reason}`)}
+                      <AlertTriangle size={15} /> {report.reason?.replaceAll('_', ' ') || 'Other'}
                     </p>
                     {report.details && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{report.details}</p>}
                     <p className="mt-2 text-xs text-gray-500">{formatDate(new Date(report.created_at))}</p>
@@ -308,18 +324,26 @@ const AdminDashboard = () => {
                       </div>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600">{t('admin.seller')}: {report.seller_name || t('admin.unknown_user')}</p>
+                  {report.report_type === 'listing' && <p className="text-sm text-gray-600">{t('admin.seller')}: {report.seller_name || t('admin.unknown_user')}</p>}
                 </div>
                 {reportStatus === 'pending' && <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
                   <button type="button" onClick={() => actOnReport(report, 'dismiss')} className="btn-secondary px-3 py-2 text-sm">
                     <Check size={15} className="mr-1 inline" /> {t('admin.dismiss_report')}
                   </button>
-                  <button type="button" onClick={() => actOnReport(report, 'remove_listing')} className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
-                    <Trash2 size={15} className="mr-1 inline" /> {t('admin.remove_listing')}
-                  </button>
-                  <button type="button" onClick={() => actOnReport(report, 'suspend_seller')} className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
-                    <UserRoundX size={15} className="mr-1 inline" /> {t('admin.suspend_seller')}
-                  </button>
+                  {report.report_type === 'listing' ? (
+                    <>
+                      <button type="button" onClick={() => actOnReport(report, 'remove_listing')} className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
+                        <Trash2 size={15} className="mr-1 inline" /> {t('admin.remove_listing')}
+                      </button>
+                      <button type="button" onClick={() => actOnReport(report, 'suspend_seller')} className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
+                        <UserRoundX size={15} className="mr-1 inline" /> {t('admin.suspend_seller')}
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => actOnReport(report, 'suspend_user')} className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
+                      <UserRoundX size={15} className="mr-1 inline" /> Suspend reported user
+                    </button>
+                  )}
                 </div>}
               </article>
             ))}
