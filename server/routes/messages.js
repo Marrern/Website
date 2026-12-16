@@ -117,10 +117,19 @@ router.get('/conversation/:listingId', authMiddleware, async (req, res) => {
       return res.status(404).json({ message: 'Conversation not found' });
     }
 
-    const [messages, workflow] = await Promise.all([
-      Message.findConversation(listingId, req.user.id, otherUserId),
-      Sale.conversationState(listingId, buyerId, listing.seller_id),
-    ]);
+    if (req.query.afterMessageId) {
+      const messages = Message.findMessagesAfter(
+        listingId, req.user.id, otherUserId, req.query.afterMessageId
+      );
+      return res.json({ messages });
+    }
+
+    const workflow = await Sale.conversationState(listingId, buyerId, listing.seller_id);
+    if (req.query.workflowOnly === 'true') {
+      return res.json(workflow);
+    }
+
+    const messages = await Message.findConversation(listingId, req.user.id, otherUserId);
     res.json({ messages, ...workflow });
   } catch (error) {
     console.error(error);
