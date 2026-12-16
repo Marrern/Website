@@ -1,6 +1,10 @@
 const db = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 
+const withTransaction = (work) => db.isPostgres
+  ? db.transaction(work)
+  : work({ prepare: db.prepare.bind(db) });
+
 class ModerationReport {
   static async createTable() {
     await db.prepare(`
@@ -31,7 +35,7 @@ class ModerationReport {
 
   static async create({ reportType, reporterId, targetUserId, messageId = null, listingId = null, reason, details }) {
     const id = uuidv4();
-    await db.transaction(async (tx) => {
+    await withTransaction(async (tx) => {
       await tx.prepare(`
         INSERT INTO moderation_reports
           (id, report_type, reporter_id, target_user_id, message_id, listing_id, reason, details)
@@ -77,7 +81,7 @@ class ModerationReport {
   }
 
   static async resolve(id, moderatorId, action, note) {
-    return db.transaction(async (tx) => {
+    return withTransaction(async (tx) => {
       const report = await tx.prepare("SELECT * FROM moderation_reports WHERE id = ? AND status = 'pending'").get(id);
       if (!report) return null;
 
