@@ -9,7 +9,7 @@ const isSmtpConfigured = () => {
 const createTransport = () => {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (!isSmtpConfigured()) {
-    throw new Error('Email delivery is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and EMAIL_FROM.');
+    throw new Error('Email delivery is not configured. Set BREVO_API_KEY and EMAIL_FROM, or configure the SMTP variables.');
   }
 
   const port = Number(SMTP_PORT);
@@ -22,15 +22,97 @@ const createTransport = () => {
     port,
     secure,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
-    // Fail quickly when the host cannot reach Brevo instead of leaving auth requests hanging.
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 12000,
   });
 };
 
-const sendVerificationEmail = async (user) => {
+const parseSender = (value) => {
+  const sender = String(value || '').trim();
+  const match = sender.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
+  if (!match) return { email: sender };
+  const name = match[1].trim().replace(/^["']|["']$/g, '');
+  return name ? { name, email: match[2].trim() } : { email: match[2].trim() };
+};
+
+// Render's SMTP connection to Brevo times out before a connection is established.
+// Use Brevo's HTTPS API in production when an API key is configured; keep SMTP as
+// a compatibility fallback for local environments and hosts that permit SMTP.
+const sendWithBrevoApi = async (message) => {
+  if (!process.env.BREVO_API_KEY) {
+    throw new Error('BREVO_API_KEY is not configured. Create a Brevo API key and add it to the Render service environment.');
+  }
+  if (!process.env.EMAIL_FROM) {
+    throw new Error('EMAIL_FROM is not configured.');
+  }
+  if (typeof fetch !== 'function' || typeof AbortController !== 'function') {
+    throw new Error('This Node.js runtime does not support the fetch API required for Brevo HTTPS email delivery.');
+  }
+
+  const payload = {
+    sender: parseSender(process.env.EMAIL_FROM),
+    to: [{ email: message.to }],
+    subject: message.subject,
+  };
+  if (message.text) payload.textContent = message.text;
+  if (message.html) payload.htmlContent = message.html;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  if (typeof timeout.unref === 'function') timeout.unref();
+
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'api-key': process.env.BREVO_API_KEY,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    const responseText = await response.text();
+    let responseBody = {};
+    if (responseText) {
+      try { responseBody = JSON.parse(responseText); } catch { responseBody = {}; }
+    }
+
+    if (!response.ok) {
+      const detail = typeof responseBody.message === 'string'
+        ? responseBody.message
+        : `HTTP ${response.status}`;
+      const error = new Error(`Brevo rejected the transactional email: ${detail}`);
+      error.code = 'BREVO_API_ERROR';
+      error.status = response.status;
+      throw error;
+    }
+
+    console.info('Brevo accepted transactional email', {
+      messageId: responseBody.messageId || null,
+    });
+    return responseBody;
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Brevo HTTPS email request timed out after 12 seconds.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+const sendEmail = async (message) => {
+  if (process.env.BREVO_API_KEY) {
+    return sendWithBrevoApi(message);
+  }
   const transport = createTransport();
+  return transport.sendMail(message);
+};
+
+const sendVerificationEmail = async (user) => {
   const token = await EmailVerification.createForUser(user.id);
   const verificationUrl = new URL(
     '/verify-email',
@@ -45,7 +127,7 @@ const sendVerificationEmail = async (user) => {
     "'": '&#39;',
   }[character]));
 
-  await transport.sendMail({
+  await sendEmail({
     from: process.env.EMAIL_FROM,
     to: user.email,
     subject: 'Verify your Suq account',
@@ -54,21 +136,19 @@ const sendVerificationEmail = async (user) => {
   });
 };
 
-
 const sendPasswordResetEmail = async (user, token) => {
-  const transport = createTransport();
   const resetUrl = new URL('/reset-password', process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173');
   resetUrl.searchParams.set('token', token);
   const safeName = String(user.name || 'there').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[character]));
-  await transport.sendMail({
+  await sendEmail({
     from: process.env.EMAIL_FROM,
     to: user.email,
     subject: 'Reset your SUQ password',
-    text: `Hi ${user.name || 'there'},\\n\\nWe received a request to reset your SUQ password. Use this link within one hour:\\n${resetUrl.toString()}\\n\\nIf you did not request this, you can ignore this email.`,
+    text: `Hi ${user.name || 'there'},\n\nWe received a request to reset your SUQ password. Use this link within one hour:\n${resetUrl.toString()}\n\nIf you did not request this, you can ignore this email.`,
     html: `<p>Hi ${safeName},</p><p>We received a request to reset your SUQ password.</p><p><a href="${resetUrl.toString()}">Reset your password</a></p><p>This link expires in one hour. If you did not request this, you can ignore this email.</p>`,
   });
 };
 
-module.exports = { isSmtpConfigured, sendVerificationEmail, sendPasswordResetEmail };
+module.exports = { isSmtpConfigured, sendVerificationEmail, sendPasswordResetEmail, sendWithBrevoApi };
