@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Briefcase, Building2, CalendarDays, ExternalLink, MapPin, Search } from 'lucide-react';
 import api from '../services/api';
+import { Link } from 'react-router-dom';
 
 const formatDate = (value) => {
   if (!value) return '';
@@ -90,8 +91,8 @@ const JobFeedSection = ({ categorySlug = 'jobs' }) => {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.jobs.map((job) => (
               <article key={job.id} className="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-emerald-200 hover:shadow-md">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold leading-snug text-gray-900">{job.title}</h3>
+                <Link to={`/jobs/${encodeURIComponent(job.id)}`} className="group flex-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-suqteal focus-visible:ring-offset-2" aria-label={`View details for ${job.title} at ${job.company}`}>
+                  <h3 className="text-lg font-semibold leading-snug text-gray-900 group-hover:text-suqteal">{job.title}</h3>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-gray-600">
                     <span className="inline-flex items-center gap-1.5"><Building2 size={15} />{job.company}</span>
                     <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{job.location}</span>
@@ -100,19 +101,16 @@ const JobFeedSection = ({ categorySlug = 'jobs' }) => {
                     <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-500">
                       {job.employmentType && <span className="rounded-full bg-gray-100 px-2.5 py-1">{job.employmentType}</span>}
                       {job.workplace && <span className="rounded-full bg-gray-100 px-2.5 py-1">{job.workplace}</span>}
-                      {job.datePosted && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Posted {formatDate(job.datePosted)}</span>}{job.closingDate && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Closes {formatDate(job.closingDate)}</span>}
+                      {job.datePosted && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Posted {formatDate(job.datePosted)}</span>}
+                      {job.closingDate && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Closes {formatDate(job.closingDate)}</span>}
                     </div>
                   )}
                   {job.description && <p className="mt-4 line-clamp-4 whitespace-pre-line text-sm leading-6 text-gray-600">{job.description}</p>}
-                </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-suqteal">View full job details <span aria-hidden="true">→</span></span>
+                </Link>
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
                   <span className="text-xs text-gray-400">Employer: {job.source}</span>
-                  <a
-                    href={job.applyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-suqteal px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
-                  >
+                  <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-suqteal px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
                     Apply now <ExternalLink size={15} />
                   </a>
                 </div>
