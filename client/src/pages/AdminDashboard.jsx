@@ -155,6 +155,28 @@ const AdminDashboard = () => {
     }
   };
 
+  const updateTrustedSeller = async (target) => {
+    if (reason.trim().length < 3) {
+      toast.error(t('admin.reason_required'));
+      return;
+    }
+    const trusted = !target.trusted_seller;
+    try {
+      await api.patch(`/admin/users/${encodeURIComponent(target.id)}/trusted-seller`, {
+        trusted,
+        reason: reason.trim(),
+      });
+      setUsers((current) => current.map((item) => (
+        item.id === target.id ? { ...item, trusted_seller: trusted } : item
+      )));
+      setReason('');
+      toast.success(trusted ? 'Trusted Seller status granted.' : 'Trusted Seller status removed.');
+      refresh();
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('admin.moderation_failed'));
+    }
+  };
+
   const searchUsersOrListings = (event) => {
     event.preventDefault();
     setSearch(searchInput.trim());
@@ -448,6 +470,7 @@ const AdminDashboard = () => {
               <div className="min-w-0">
                 <p className="truncate font-semibold text-gray-900">{user.name}</p>
                 <p className="mt-1 text-sm text-gray-500">{user.email}</p>
+                {user.trusted_seller && <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck size={13} /> Trusted Seller</span>}
                 {user.is_owner ? (
                   <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-purple-700"><ShieldCheck size={13} /> {t('admin.owner')}</span>
                 ) : user.is_admin ? (
@@ -457,6 +480,15 @@ const AdminDashboard = () => {
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateTrustedSeller(user)}
+                  disabled={reason.trim().length < 3}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 ${user.trusted_seller ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
+                >
+                  <ShieldCheck size={15} />
+                  {user.trusted_seller ? 'Remove Trusted Seller' : 'Make Trusted Seller'}
+                </button>
                 {currentUser?.is_owner && !user.is_owner && user.id !== currentUser.id && (
                   <button
                     type="button"
