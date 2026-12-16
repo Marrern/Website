@@ -174,35 +174,71 @@ const Profile = () => {
   };
 
   const handleAvatarUpload = async (event) => {
-    const file = event.target.files[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file');
+      input.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image must be less than 5MB');
+      input.value = '';
       return;
     }
 
     setAvatarUploading(true);
     try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const response = await api.post('/users/profile/avatar', { avatar: reader.result });
-          updateUser(response.data.user);
-          toast.success('Profile picture updated');
-        } catch (error) {
-          toast.error(error.response?.data?.message || 'Failed to update profile picture');
-        } finally {
-          setAvatarUploading(false);
-        }
-      };
-      reader.readAsDataURL(file);
+      // Resize and compress before sending. The API stores the image in the
+      // user's avatar field, which has a 1 MB request-data limit.
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the selected image'));
+        reader.onload = () => {
+          const image = new window.Image();
+          image.onerror = () => reject(new Error('Could not decode the selected image'));
+          image.onload = () => {
+            const maxDimension = 512;
+            const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            const context = canvas.getContext('2d');
+            if (!context) {
+              reject(new Error('Image processing is unavailable in this browser'));
+              return;
+            }
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            let quality = 0.82;
+            let compressed = canvas.toDataURL('image/jpeg', quality);
+            while (compressed.length > 900000 && quality > 0.5) {
+              quality -= 0.08;
+              compressed = canvas.toDataURL('image/jpeg', quality);
+            }
+            if (compressed.length > 950000) {
+              reject(new Error('This image could not be compressed enough. Please choose a smaller image.'));
+              return;
+            }
+            resolve(compressed);
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const response = await api.post('/users/profile/avatar', { avatar: dataUrl });
+      updateUser(response.data.user);
+      setReviewProfile((current) => current ? { ...current, user: { ...current.user, avatar: response.data.user.avatar } } : current);
+      toast.success('Profile picture updated');
     } catch (error) {
-      toast.error('Failed to read file');
+      toast.error(error.response?.data?.message || error.message || 'Failed to update profile picture');
+    } finally {
       setAvatarUploading(false);
+      input.value = '';
     }
   };
 
