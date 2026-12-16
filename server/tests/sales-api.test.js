@@ -83,8 +83,8 @@ test('popular listing sort ranks active listings by view count', async () => {
     images: [],
     seller_id: 'seller',
   });
-  db.prepare('UPDATE listings SET views = ? WHERE id = ?').run(12, 'popular-listing');
-  db.prepare('UPDATE listings SET views = ? WHERE id = ?').run(4, 'listing');
+  db.sync.prepare('UPDATE listings SET views = ? WHERE id = ?').run(12, 'popular-listing');
+  db.sync.prepare('UPDATE listings SET views = ? WHERE id = ?').run(4, 'listing');
 
   const response = await request('/listings?sort=popular&limit=2');
   assert.equal(response.status, 200);
@@ -339,7 +339,7 @@ test('listing lifecycle sends expiry notices, renews within grace, and hides exp
     images: [],
     seller_id: 'seller',
   });
-  db.prepare("UPDATE listings SET expires_at = datetime('now', '+2 days') WHERE id = ?").run('expiring-listing');
+  db.sync.prepare("UPDATE listings SET expires_at = datetime('now', '+2 days') WHERE id = ?").run('expiring-listing');
   processListingLifecycle();
   const sellerNotifications = await request('/users/notifications', sellerToken);
   assert.ok(sellerNotifications.body.notifications.some((item) => (
@@ -362,9 +362,9 @@ test('listing lifecycle sends expiry notices, renews within grace, and hides exp
     images: [],
     seller_id: 'seller',
   });
-  db.prepare("UPDATE listings SET expires_at = datetime('now', '-1 day') WHERE id = ?").run('expired-in-grace');
+  db.sync.prepare("UPDATE listings SET expires_at = datetime('now', '-1 day') WHERE id = ?").run('expired-in-grace');
   processListingLifecycle();
-  assert.equal(db.prepare('SELECT status FROM listings WHERE id = ?').get('expired-in-grace').status, 'expired');
+  assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('expired-in-grace').status, 'expired');
   assert.equal((await request('/listings/expired-in-grace')).status, 404);
   const renewedExpired = await request('/listings/expired-in-grace/renew', sellerToken, { method: 'POST' });
   assert.equal(renewedExpired.status, 200);
@@ -381,9 +381,9 @@ test('listing lifecycle sends expiry notices, renews within grace, and hides exp
     images: [],
     seller_id: 'seller',
   });
-  db.prepare("UPDATE listings SET expires_at = datetime('now', '-4 days') WHERE id = ?").run('past-renewal-window');
+  db.sync.prepare("UPDATE listings SET expires_at = datetime('now', '-4 days') WHERE id = ?").run('past-renewal-window');
   processListingLifecycle();
-  assert.equal(db.prepare('SELECT status FROM listings WHERE id = ?').get('past-renewal-window').status, 'deleted');
+  assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('past-renewal-window').status, 'deleted');
   assert.equal((await request('/listings/past-renewal-window/renew', sellerToken, { method: 'POST' })).status, 410);
   const myListings = await request('/listings/user/my-listings', sellerToken);
   assert.equal(myListings.body.listings.some((item) => item.id === 'past-renewal-window'), false);
@@ -743,7 +743,7 @@ test('authenticated chat API enforces the full sale and review sequence', async 
 
   const buyerConfirm = await request(`/messages/sales/${saleId}/confirm`, buyerToken, { method: 'PUT' });
   assert.equal(buyerConfirm.body.sale.status, 'completed');
-  assert.equal(db.prepare('SELECT status FROM listings WHERE id = ?').get('listing').status, 'sold');
+  assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('listing').status, 'sold');
   const editSoldListing = await request('/listings/listing', sellerToken, {
     method: 'PUT',
     body: JSON.stringify({ title: 'Edited after sale' }),
