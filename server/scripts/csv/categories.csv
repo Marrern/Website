@@ -1,0 +1,107 @@
+id,name,slug,icon,description,parent_id,created_at
+property,Property,property,🏠,"Houses, apartments, land, and commercial property",,2026-12-15 01:32:59
+cars-vehicles,Cars & Vehicles,cars-vehicles,🚗,"Cars, motorcycles, boats, and vehicle parts",,2026-12-15 01:32:59
+electronics,Electronics,electronics,📱,"Phones, computers, TVs, and gadgets",,2026-12-15 01:32:59
+home-garden,Home & Garden,home-garden,🪑,"Furniture, appliances, and garden items",,2026-12-15 01:32:59
+fashion,Fashion,fashion,👕,"Clothes, shoes, and accessories",,2026-12-15 01:32:59
+jobs,Jobs,jobs,💼,Job offers and employment opportunities,,2026-12-15 01:32:59
+services,Services,services,🔧,Local services in Malta,,2026-12-15 01:32:59
+hobbies-sports,Hobbies & Sports,hobbies-sports,⚽,"Sports equipment, instruments, and collectibles",,2026-12-15 01:32:59
+apartments,Apartments,apartments,🏠,Apartments in Property,property,2026-12-15 01:49:44
+houses,Houses & Townhouses,houses,🏠,Houses & Townhouses in Property,property,2026-12-15 01:49:44
+rooms-shares,Rooms & Shared Housing,rooms-shares,🏠,Rooms & Shared Housing in Property,property,2026-12-15 01:49:44
+commercial-property,Commercial Property,commercial-property,🏠,Commercial Property in Property,property,2026-12-15 01:49:44
+land,Land & Plots,land,🏠,Land & Plots in Property,property,2026-12-15 01:49:44
+short-lets,Holiday & Short Lets,short-lets,🏠,Holiday & Short Lets in Property,property,2026-12-15 01:49:44
+cars,Cars,cars,🚗,Cars in Cars & Vehicles,cars-vehicles,2026-12-15 01:49:44
+motorcycles-scooters,Motorcycles & Scooters,motorcycles-scooters,🚗,Motorcycles & Scooters in Cars & Vehicles,cars-vehicles,2026-12-15 01:49:44
+vans-commercial,Vans & Commercial Vehicles,vans-commercial,🚗,Vans & Commercial Vehicles in Cars & Vehicles,cars-vehicles,2026-12-15 01:49:44
+boats-watercraft,Boats & Watercraft,boats-watercraft,🚗,Boats & Watercraft in Cars & Vehicles,cars-vehicles,2026-12-15 01:49:44
+vehicle-parts,Parts & Accessories,vehicle-parts,🚗,Parts & Accessories in Cars & Vehicles,cars-vehicles,2026-12-15 01:49:44
+mobile-phones,Mobile Phones,mobile-phones,📱,Mobile Phones in Electronics,electronics,2026-12-15 01:49:44
+computers-tablets,Computers & Tablets,computers-tablets,📱,Computers & Tablets in Electronics,electronics,2026-12-15 01:49:44
+tv-audio,"TV, Audio & Home Cinema",tv-audio,📱,"TV, Audio & Home Cinema in Electronics",electronics,2026-12-15 01:49:44
+cameras,Cameras & Photography,cameras,📱,Cameras & Photography in Electronics,electronics,2026-12-15 01:49:44
+gaming,Consoles & Gaming,gaming,📱,Consoles & Gaming in Electronics,electronics,2026-12-15 01:49:44
+small-appliances,Small Appliances,small-appliances,📱,Small Appliances in Electronics,electronics,2026-12-15 01:49:44
+furniture,Furniture,furniture,🪑,Furniture in Home & Garden,home-garden,2026-12-15 01:49:44
+kitchen-dining,Kitchen & Dining,kitchen-dining,🪑,Kitchen & Dining in Home & Garden,home-garden,2026-12-15 01:49:44
+home-appliances,Home Appliances,home-appliances,🪑,Home Appliances in Home & Garden,home-garden,2026-12-15 01:49:44
+home-decor,Home Decor & Lighting,home-decor,🪑,Home Decor & Lighting in Home & Garden,home-garden,2026-12-15 01:49:44
+garden-outdoor,Garden & Outdoor,garden-outdoor,🪑,Garden & Outdoor in Home & Garden,home-garden,2026-12-15 01:49:44
+tools-diy,Tools & DIY,tools-diy,🪑,Tools & DIY in Home & Garden,home-garden,2026-12-15 01:49:44
+womens-clothing,Women’s Clothing,womens-clothing,👕,Women’s Clothing in Fashion,fashion,2026-12-15 01:49:44
+mens-clothing,Men’s Clothing,mens-clothing,👕,Men’s Clothing in Fashion,fashion,2026-12-15 01:49:44
+shoes,Shoes,shoes,👕,Shoes in Fashion,fashion,2026-12-15 01:49:44
+bags-accessories,Bags & Accessories,bags-accessories,👕,Bags & Accessories in Fashion,fashion,2026-12-15 01:49:44
+kids-clothing,Kids’ Clothing,kids-clothing,👕,Kids’ Clothing in Fashion,fashion,2026-12-15 01:49:44
+full-time-jobs,Full-time Jobs,full-time-jobs,💼,Full-time Jobs in Jobs,jobs,2026-12-15 01:49:44
+part-time-jobs,Part-time & Temporary,part-time-jobs,💼,Part-time & Temporary in Jobs,jobs,2026-12-15 01:49:44
+hospitality-jobs,Hospitality & Tourism,hospitality-jobs,💼,Hospitality & Tourism in Jobs,jobs,2026-12-15 01:49:44
+skilled-trades-jobs,Skilled Trades,skilled-trades-jobs,💼,Skilled Trades in Jobs,jobs,2026-12-15 01:49:44
+remote-tech-jobs,Remote & Technology,remote-tech-jobs,💼,Remote & Technology in Jobs,jobs,2026-12-15 01:49:44
+cleaning-services,Cleaning,cleaning-services,🔧,Cleaning in Services,services,2026-12-15 01:49:44
+home-maintenance,Home Maintenance,home-maintenance,🔧,Home Maintenance in Services,services,2026-12-15 01:49:44
+tutoring,Tutoring & Lessons,tutoring,🔧,Tutoring & Lessons in Services,services,2026-12-15 01:49:44
+beauty-wellness,Beauty & Wellness,beauty-wellness,🔧,Beauty & Wellness in Services,services,2026-12-15 01:49:44
+transport-moving,Transport & Moving,transport-moving,🔧,Transport & Moving in Services,services,2026-12-15 01:49:44
+fitness-equipment,Fitness Equipment,fitness-equipment,⚽,Fitness Equipment in Hobbies & Sports,hobbies-sports,2026-12-15 01:49:44
+outdoor-camping,Outdoor & Camping,outdoor-camping,⚽,Outdoor & Camping in Hobbies & Sports,hobbies-sports,2026-12-15 01:49:44
+cycling,Cycling,cycling,⚽,Cycling in Hobbies & Sports,hobbies-sports,2026-12-15 01:49:44
+musical-instruments,Musical Instruments,musical-instruments,⚽,Musical Instruments in Hobbies & Sports,hobbies-sports,2026-12-15 01:49:44
+collectibles,Collectibles & Memorabilia,collectibles,⚽,Collectibles & Memorabilia in Hobbies & Sports,hobbies-sports,2026-12-15 01:49:44
+team-sports,Team Sports,team-sports,⚽,Team Sports in Hobbies & Sports,hobbies-sports,2026-12-15 01:49:44
+igaming-jobs,iGaming Jobs,igaming-jobs,💼,iGaming Jobs in Jobs,jobs,2026-12-15 20:31:21
+garages-parking,Garages & Parking,garages-parking,🏠,Garages & Parking in Property,property,2026-12-15 23:55:45
+student-housing,Student Housing,student-housing,🏠,Student Housing in Property,property,2026-12-15 23:55:46
+caravans-motorhomes,Caravans & Motorhomes,caravans-motorhomes,🚗,Caravans & Motorhomes in Cars & Vehicles,cars-vehicles,2026-12-15 23:55:46
+classic-cars,Classic & Vintage Cars,classic-cars,🚗,Classic & Vintage Cars in Cars & Vehicles,cars-vehicles,2026-12-15 23:55:46
+electric-hybrid,Electric & Hybrid Vehicles,electric-hybrid,🚗,Electric & Hybrid Vehicles in Cars & Vehicles,cars-vehicles,2026-12-15 23:55:46
+quads-atvs,"Quads, ATVs & Off-Road",quads-atvs,🚗,"Quads, ATVs & Off-Road in Cars & Vehicles",cars-vehicles,2026-12-15 23:55:46
+wearables,Wearables & Smart Devices,wearables,📱,Wearables & Smart Devices in Electronics,electronics,2026-12-15 23:55:46
+components-accessories,Components & Accessories,components-accessories,📱,Components & Accessories in Electronics,electronics,2026-12-15 23:55:46
+drones-robotics,Drones & Robotics,drones-robotics,📱,Drones & Robotics in Electronics,electronics,2026-12-15 23:55:46
+smart-home,Smart Home & Security,smart-home,📱,Smart Home & Security in Electronics,electronics,2026-12-15 23:55:46
+office-electronics,Office Electronics,office-electronics,📱,Office Electronics in Electronics,electronics,2026-12-15 23:55:46
+bedding-bath,Bedding & Bath,bedding-bath,🪑,Bedding & Bath in Home & Garden,home-garden,2026-12-15 23:55:46
+storage-organisation,Storage & Organisation,storage-organisation,🪑,Storage & Organisation in Home & Garden,home-garden,2026-12-15 23:55:46
+cleaning-household,Cleaning & Household,cleaning-household,🪑,Cleaning & Household in Home & Garden,home-garden,2026-12-15 23:55:46
+plants-flowers,Plants & Flowers,plants-flowers,🪑,Plants & Flowers in Home & Garden,home-garden,2026-12-15 23:55:46
+bbq-outdoor-cooking,BBQ & Outdoor Cooking,bbq-outdoor-cooking,🪑,BBQ & Outdoor Cooking in Home & Garden,home-garden,2026-12-15 23:55:46
+pet-supplies,Pet Supplies,pet-supplies,🪑,Pet Supplies in Home & Garden,home-garden,2026-12-15 23:55:46
+watches-jewellery,Watches & Jewellery,watches-jewellery,👕,Watches & Jewellery in Fashion,fashion,2026-12-15 23:55:46
+sportswear,Sportswear & Activewear,sportswear,👕,Sportswear & Activewear in Fashion,fashion,2026-12-15 23:55:46
+formal-wear,Formal & Occasion Wear,formal-wear,👕,Formal & Occasion Wear in Fashion,fashion,2026-12-15 23:55:46
+vintage-secondhand,Vintage & Second-hand,vintage-secondhand,👕,Vintage & Second-hand in Fashion,fashion,2026-12-15 23:55:46
+baby-clothing,Baby & Toddler Clothing,baby-clothing,👕,Baby & Toddler Clothing in Fashion,fashion,2026-12-15 23:55:46
+healthcare-jobs,Healthcare & Nursing,healthcare-jobs,💼,Healthcare & Nursing in Jobs,jobs,2026-12-15 23:55:46
+education-jobs,Education & Training,education-jobs,💼,Education & Training in Jobs,jobs,2026-12-15 23:55:46
+finance-legal-jobs,"Finance, Legal & Admin",finance-legal-jobs,💼,"Finance, Legal & Admin in Jobs",jobs,2026-12-15 23:55:46
+sales-marketing-jobs,Sales & Marketing,sales-marketing-jobs,💼,Sales & Marketing in Jobs,jobs,2026-12-15 23:55:46
+customer-service-jobs,Customer Service,customer-service-jobs,💼,Customer Service in Jobs,jobs,2026-12-15 23:55:46
+logistics-warehouse-jobs,Logistics & Warehouse,logistics-warehouse-jobs,💼,Logistics & Warehouse in Jobs,jobs,2026-12-15 23:55:46
+internship-graduate,Internships & Graduate,internship-graduate,💼,Internships & Graduate in Jobs,jobs,2026-12-15 23:55:46
+plumbing-electrical,Plumbing & Electrical,plumbing-electrical,🔧,Plumbing & Electrical in Services,services,2026-12-15 23:55:46
+carpentry-renovation,Carpentry & Renovation,carpentry-renovation,🔧,Carpentry & Renovation in Services,services,2026-12-15 23:55:46
+photography-video,Photography & Videography,photography-video,🔧,Photography & Videography in Services,services,2026-12-15 23:55:46
+legal-financial,Legal & Financial Services,legal-financial,🔧,Legal & Financial Services in Services,services,2026-12-15 23:55:46
+it-computer-repair,IT & Computer Repair,it-computer-repair,🔧,IT & Computer Repair in Services,services,2026-12-15 23:55:46
+event-planning,Event Planning & Catering,event-planning,🔧,Event Planning & Catering in Services,services,2026-12-15 23:55:46
+pet-services,Pet Services,pet-services,🔧,Pet Services in Services,services,2026-12-15 23:55:46
+fitness-training,Personal Training & Fitness,fitness-training,🔧,Personal Training & Fitness in Services,services,2026-12-15 23:55:46
+translation-languages,Translation & Language Services,translation-languages,🔧,Translation & Language Services in Services,services,2026-12-15 23:55:46
+water-sports,Water Sports,water-sports,⚽,Water Sports in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+winter-sports,Winter Sports,winter-sports,⚽,Winter Sports in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+arts-crafts,"Arts, Crafts & Supplies",arts-crafts,⚽,"Arts, Crafts & Supplies in Hobbies & Sports",hobbies-sports,2026-12-15 23:55:46
+books-comics,"Books, Comics & Magazines",books-comics,⚽,"Books, Comics & Magazines in Hobbies & Sports",hobbies-sports,2026-12-15 23:55:46
+board-games-puzzles,Board Games & Puzzles,board-games-puzzles,⚽,Board Games & Puzzles in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+fishing-hunting,Fishing & Hunting,fishing-hunting,⚽,Fishing & Hunting in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+yoga-pilates,Yoga & Pilates,yoga-pilates,⚽,Yoga & Pilates in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+martial-arts,Martial Arts & Boxing,martial-arts,⚽,Martial Arts & Boxing in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+dance,Dance & Performing Arts,dance,⚽,Dance & Performing Arts in Hobbies & Sports,hobbies-sports,2026-12-15 23:55:46
+apartments-rent,Apartments for Rent,apartments-rent,🏠,Apartments for Rent in Property,property,2026-12-16 00:02:26
+apartments-buy,Apartments for Sale,apartments-buy,🏠,Apartments for Sale in Property,property,2026-12-16 00:02:26
+houses-rent,Houses & Townhouses for Rent,houses-rent,🏠,Houses & Townhouses for Rent in Property,property,2026-12-16 00:02:26
+houses-buy,Houses & Townhouses for Sale,houses-buy,🏠,Houses & Townhouses for Sale in Property,property,2026-12-16 00:02:26
+commercial-rent,Commercial Property for Rent,commercial-rent,🏠,Commercial Property for Rent in Property,property,2026-12-16 00:02:26
+commercial-buy,Commercial Property for Sale,commercial-buy,🏠,Commercial Property for Sale in Property,property,2026-12-16 00:02:26

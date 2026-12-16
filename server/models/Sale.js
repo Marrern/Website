@@ -3,7 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 
 class Sale {
   static createTables() {
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS offers (
         id TEXT PRIMARY KEY,
         listing_id TEXT NOT NULL,
@@ -18,12 +18,12 @@ class Sale {
         FOREIGN KEY (seller_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare(`
+    db.sync.prepare(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_offers_one_pending_per_conversation
       ON offers (listing_id, buyer_id, seller_id)
       WHERE status = 'pending'
     `).run();
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS sales (
         id TEXT PRIMARY KEY,
         offer_id TEXT NOT NULL UNIQUE,
@@ -42,12 +42,12 @@ class Sale {
         FOREIGN KEY (seller_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare(`
+    db.sync.prepare(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_sales_one_open_sale_per_listing
       ON sales (listing_id)
       WHERE status = 'awaiting_confirmation'
     `).run();
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS reviews (
         id TEXT PRIMARY KEY,
         sale_id TEXT NOT NULL,
@@ -62,18 +62,18 @@ class Sale {
         FOREIGN KEY (reviewee_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_reviews_reviewee_created ON reviews (reviewee_id, created_at DESC)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_reviews_reviewee_created ON reviews (reviewee_id, created_at DESC)').run();
   }
 
   static conversationState(listingId, buyerId, sellerId) {
-    const listing = db.prepare('SELECT status FROM listings WHERE id = ?').get(listingId);
-    const offers = db.prepare(`
+    const listing = db.sync.prepare('SELECT status FROM listings WHERE id = ?').get(listingId);
+    const offers = db.sync.prepare(`
       SELECT id, listing_id, buyer_id, seller_id, amount, status, created_at
       FROM offers
       WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?
       ORDER BY created_at ASC, rowid ASC
     `).all(listingId, buyerId, sellerId);
-    const sale = db.prepare(`
+    const sale = db.sync.prepare(`
       SELECT s.*, o.amount AS offer_amount
       FROM sales s
       JOIN offers o ON o.id = s.offer_id
@@ -81,11 +81,11 @@ class Sale {
       ORDER BY s.created_at DESC, s.rowid DESC
       LIMIT 1
     `).get(listingId, buyerId, sellerId);
-    const purchaseInProgress = Boolean(db.prepare(`
+    const purchaseInProgress = Boolean(db.sync.prepare(`
       SELECT id FROM sales WHERE listing_id = ? AND status = 'awaiting_confirmation'
     `).get(listingId));
     const reviews = sale
-      ? db.prepare('SELECT id, sale_id, reviewer_id, reviewee_id, rating, comment, created_at FROM reviews WHERE sale_id = ?').all(sale.id)
+      ? db.sync.prepare('SELECT id, sale_id, reviewer_id, reviewee_id, rating, comment, created_at FROM reviews WHERE sale_id = ?').all(sale.id)
       : [];
     return {
       listing_status: listing?.status || null,
@@ -97,8 +97,8 @@ class Sale {
   }
 
   static createOffer({ listingId, buyerId, sellerId, amount }) {
-    const create = db.transaction(() => {
-      const listing = db.prepare('SELECT seller_id, status FROM listings WHERE id = ?').get(listingId);
+    const create = db.sync.transaction(() => {
+      const listing = db.sync.prepare('SELECT seller_id, status FROM listings WHERE id = ?').get(listingId);
       if (!listing) throw Object.assign(new Error('Listing not found'), { status: 404 });
       if (listing.seller_id !== sellerId || listing.seller_id === buyerId) {
         throw Object.assign(new Error('Invalid conversation participants'), { status: 403 });
@@ -106,68 +106,68 @@ class Sale {
       if (listing.status !== 'active') {
         throw Object.assign(new Error('This listing is no longer available'), { status: 409 });
       }
-      const conversation = db.prepare(`
+      const conversation = db.sync.prepare(`
         SELECT id FROM conversations
         WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?
       `).get(listingId, buyerId, sellerId);
       if (!conversation) throw Object.assign(new Error('Conversation not found'), { status: 404 });
-      const openSale = db.prepare(`
+      const openSale = db.sync.prepare(`
         SELECT id FROM sales WHERE listing_id = ? AND status = 'awaiting_confirmation'
       `).get(listingId);
       if (openSale) throw Object.assign(new Error('A purchase is already in progress for this listing'), { status: 409 });
-      const pendingOffer = db.prepare(`
+      const pendingOffer = db.sync.prepare(`
         SELECT id FROM offers WHERE listing_id = ? AND buyer_id = ? AND seller_id = ? AND status = 'pending'
       `).get(listingId, buyerId, sellerId);
       if (pendingOffer) throw Object.assign(new Error('You already have an offer waiting for a response'), { status: 409 });
 
       const id = uuidv4();
-      db.prepare(`
+      db.sync.prepare(`
         INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount)
         VALUES (?, ?, ?, ?, ?)
       `).run(id, listingId, buyerId, sellerId, amount);
-      return db.prepare('SELECT * FROM offers WHERE id = ?').get(id);
+      return db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(id);
     });
     return create();
   }
 
   static respondToOffer(offerId, sellerId, action) {
-    const respond = db.transaction(() => {
-      const offer = db.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
+    const respond = db.sync.transaction(() => {
+      const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
       if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
       if (offer.seller_id !== sellerId) throw Object.assign(new Error('Only the seller can respond to this offer'), { status: 403 });
       if (offer.status !== 'pending') throw Object.assign(new Error('This offer is no longer pending'), { status: 409 });
 
       if (action === 'decline') {
-        db.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
-        return { offer: db.prepare('SELECT * FROM offers WHERE id = ?').get(offerId), sale: null };
+        db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+        return { offer: db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId), sale: null };
       }
 
-      const listing = db.prepare('SELECT status FROM listings WHERE id = ?').get(offer.listing_id);
+      const listing = db.sync.prepare('SELECT status FROM listings WHERE id = ?').get(offer.listing_id);
       if (listing?.status !== 'active') {
         throw Object.assign(new Error('This listing is no longer available'), { status: 409 });
       }
-      const openSale = db.prepare(`
+      const openSale = db.sync.prepare(`
         SELECT id FROM sales WHERE listing_id = ? AND status = 'awaiting_confirmation'
       `).get(offer.listing_id);
       if (openSale) throw Object.assign(new Error('A purchase is already in progress for this listing'), { status: 409 });
 
       const saleId = uuidv4();
-      db.prepare("UPDATE offers SET status = 'accepted', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
-      db.prepare(`
+      db.sync.prepare("UPDATE offers SET status = 'accepted', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+      db.sync.prepare(`
         INSERT INTO sales (id, offer_id, listing_id, buyer_id, seller_id)
         VALUES (?, ?, ?, ?, ?)
       `).run(saleId, offer.id, offer.listing_id, offer.buyer_id, offer.seller_id);
       return {
-        offer: db.prepare('SELECT * FROM offers WHERE id = ?').get(offerId),
-        sale: db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId),
+        offer: db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId),
+        sale: db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId),
       };
     });
     return respond();
   }
 
   static confirmPurchase(saleId, userId) {
-    const confirm = db.transaction(() => {
-      const sale = db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
+    const confirm = db.sync.transaction(() => {
+      const sale = db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
       if (!sale) throw Object.assign(new Error('Sale not found'), { status: 404 });
       if (userId !== sale.buyer_id && userId !== sale.seller_id) {
         throw Object.assign(new Error('You are not part of this sale'), { status: 403 });
@@ -175,24 +175,24 @@ class Sale {
       if (sale.status === 'completed') return sale;
 
       const confirmationColumn = userId === sale.buyer_id ? 'buyer_confirmed_at' : 'seller_confirmed_at';
-      db.prepare(`
+      db.sync.prepare(`
         UPDATE sales SET ${confirmationColumn} = COALESCE(${confirmationColumn}, CURRENT_TIMESTAMP)
         WHERE id = ? AND status = 'awaiting_confirmation'
       `).run(saleId);
 
-      const updatedSale = db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
+      const updatedSale = db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
       if (updatedSale.buyer_confirmed_at && updatedSale.seller_confirmed_at) {
-        db.prepare(`
+        db.sync.prepare(`
           UPDATE sales SET status = 'completed', completed_at = CURRENT_TIMESTAMP
           WHERE id = ? AND status = 'awaiting_confirmation'
         `).run(saleId);
-        db.prepare("UPDATE listings SET status = 'sold', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(sale.listing_id);
-        db.prepare(`
+        db.sync.prepare("UPDATE listings SET status = 'sold', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(sale.listing_id);
+        db.sync.prepare(`
           UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP
           WHERE listing_id = ? AND status = 'pending'
         `).run(sale.listing_id);
       }
-      return db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
+      return db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
     });
     return confirm();
   }
@@ -205,8 +205,8 @@ class Sale {
       throw Object.assign(new Error('Review comments must be 1000 characters or fewer'), { status: 400 });
     }
 
-    const publish = db.transaction(() => {
-      const sale = db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
+    const publish = db.sync.transaction(() => {
+      const sale = db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
       if (!sale) throw Object.assign(new Error('Sale not found'), { status: 404 });
       if (sale.status !== 'completed') {
         throw Object.assign(new Error('Reviews are available after both people confirm the purchase'), { status: 409 });
@@ -217,10 +217,10 @@ class Sale {
           ? sale.seller_id
           : null;
       if (!revieweeId) throw Object.assign(new Error('You are not part of this sale'), { status: 403 });
-      const existing = db.prepare('SELECT id FROM reviews WHERE sale_id = ? AND reviewer_id = ?').get(saleId, reviewerId);
+      const existing = db.sync.prepare('SELECT id FROM reviews WHERE sale_id = ? AND reviewer_id = ?').get(saleId, reviewerId);
       if (existing) throw Object.assign(new Error('You have already reviewed this sale'), { status: 409 });
       if (reviewerId === sale.buyer_id) {
-        const sellerReview = db.prepare(`
+        const sellerReview = db.sync.prepare(`
           SELECT id FROM reviews WHERE sale_id = ? AND reviewer_id = ?
         `).get(saleId, sale.seller_id);
         if (!sellerReview) {
@@ -229,11 +229,11 @@ class Sale {
       }
 
       const id = uuidv4();
-      db.prepare(`
+      db.sync.prepare(`
         INSERT INTO reviews (id, sale_id, reviewer_id, reviewee_id, rating, comment)
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(id, saleId, reviewerId, revieweeId, rating, comment);
-      return db.prepare(`
+      return db.sync.prepare(`
         SELECT r.*, u.name AS reviewer_name, u.avatar AS reviewer_avatar
         FROM reviews r
         JOIN users u ON u.id = r.reviewer_id
@@ -244,12 +244,12 @@ class Sale {
   }
 
   static getReviewsForUser(userId, limit = 50) {
-    const summary = db.prepare(`
+    const summary = db.sync.prepare(`
       SELECT COUNT(*) AS count, AVG(rating) AS average
       FROM reviews
       WHERE reviewee_id = ?
     `).get(userId);
-    const reviews = db.prepare(`
+    const reviews = db.sync.prepare(`
       SELECT r.id, r.rating, r.comment, r.created_at,
              u.id AS reviewer_id, u.name AS reviewer_name, u.avatar AS reviewer_avatar,
              l.id AS listing_id, l.title AS listing_title

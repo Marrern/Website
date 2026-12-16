@@ -50,79 +50,79 @@ class User {
       )
     `);
     stmt.run();
-    const columns = db.prepare('PRAGMA table_info(users)').all();
+    const columns = db.sync.prepare('PRAGMA table_info(users)').all();
     if (!columns.some((column) => column.name === 'phone_visible')) {
-      db.prepare('ALTER TABLE users ADD COLUMN phone_visible INTEGER DEFAULT 0').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN phone_visible INTEGER DEFAULT 0').run();
     }
     if (!columns.some((column) => column.name === 'email_visible')) {
-      db.prepare('ALTER TABLE users ADD COLUMN email_visible INTEGER DEFAULT 0').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN email_visible INTEGER DEFAULT 0').run();
     }
     if (!columns.some((column) => column.name === 'location_visible')) {
-      db.prepare('ALTER TABLE users ADD COLUMN location_visible INTEGER DEFAULT 1').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN location_visible INTEGER DEFAULT 1').run();
     }
     if (!columns.some((column) => column.name === 'email_verified')) {
-      db.prepare('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1').run();
     }
     if (!columns.some((column) => column.name === 'is_admin')) {
-      db.prepare('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0').run();
     }
     if (!columns.some((column) => column.name === 'is_owner')) {
-      db.prepare('ALTER TABLE users ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0').run();
     }
     if (!columns.some((column) => column.name === 'is_suspended')) {
-      db.prepare('ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0').run();
     }
     if (!columns.some((column) => column.name === 'suspension_reason')) {
-      db.prepare('ALTER TABLE users ADD COLUMN suspension_reason TEXT').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN suspension_reason TEXT').run();
     }
     if (!columns.some((column) => column.name === 'auth_provider')) {
-      db.prepare("ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local'").run();
+      db.sync.prepare("ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local'").run();
     }
     if (!columns.some((column) => column.name === 'google_id')) {
-      db.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run();
     }
     if (!columns.some((column) => column.name === 'banner')) {
-      db.prepare('ALTER TABLE users ADD COLUMN banner TEXT').run();
+      db.sync.prepare('ALTER TABLE users ADD COLUMN banner TEXT').run();
     }
-    db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL').run();
+    db.sync.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL').run();
 
     if (process.env.OWNER_EMAILS !== undefined) {
       const ownerEmails = [...this.configuredOwnerEmails()];
       if (ownerEmails.length > 0) {
-        db.prepare(`UPDATE users SET is_owner = CASE WHEN LOWER(email) IN (${ownerEmails.map(() => '?').join(', ')}) THEN 1 ELSE 0 END`)
+        db.sync.prepare(`UPDATE users SET is_owner = CASE WHEN LOWER(email) IN (${ownerEmails.map(() => '?').join(', ')}) THEN 1 ELSE 0 END`)
           .run(...ownerEmails);
       } else {
-        db.prepare('UPDATE users SET is_owner = 0').run();
+        db.sync.prepare('UPDATE users SET is_owner = 0').run();
       }
     }
 
     if (process.env.ADMIN_EMAILS !== undefined) {
       const adminEmails = [...this.configuredAdminEmails()];
       if (adminEmails.length > 0) {
-        db.prepare(`UPDATE users SET is_admin = CASE WHEN is_owner = 1 OR LOWER(email) IN (${adminEmails.map(() => '?').join(', ')}) THEN 1 ELSE 0 END`)
+        db.sync.prepare(`UPDATE users SET is_admin = CASE WHEN is_owner = 1 OR LOWER(email) IN (${adminEmails.map(() => '?').join(', ')}) THEN 1 ELSE 0 END`)
           .run(...adminEmails);
       } else {
-        db.prepare('UPDATE users SET is_admin = is_owner').run();
+        db.sync.prepare('UPDATE users SET is_admin = is_owner').run();
       }
     } else {
-      db.prepare('UPDATE users SET is_admin = 1 WHERE is_owner = 1').run();
+      db.sync.prepare('UPDATE users SET is_admin = 1 WHERE is_owner = 1').run();
     }
   }
 
   static findByEmail(email) {
-    return db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
+    return db.sync.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
   }
 
   static findByGoogleId(googleId) {
-    return db.prepare('SELECT * FROM users WHERE google_id = ?').get(googleId);
+    return db.sync.prepare('SELECT * FROM users WHERE google_id = ?').get(googleId);
   }
 
   static findById(id) {
-    return db.prepare('SELECT id, name, email, phone, location, avatar, banner, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
+    return db.sync.prepare('SELECT id, name, email, phone, location, avatar, banner, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
   }
 
   static getSalesStats(userId) {
-    const sales = db.prepare(`
+    const sales = db.sync.prepare(`
       SELECT COUNT(*) as count, SUM(o.amount) as total_revenue
       FROM sales s
       JOIN offers o ON o.id = s.offer_id
@@ -135,7 +135,7 @@ class User {
   }
 
   static getPurchasesStats(userId) {
-    const purchases = db.prepare(`
+    const purchases = db.sync.prepare(`
       SELECT COUNT(*) as count, SUM(o.amount) as total_spent
       FROM sales s
       JOIN offers o ON o.id = s.offer_id
@@ -159,15 +159,15 @@ class User {
       if (!existing.email_verified) {
         // Invalidate any unverified local password so a pre-registered account cannot be claimed without owning the inbox.
         const replacementHash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
-        db.prepare(`
+        db.sync.prepare(`
           UPDATE users
           SET password = ?, auth_provider = 'google', google_id = ?, email_verified = 1,
               avatar = COALESCE(NULLIF(avatar, ''), ?), updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
         `).run(replacementHash, googleId, avatar || null, existing.id);
-        db.prepare('DELETE FROM email_verification_tokens WHERE user_id = ?').run(existing.id);
+        db.sync.prepare('DELETE FROM email_verification_tokens WHERE user_id = ?').run(existing.id);
       } else {
-        db.prepare(`
+        db.sync.prepare(`
           UPDATE users
           SET google_id = COALESCE(google_id, ?),
               avatar = COALESCE(NULLIF(avatar, ''), ?),
@@ -182,7 +182,7 @@ class User {
     const randomPassword = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
     const isOwner = this.configuredOwnerEmails().has(normalizedEmail) ? 1 : 0;
     const isAdmin = isOwner || this.configuredAdminEmails().has(normalizedEmail) ? 1 : 0;
-    db.prepare(`
+    db.sync.prepare(`
       INSERT INTO users (id, name, email, password, phone, location, avatar, email_verified, is_admin, is_owner, auth_provider, google_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'google', ?)
     `).run(id, displayName, normalizedEmail, randomPassword, '', 'Malta', avatar || null, isAdmin, isOwner, googleId);
@@ -205,7 +205,7 @@ class User {
 
   static findForModeration(search = '') {
     const query = typeof search === 'string' ? search.trim() : '';
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT id, name, email, is_admin, is_owner, is_suspended, suspension_reason, created_at
       FROM users
       WHERE (? = '' OR name LIKE ? OR email LIKE ?)
@@ -215,7 +215,7 @@ class User {
   }
 
   static setSuspended(id, suspended, reason = null) {
-    const result = db.prepare(`
+    const result = db.sync.prepare(`
       UPDATE users
       SET is_suspended = ?, suspension_reason = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND is_admin = 0
@@ -224,7 +224,7 @@ class User {
   }
 
   static setAdmin(id, isAdmin) {
-    const result = db.prepare(`
+    const result = db.sync.prepare(`
       UPDATE users
       SET is_admin = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND is_owner = 0
@@ -247,7 +247,7 @@ class User {
       'location_visible',
     ]);
     const currentUser = Object.prototype.hasOwnProperty.call(updates, 'phone')
-      ? db.prepare('SELECT phone FROM users WHERE id = ?').get(id)
+      ? db.sync.prepare('SELECT phone FROM users WHERE id = ?').get(id)
       : null;
     const phoneChanged = currentUser
       && User.normalizePhone(currentUser.phone) !== User.normalizePhone(updates.phone);
@@ -267,7 +267,7 @@ class User {
   }
 
   static setVerifiedPhone(id, phone) {
-    const result = db.prepare(`
+    const result = db.sync.prepare(`
       UPDATE users
       SET phone = ?, is_verified = 1, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?

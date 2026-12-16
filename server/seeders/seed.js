@@ -229,8 +229,8 @@ function runSeed() {
     }
   }
 
-  const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
-  const listingCount = db.prepare('SELECT COUNT(*) AS count FROM listings').get().count;
+  const userCount = db.sync.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+  const listingCount = db.sync.prepare('SELECT COUNT(*) AS count FROM listings').get().count;
   console.log(`Database now contains ${userCount} users and ${listingCount} listings.`);
   console.log('Demo logins created by this script use password: DemoOnly-123!');
 }

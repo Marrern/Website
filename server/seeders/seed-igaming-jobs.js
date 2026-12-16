@@ -868,13 +868,13 @@ function runSeed() {
   }
 
   // Delete existing igaming job listings first
-  const existingJobs = db.prepare(`
+  const existingJobs = db.sync.prepare(`
     SELECT id FROM listings WHERE category_id = ? AND id LIKE 'igaming-job-%'
   `).all(igamingCategory.id);
   
   if (existingJobs.length > 0) {
     const deleteStmt = db.prepare('DELETE FROM listings WHERE id = ?');
-    const tx = db.transaction((jobs) => {
+    const tx = db.sync.transaction((jobs) => {
       for (const job of jobs) {
         deleteStmt.run(job.id);
       }

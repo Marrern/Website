@@ -4,7 +4,7 @@ const AuditLog = require('./AuditLog');
 
 class ModerationAction {
   static createTable() {
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS moderation_actions (
         id TEXT PRIMARY KEY,
         admin_id TEXT NOT NULL,
@@ -16,12 +16,12 @@ class ModerationAction {
         FOREIGN KEY (admin_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_moderation_actions_target ON moderation_actions(target_type, target_id, created_at DESC)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_moderation_actions_target ON moderation_actions(target_type, target_id, created_at DESC)').run();
   }
 
   static create({ adminId, action, targetType, targetId, reason }) {
     const id = uuidv4();
-    const result = db.prepare(`
+    const result = db.sync.prepare(`
       INSERT INTO moderation_actions (id, admin_id, action, target_type, target_id, reason)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(id, adminId, action, targetType, targetId, reason || null);

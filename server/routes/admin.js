@@ -72,14 +72,14 @@ function handleModerationError(res, error) {
 
 router.get('/overview', adminOnly, (req, res) => {
   try {
-    const pendingReports = db.prepare("SELECT COUNT(*) AS count FROM listing_reports WHERE status = 'pending'").get().count;
-    const activeListings = db.prepare(`
+    const pendingReports = db.sync.prepare("SELECT COUNT(*) AS count FROM listing_reports WHERE status = 'pending'").get().count;
+    const activeListings = db.sync.prepare(`
       SELECT COUNT(*) AS count
       FROM listings l
       JOIN users u ON u.id = l.seller_id
       WHERE l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
     `).get().count;
-    const suspendedUsers = db.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended = 1').get().count;
+    const suspendedUsers = db.sync.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended = 1').get().count;
     return res.json({ pendingReports, activeListings, suspendedUsers });
   } catch (error) {
     console.error(error);
@@ -100,7 +100,7 @@ router.get('/reports', adminOnly, (req, res) => {
   }
 });
 
-router.patch('/reports/:id', adminOnly, (req, res) => {
+router.patch('/reports/:id', adminOnly, async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { action, note } = body;
   if (!['dismiss', 'remove_listing', 'suspend_seller'].includes(action)) {
@@ -111,7 +111,7 @@ router.patch('/reports/:id', adminOnly, (req, res) => {
   }
 
   try {
-    const result = db.transaction(() => {
+    const result = await db.sync.transaction(() => {
       const report = ListingReport.findById(req.params.id);
       if (!report || report.status !== 'pending') {
         throw moderationError('This report has already been reviewed or no longer exists.');
@@ -175,7 +175,7 @@ router.get('/listings', adminOnly, (req, res) => {
   }
 });
 
-router.patch('/listings/:id', adminOnly, (req, res) => {
+router.patch('/listings/:id', adminOnly, async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { status, reason } = body;
   if (!['active', 'removed'].includes(status)) {
@@ -185,7 +185,7 @@ router.patch('/listings/:id', adminOnly, (req, res) => {
     return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
   }
   try {
-    const result = db.transaction(() => {
+    const result = await db.sync.transaction(() => {
       const listing = Listing.findById(req.params.id);
       if (!listing) throw moderationError('Listing not found.');
       const updatedListing = Listing.setModerationStatus(listing.id, status);
@@ -218,7 +218,7 @@ router.get('/users', adminOnly, (req, res) => {
   }
 });
 
-router.patch('/users/:id', adminOnly, (req, res) => {
+router.patch('/users/:id', adminOnly, async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { suspended, reason } = body;
   if (typeof suspended !== 'boolean') {
@@ -228,7 +228,7 @@ router.patch('/users/:id', adminOnly, (req, res) => {
     return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
   }
   try {
-    const result = db.transaction(() => {
+    const result = await db.sync.transaction(() => {
       const target = User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_admin || target.id === req.user.id) {
@@ -260,7 +260,7 @@ router.patch('/users/:id', adminOnly, (req, res) => {
   }
 });
 
-router.patch('/users/:id/role', ownerOnly, (req, res) => {
+router.patch('/users/:id/role', ownerOnly, async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { is_admin: isAdmin, reason } = body;
   if (typeof isAdmin !== 'boolean') {
@@ -270,7 +270,7 @@ router.patch('/users/:id/role', ownerOnly, (req, res) => {
     return res.status(400).json({ message: 'Provide a reason between 3 and 500 characters.' });
   }
   try {
-    const result = db.transaction(() => {
+    const result = await db.sync.transaction(() => {
       const target = User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_owner || target.id === req.user.id) {

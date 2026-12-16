@@ -3,7 +3,7 @@ const Listing = require('./Listing');
 
 class Favorite {
   static createTable() {
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS favorites (
         user_id TEXT NOT NULL,
         listing_id TEXT NOT NULL,
@@ -16,7 +16,7 @@ class Favorite {
   }
 
   static findByUser(userId) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT l.*, u.name AS seller_name, u.location AS seller_location,
              u.is_verified AS seller_verified, c.name AS category_name, c.slug AS category_slug,
              parent.name AS parent_category_name, parent.slug AS parent_category_slug,
@@ -32,19 +32,19 @@ class Favorite {
   }
 
   static add(userId, listingId) {
-    return db.prepare(`
+    return db.sync.prepare(`
       INSERT OR IGNORE INTO favorites (user_id, listing_id)
       VALUES (?, ?)
     `).run(userId, listingId);
   }
 
   static remove(userId, listingId) {
-    return db.prepare('DELETE FROM favorites WHERE user_id = ? AND listing_id = ?')
+    return db.sync.prepare('DELETE FROM favorites WHERE user_id = ? AND listing_id = ?')
       .run(userId, listingId);
   }
 
   static findUserIdsForListing(listingId) {
-    return db.prepare('SELECT user_id FROM favorites WHERE listing_id = ?').all(listingId)
+    return db.sync.prepare('SELECT user_id FROM favorites WHERE listing_id = ?').all(listingId)
       .map(({ user_id }) => user_id);
   }
 }

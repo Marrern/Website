@@ -158,32 +158,32 @@ class Listing {
       )
     `);
     stmt.run();
-    const columns = db.prepare('PRAGMA table_info(listings)').all();
+    const columns = db.sync.prepare('PRAGMA table_info(listings)').all();
     if (!columns.some((column) => column.name === 'vehicle_details')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN vehicle_details TEXT').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN vehicle_details TEXT').run();
     }
     if (!columns.some((column) => column.name === 'attributes')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN attributes TEXT').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN attributes TEXT').run();
     }
     if (!columns.some((column) => column.name === 'location_latitude')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN location_latitude REAL').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN location_latitude REAL').run();
     }
     if (!columns.some((column) => column.name === 'location_longitude')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN location_longitude REAL').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN location_longitude REAL').run();
     }
     if (!columns.some((column) => column.name === 'expires_at')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN expires_at DATETIME').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN expires_at DATETIME').run();
     }
     if (!columns.some((column) => column.name === 'expiration_notice_sent_at')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN expiration_notice_sent_at DATETIME').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN expiration_notice_sent_at DATETIME').run();
     }
     if (!columns.some((column) => column.name === 'expired_at')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN expired_at DATETIME').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN expired_at DATETIME').run();
     }
     if (!columns.some((column) => column.name === 'original_price')) {
-      db.prepare('ALTER TABLE listings ADD COLUMN original_price REAL').run();
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN original_price REAL').run();
     }
-    db.prepare(`
+    db.sync.prepare(`
       UPDATE listings
       SET expires_at = CASE
         WHEN status IN ('sold', 'unavailable', 'removed', 'deleted') THEN NULL
@@ -191,7 +191,7 @@ class Listing {
       END
       WHERE expires_at IS NULL
     `).run();
-    const listingsWithoutCoordinates = db.prepare(`
+    const listingsWithoutCoordinates = db.sync.prepare(`
       SELECT id, location
       FROM listings
       WHERE location_latitude IS NULL AND location_longitude IS NULL
@@ -200,15 +200,15 @@ class Listing {
       UPDATE listings SET location_latitude = ?, location_longitude = ?
       WHERE id = ? AND location_latitude IS NULL AND location_longitude IS NULL
     `);
-    const backfillLegacyCoordinates = db.transaction(() => {
+    const backfillLegacyCoordinates = db.sync.transaction(() => {
       listingsWithoutCoordinates.forEach((listing) => {
         const centroid = getLegacyLocalityCentroid(listing.location);
         if (centroid) updateCoordinates.run(centroid.latitude, centroid.longitude, listing.id);
       });
     });
     backfillLegacyCoordinates();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_listings_category_status_created ON listings(category_id, status, created_at)').run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_listings_status_expires_at ON listings(status, expires_at)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_listings_category_status_created ON listings(category_id, status, created_at)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_listings_status_expires_at ON listings(status, expires_at)').run();
   }
 
   static findAll({
@@ -266,7 +266,7 @@ class Listing {
     query += ' LIMIT ? OFFSET ?';
     params.push(parseInt(limit), (parseInt(page) - 1) * parseInt(limit));
 
-    return db.prepare(query).all(...params).map((listing) => this.parseImages(listing));
+    return db.sync.prepare(query).all(...params).map((listing) => this.parseImages(listing));
   }
 
   static count({ category, search, minPrice, maxPrice, location, island, latitude, longitude, radius } = {}) {
@@ -299,11 +299,11 @@ class Listing {
     }
     query = appendLocationFilters(query, params, { location, island, latitude, longitude, radius }, 'l');
 
-    return db.prepare(query).get(...params).count;
+    return db.sync.prepare(query).get(...params).count;
   }
 
   static findById(id) {
-    const listing = db.prepare(`
+    const listing = db.sync.prepare(`
       SELECT l.*, u.name as seller_name, u.location as seller_location, u.phone as seller_phone,
              u.email as seller_email, u.phone_visible as seller_phone_visible, u.email_visible as seller_email_visible,
              u.location_visible as seller_location_visible, u.avatar as seller_avatar, u.is_verified as seller_verified,
@@ -325,16 +325,16 @@ class Listing {
   }
 
   static incrementViews(id) {
-    db.prepare('UPDATE listings SET views = views + 1 WHERE id = ?').run(id);
+    db.sync.prepare('UPDATE listings SET views = views + 1 WHERE id = ?').run(id);
   }
 
   static setModerationStatus(id, status) {
     const result = status === 'removed'
-      ? db.prepare(`
+      ? db.sync.prepare(`
         UPDATE listings SET status = 'removed', updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND status = 'active'
       `).run(id)
-      : db.prepare(`
+      : db.sync.prepare(`
         UPDATE listings SET status = 'active', updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND status = 'removed'
       `).run(id);
@@ -344,7 +344,7 @@ class Listing {
   static setSellerStatus(id, sellerId, status) {
     let result;
     if (status === 'active') {
-      result = db.prepare(`
+      result = db.sync.prepare(`
         UPDATE listings
         SET status = 'active', expires_at = datetime('now', '+30 days'),
             expiration_notice_sent_at = NULL, expired_at = NULL,
@@ -352,7 +352,7 @@ class Listing {
         WHERE id = ? AND seller_id = ? AND status = 'unavailable'
       `).run(id, sellerId);
     } else {
-      result = db.prepare(`
+      result = db.sync.prepare(`
         UPDATE listings
         SET status = ?, expires_at = NULL, expiration_notice_sent_at = NULL,
             expired_at = NULL, updated_at = CURRENT_TIMESTAMP
@@ -363,7 +363,7 @@ class Listing {
   }
 
   static renew(id, sellerId) {
-    const result = db.prepare(`
+    const result = db.sync.prepare(`
       UPDATE listings
       SET status = 'active', expires_at = datetime('now', '+30 days'),
           expiration_notice_sent_at = NULL, expired_at = NULL,
@@ -379,7 +379,7 @@ class Listing {
   static findForModeration({ status = 'active', search = '' } = {}) {
     const validStatus = ['active', 'removed', 'sold', 'unavailable', 'expired', 'deleted'].includes(status) ? status : 'active';
     const query = typeof search === 'string' ? search.trim() : '';
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT l.*, u.name AS seller_name, u.email AS seller_email,
              u.is_suspended AS seller_suspended,
              c.name AS category_name, c.slug AS category_slug,
@@ -502,7 +502,7 @@ class Listing {
     const publicVisibilityFilter = publicView
       ? "AND l.status NOT IN ('removed', 'unavailable', 'expired', 'deleted') AND COALESCE(u.is_suspended, 0) = 0"
       : '';
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT l.*, c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug
       FROM listings l
@@ -517,7 +517,7 @@ class Listing {
   }
 
   static findRecent(limit = 10) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT l.*, u.name as seller_name, u.location as seller_location,
              c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug

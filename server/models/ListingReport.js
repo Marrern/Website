@@ -3,7 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 
 class ListingReport {
   static createTable() {
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS listing_reports (
         id TEXT PRIMARY KEY,
         listing_id TEXT NOT NULL,
@@ -19,21 +19,21 @@ class ListingReport {
         FOREIGN KEY (reporter_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_listing_reports_status_created ON listing_reports(status, created_at)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_listing_reports_status_created ON listing_reports(status, created_at)').run();
   }
 
   static create({ listingId, reporterId, reason, details }) {
     const id = uuidv4();
-    db.prepare(`
+    db.sync.prepare(`
       INSERT INTO listing_reports (id, listing_id, reporter_id, reason, details)
       VALUES (?, ?, ?, ?, ?)
     `).run(id, listingId, reporterId, reason, details || null);
-    return db.prepare('SELECT * FROM listing_reports WHERE id = ?').get(id);
+    return db.sync.prepare('SELECT * FROM listing_reports WHERE id = ?').get(id);
   }
 
   static findAll(status = 'pending') {
     const validStatus = ['pending', 'dismissed', 'actioned'].includes(status) ? status : 'pending';
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT r.*, l.title AS listing_title, l.status AS listing_status,
              l.seller_id, seller.name AS seller_name,
              reporter.name AS reporter_name, reporter.email AS reporter_email,
@@ -50,11 +50,11 @@ class ListingReport {
   }
 
   static findById(id) {
-    return db.prepare('SELECT * FROM listing_reports WHERE id = ?').get(id);
+    return db.sync.prepare('SELECT * FROM listing_reports WHERE id = ?').get(id);
   }
 
   static resolve(id, moderatorId, status, note) {
-    return db.prepare(`
+    return db.sync.prepare(`
       UPDATE listing_reports
       SET status = ?, moderator_id = ?, moderator_note = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND status = 'pending'

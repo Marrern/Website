@@ -1,0 +1,13 @@
+id,admin_id,action,target_type,target_id,reason,created_at
+a8fbcb72-33e9-4c91-af76-746191ce6067,demo-user-01,dismiss_report,report,f0017569-2ebb-4a5c-9327-84286b163efb,misleading,2026-12-15 12:35:21
+e4dedc4c-0f6e-4d70-b51e-09c14ef5560e,demo-user-01,suspend_user,report,8a7078bf-82fe-480f-b227-463a8dfeaa10,Suspended after a listing report.,2026-12-15 12:53:49
+0cf6edef-1a17-4e0b-8796-02ea750e6c99,demo-user-01,dismiss_report,report,efdc05f1-a75a-4d2a-a80a-9633725ab4a1,suspected_scam,2026-12-15 18:11:03
+f5d76487-a259-4345-af94-5be9ce1fe307,demo-user-01,suspend_user,user,demo-user-02,Test suspension reason,2026-12-15 19:55:37
+cfc12fad-0d80-4b0e-8247-ce256dd42ede,demo-user-01,restore_user,user,demo-user-02,Test restore reason,2026-12-15 19:55:42
+ad47b9a5-e950-4f0c-b014-2a91201bd471,demo-user-01,suspend_user,user,demo-user-03,Testing suspension from UI,2026-12-15 19:59:23
+a7a2361b-7190-4abb-90f2-d38ebb2072cd,demo-user-01,restore_user,user,demo-user-03,Testing restore from UI,2026-12-15 19:59:33
+d87e7ad0-25ca-4b5b-b188-64ee6bd34183,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,suspend_user,user,demo-user-03,Testing suspension from owner,2026-12-15 20:04:01
+215a3f50-0d6b-478f-b573-599ae5ae01f6,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,restore_user,user,demo-user-03,Testing restore from owner,2026-12-15 20:04:13
+6fe5db34-73c6-478a-a65c-385a6246b0cd,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,suspend_user,user,demo-user-03,Testing suspension from owner via proxy,2026-12-15 20:05:11
+5c4f0200-1680-434c-8b32-632a6e136701,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,restore_user,user,demo-user-03,good,2026-12-15 20:07:01
+e7a20e53-70f5-4705-a137-95556b6cfe19,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,restore_user,user,demo-user-09,good,2026-12-15 20:07:12

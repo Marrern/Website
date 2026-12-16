@@ -3,7 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 
 class Message {
   static createTable() {
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS messages (
         id TEXT PRIMARY KEY,
         listing_id TEXT NOT NULL,
@@ -17,7 +17,7 @@ class Message {
         FOREIGN KEY (receiver_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
         listing_id TEXT NOT NULL,
@@ -30,7 +30,7 @@ class Message {
         FOREIGN KEY (seller_id) REFERENCES users(id)
       )
     `).run();
-    db.prepare(`
+    db.sync.prepare(`
       INSERT OR IGNORE INTO conversations (id, listing_id, buyer_id, seller_id, created_at)
       SELECT MIN(m.id), m.listing_id,
              CASE WHEN m.sender_id = l.seller_id THEN m.receiver_id ELSE m.sender_id END,
@@ -46,7 +46,7 @@ class Message {
 
   static createConversation(listingId, buyerId, sellerId) {
     const id = uuidv4();
-    db.prepare(`
+    db.sync.prepare(`
       INSERT INTO conversations (id, listing_id, buyer_id, seller_id)
       VALUES (?, ?, ?, ?)
       ON CONFLICT (listing_id, buyer_id, seller_id) DO NOTHING
@@ -55,7 +55,7 @@ class Message {
   }
 
   static findConversationByListing(listingId, buyerId, sellerId) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT c.id, c.listing_id, c.buyer_id, c.seller_id, c.created_at,
              l.title as listing_title, l.images as listing_images,
              buyer.name as buyer_name, seller.name as seller_name,
@@ -79,7 +79,7 @@ class Message {
   }
 
   static findById(id) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT m.*, u.name as sender_name
       FROM messages m
       JOIN users u ON m.sender_id = u.id
@@ -88,7 +88,7 @@ class Message {
   }
 
   static findConversation(listingId, userId1, userId2, { page = 1, limit = 50 } = {}) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT m.*, u.name as sender_name
       FROM messages m
       JOIN users u ON m.sender_id = u.id
@@ -102,7 +102,7 @@ class Message {
   }
 
   static findConversationsByUser(userId) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT c.id, c.listing_id, c.buyer_id, c.seller_id,
              l.title as listing_title, l.images as listing_images,
              CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END as other_user_id,
@@ -128,11 +128,11 @@ class Message {
   }
 
   static markAsRead(messageId, userId) {
-    return db.prepare('UPDATE messages SET is_read = 1 WHERE id = ? AND receiver_id = ?').run(messageId, userId);
+    return db.sync.prepare('UPDATE messages SET is_read = 1 WHERE id = ? AND receiver_id = ?').run(messageId, userId);
   }
 
   static unreadCount(userId) {
-    return db.prepare('SELECT COUNT(*) as count FROM messages WHERE receiver_id = ? AND is_read = 0').get(userId).count;
+    return db.sync.prepare('SELECT COUNT(*) as count FROM messages WHERE receiver_id = ? AND is_read = 0').get(userId).count;
   }
 }
 

@@ -315,7 +315,7 @@ router.get('/recent', (req, res) => {
   }
 });
 
-router.post('/:id/report', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/:id/report', authMiddleware, auditLogMiddleware, async (req, res) => {
   const allowedReasons = ['suspected_scam', 'prohibited_item', 'misleading', 'duplicate', 'other'];
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { reason, details } = body;
@@ -335,7 +335,7 @@ router.post('/:id/report', authMiddleware, auditLogMiddleware, (req, res) => {
   }
 
   try {
-    const report = db.transaction(() => {
+    const report = await db.sync.transaction(() => {
       const createdReport = ListingReport.create({
         listingId: listing.id,
         reporterId: req.user.id,
@@ -372,7 +372,7 @@ router.patch('/:id/status', authMiddleware, auditLogMiddleware, (req, res) => {
     if (!listing) return res.status(404).json({ message: 'Listing not found.' });
     if (listing.seller_id !== req.user.id) return res.status(403).json({ message: 'You can only change your own listings.' });
 
-    const openSale = db.prepare(`
+    const openSale = db.sync.prepare(`
       SELECT id FROM sales WHERE listing_id = ? AND status = 'awaiting_confirmation'
     `).get(listing.id);
     if (openSale) {
@@ -396,7 +396,7 @@ router.post('/:id/renew', authMiddleware, auditLogMiddleware, (req, res) => {
     if (!listing) return res.status(404).json({ message: 'Listing not found.' });
     if (listing.seller_id !== req.user.id) return res.status(403).json({ message: 'You can only renew your own listings.' });
     if (listing.status === 'deleted'
-      || (listing.expires_at && db.prepare("SELECT datetime(?) <= datetime('now', '-3 days') AS expired").get(listing.expires_at).expired)) {
+      || (listing.expires_at && db.sync.prepare("SELECT datetime(?) <= datetime('now', '-3 days') AS expired").get(listing.expires_at).expired)) {
       return res.status(410).json({ message: 'The renewal period has ended. Create a new listing instead.' });
     }
 
@@ -439,7 +439,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
   body('images').optional().isArray(),
   body('vehicle_details').optional({ nullable: true }).isObject().withMessage('Vehicle details must be an object'),
   body('attributes').optional({ nullable: true }).isObject().withMessage('Listing details must be an object')
-], (req, res) => {
+], async (req, res) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -493,7 +493,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       seller_id: req.user.id
     };
 
-    const listing = db.transaction(() => {
+    const listing = await db.sync.transaction(() => {
       const created = Listing.create(listingData);
       SavedSearch.findMatchingListing(created).forEach((savedSearch) => {
         UserNotification.create({
@@ -514,7 +514,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 });
 
 // Update listing
-router.put('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
+router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const listing = Listing.findById(req.params.id);
     if (!listing) {
@@ -584,7 +584,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
       updates.attributes = attributeResult.attributes;
     }
 
-    const updated = db.transaction(() => {
+    const updated = await db.sync.transaction(() => {
       const result = Listing.update(req.params.id, updates, req.user.id);
       if (listing.status === 'active' && listing.price !== null && result?.price !== null
         && Number(result.price) < Number(listing.price)) {

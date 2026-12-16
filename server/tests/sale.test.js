@@ -10,7 +10,7 @@ process.env.DATABASE_PATH = path.join(temporaryDirectory, 'test.sqlite');
 const db = require('../config/database');
 const Sale = require('../models/Sale');
 
-db.exec(`
+db.sync.exec(`
   CREATE TABLE users (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

@@ -1,0 +1,2 @@
+id,offer_id,listing_id,buyer_id,seller_id,status,buyer_confirmed_at,seller_confirmed_at,created_at,completed_at
+2ec5c3b0-b91f-42c5-a739-35df52febdd2,4d07058f-6bec-4796-af17-e9dd4ae1fad4,57fb112c-4fd0-423c-8982-c94051b0bf26,02747a9b-4b0a-45c5-9004-bb7f258b6c78,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,completed,2026-12-16 00:18:33,2026-12-16 00:18:04,2026-12-16 00:17:57,2026-12-16 00:18:33

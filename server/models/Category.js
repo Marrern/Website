@@ -15,7 +15,7 @@ class Category {
       )
     `);
     stmt.run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON categories(parent_id)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON categories(parent_id)').run();
   }
 
   static ensureDefaults() {
@@ -202,7 +202,7 @@ class Category {
   }
 
   static findAll() {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM listings l
          JOIN users u ON u.id = l.seller_id
@@ -218,11 +218,11 @@ class Category {
   }
 
   static findById(id) {
-    return db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
+    return db.sync.prepare('SELECT * FROM categories WHERE id = ?').get(id);
   }
 
   static findBySlug(slug) {
-    return db.prepare('SELECT * FROM categories WHERE slug = ?').get(slug);
+    return db.sync.prepare('SELECT * FROM categories WHERE slug = ?').get(slug);
   }
 
   static create(categoryData) {
@@ -236,7 +236,7 @@ class Category {
   }
 
   static findSubcategories(parentId) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM listings l
          JOIN users u ON u.id = l.seller_id

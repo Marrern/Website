@@ -15,7 +15,7 @@ function distanceKm(latitudeA, longitudeA, latitudeB, longitudeB) {
 
 class SavedSearch {
   static createTable() {
-    db.prepare(`
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS saved_searches (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
@@ -26,11 +26,11 @@ class SavedSearch {
         UNIQUE (user_id, name)
       )
     `).run();
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_saved_searches_user ON saved_searches(user_id, created_at DESC)').run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_saved_searches_user ON saved_searches(user_id, created_at DESC)').run();
   }
 
   static findByUser(userId) {
-    return db.prepare(`
+    return db.sync.prepare(`
       SELECT id, name, filters, created_at
       FROM saved_searches
       WHERE user_id = ?
@@ -43,7 +43,7 @@ class SavedSearch {
 
   static create(userId, name, filters) {
     const id = uuidv4();
-    db.prepare(`
+    db.sync.prepare(`
       INSERT INTO saved_searches (id, user_id, name, filters)
       VALUES (?, ?, ?, ?)
     `).run(id, userId, name, JSON.stringify(filters));
@@ -51,7 +51,7 @@ class SavedSearch {
   }
 
   static findById(id, userId) {
-    const savedSearch = db.prepare(`
+    const savedSearch = db.sync.prepare(`
       SELECT id, name, filters, created_at
       FROM saved_searches
       WHERE id = ? AND user_id = ?
@@ -60,11 +60,11 @@ class SavedSearch {
   }
 
   static remove(id, userId) {
-    return db.prepare('DELETE FROM saved_searches WHERE id = ? AND user_id = ?').run(id, userId);
+    return db.sync.prepare('DELETE FROM saved_searches WHERE id = ? AND user_id = ?').run(id, userId);
   }
 
   static findMatchingListing(listing) {
-    const savedSearches = db.prepare('SELECT id, user_id, name, filters FROM saved_searches').all();
+    const savedSearches = db.sync.prepare('SELECT id, user_id, name, filters FROM saved_searches').all();
     return savedSearches.filter((savedSearch) => {
       if (savedSearch.user_id === listing.seller_id) return false;
       const filters = JSON.parse(savedSearch.filters);
