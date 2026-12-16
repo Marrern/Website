@@ -76,9 +76,15 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Suq API is running', database: db.engine });
+// Health check: verify the database is reachable, not just that Express is running.
+app.get('/api/health', async (req, res) => {
+  try {
+    await db.prepare('SELECT 1 AS ok').get();
+    res.json({ status: 'ok', message: 'Suq API is running', database: db.engine });
+  } catch (error) {
+    console.error('Health check database failure:', error.message);
+    res.status(503).json({ status: 'error', message: 'Database unavailable' });
+  }
 });
 
 app.use(express.static(clientBuildPath));
