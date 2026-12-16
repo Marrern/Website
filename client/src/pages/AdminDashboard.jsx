@@ -484,8 +484,12 @@ const AdminDashboard = () => {
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           {users.map((user) => (
             <article key={user.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 p-4 last:border-b-0">
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-gray-900">{user.name}</p>
+              <Link
+                to={`/users/${user.id}`}
+                className="min-w-0 flex-1 rounded-lg outline-none transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                aria-label={`View ${user.name}'s profile`}
+              >
+                <p className="truncate font-semibold text-gray-900 hover:text-emerald-800">{user.name}</p>
                 <p className="mt-1 text-sm text-gray-500">{user.email}</p>
                 {isTrustedSeller(user.trusted_seller) && <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><BadgeCheck size={13} /> Trusted Seller</span>}
                 {user.is_owner ? (
@@ -495,7 +499,7 @@ const AdminDashboard = () => {
                 ) : user.is_suspended ? (
                   <p className="mt-1 text-xs text-red-700">{t('admin.suspended')}: {user.suspension_reason}</p>
                 ) : null}
-              </div>
+              </Link>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
