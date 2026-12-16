@@ -4,6 +4,7 @@ const runTransaction = require('../services/runTransaction');
 const User = require('../models/User');
 const Listing = require('../models/Listing');
 const ListingReport = require('../models/ListingReport');
+const ModerationReport = require('../models/ModerationReport');
 const ModerationAction = require('../models/ModerationAction');
 const AuditLog = require('../models/AuditLog');
 const AdminNotification = require('../models/AdminNotification');
@@ -74,8 +75,9 @@ function handleModerationError(res, error) {
 
 router.get('/overview', adminOnly, async (req, res) => {
   try {
-    const [reports, listings, users] = await Promise.all([
+    const [reports, moderationReports, listings, users] = await Promise.all([
       db.prepare("SELECT COUNT(*) AS count FROM listing_reports WHERE status = 'pending'").get(),
+      db.prepare("SELECT COUNT(*) AS count FROM moderation_reports WHERE status = 'pending'").get(),
       db.prepare(`
         SELECT COUNT(*) AS count
         FROM listings l
@@ -85,7 +87,7 @@ router.get('/overview', adminOnly, async (req, res) => {
       db.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended = 1').get(),
     ]);
     return res.json({
-      pendingReports: Number(reports?.count || 0),
+      pendingReports: Number(reports?.count || 0) + Number(moderationReports?.count || 0),
       activeListings: Number(listings?.count || 0),
       suspendedUsers: Number(users?.count || 0),
     });
@@ -101,7 +103,15 @@ router.get('/reports', adminOnly, async (req, res) => {
     return res.status(400).json({ message: 'Choose a valid report status.' });
   }
   try {
-    return res.json({ reports: await ListingReport.findAll(status) });
+    const [listingReports, userAndMessageReports] = await Promise.all([
+      ListingReport.findAll(status),
+      ModerationReport.findAll(status),
+    ]);
+    const reports = [
+      ...listingReports.map((report) => ({ ...report, report_type: 'listing' })),
+      ...userAndMessageReports,
+    ].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 200);
+    return res.json({ reports });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
@@ -166,6 +176,27 @@ router.patch('/reports/:id', adminOnly, async (req, res) => {
     return res.json({ report: result });
   } catch (error) {
     return handleModerationError(res, error);
+  }
+});
+
+
+router.patch('/moderation-reports/:id', adminOnly, async (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { action, note } = body;
+  if (!['dismiss', 'suspend_user'].includes(action)) {
+    return res.status(400).json({ message: 'Choose a valid moderation action.' });
+  }
+  if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) {
+    return res.status(400).json({ message: 'Moderator notes must be 500 characters or fewer.' });
+  }
+  try {
+    const report = await ModerationReport.resolve(req.params.id, req.user.id, action, note?.trim() || null);
+    if (!report) return res.status(409).json({ message: 'This report has already been reviewed or no longer exists.' });
+    return res.json({ report });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
