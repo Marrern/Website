@@ -18,7 +18,7 @@ const Navbar = ({ user }) => {
   const { language, setLanguage, t, categoryName } = useLanguage();
 
   useEffect(() => {
-    api.get('/categories')
+    api.getCached('/categories')
       .then((response) => setCategories(response.data.categories || []))
       .catch((error) => console.error('Failed to load category navigation', error));
   }, []);
