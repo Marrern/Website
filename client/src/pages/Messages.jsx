@@ -261,7 +261,7 @@ const Messages = () => {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-64px)] min-h-0 flex-col md:flex-row">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row">
       <section className={`${activeConversation ? 'hidden md:flex' : 'flex'} min-h-0 flex-1 flex-col border-r border-gray-200 bg-white md:w-72 md:flex-none lg:w-80`}>
         <div className="border-b border-gray-200 p-3">
           <h1 className="flex items-center gap-2 text-lg font-bold text-gray-900">
@@ -280,7 +280,7 @@ const Messages = () => {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
           {conversationsLoading ? (
             <ConversationListSkeleton />
           ) : filteredConversations.length === 0 ? (
@@ -347,7 +347,7 @@ const Messages = () => {
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain touch-pan-y p-4">
             {offers.length > 0 && (
               <section className="space-y-2" aria-label={t('messages.offers')}>
                 <h2 className="text-sm font-semibold text-gray-700">{t('messages.offers')}</h2>
