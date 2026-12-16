@@ -6,7 +6,7 @@ import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import CategoryCard from '../components/CategoryCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
-import { ArrowRight, MapPin, TrendingUp } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 
 const CATEGORIES = [
   { name: 'Property', slug: 'property', icon: '🏠', image: '/images/listings/property.jpg' },
@@ -130,10 +130,6 @@ const Home = () => {
       <section aria-labelledby="popular-heading" className="rounded-3xl border border-emerald-100 bg-[#f3f8f5] p-5 sm:p-7">
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
-            <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-maltablue">
-              <TrendingUp size={16} className="text-suqgold" aria-hidden="true" />
-              {t('home.popular_subtitle')}
-            </p>
             <h2 id="popular-heading" className="text-2xl font-semibold text-suqteal">
               {t('home.popular_title')}
             </h2>
