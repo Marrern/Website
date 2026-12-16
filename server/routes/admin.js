@@ -236,7 +236,7 @@ router.patch('/users/:id', adminOnly, async (req, res) => {
     return res.status(400).json({ message: 'Provide a moderation reason between 3 and 500 characters.' });
   }
   try {
-    const result = await runTransaction(() => {
+    const result = await runTransaction(async () => {
       const target = await User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_admin || target.id === req.user.id) {
@@ -247,7 +247,7 @@ router.patch('/users/:id', adminOnly, async (req, res) => {
       }
       const updatedUser = await User.setSuspended(target.id, suspended, reason.trim());
       if (!updatedUser) throw moderationError('The account could not be updated.');
-      ModerationAction.create({
+      await ModerationAction.create({
         adminId: req.user.id,
         action: suspended ? 'suspend_user' : 'restore_user',
         targetType: 'user',
@@ -289,7 +289,7 @@ router.patch('/users/:id/role', ownerOnly, async (req, res) => {
       }
       const updatedUser = await User.setAdmin(target.id, isAdmin);
       if (!updatedUser) throw moderationError('Administrator access could not be updated.');
-      ModerationAction.create({
+      await ModerationAction.create({
         adminId: req.user.id,
         action: isAdmin ? 'grant_admin' : 'revoke_admin',
         targetType: 'user',
