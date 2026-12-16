@@ -86,9 +86,13 @@ const PublicProfile = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="h-32 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 flex items-center justify-center">
+        <div className="relative isolate h-32 w-full overflow-hidden bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 flex items-center justify-center">
           {user.banner ? (
-            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${user.banner})` }} />
+            <img
+              src={user.banner}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
           ) : (
             <span className="text-4xl lg:text-6xl font-black text-white/90 drop-shadow-lg tracking-wider">SUQ</span>
           )}
