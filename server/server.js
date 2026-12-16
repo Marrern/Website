@@ -45,10 +45,11 @@ const clientIndexPath = path.join(clientBuildPath, 'index.html');
 async function initializeDatabase() {
   if (db.isPostgres) {
     await db.ready();
+    await db.prepare(`CREATE TABLE IF NOT EXISTS password_reset_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL)`).run();
     const requiredTables = [
       'users','categories','listings','conversations','messages','favorites','offers','sales',
       'reviews','saved_searches','listing_reports','moderation_actions','admin_notifications',
-      'user_notifications','audit_logs','moderation_reports','email_verification_tokens','phone_verification_rate_limits',
+      'user_notifications','audit_logs','moderation_reports','email_verification_tokens','phone_verification_rate_limits','password_reset_tokens',
     ];
     const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
     const present = new Set(rows.map((row) => row.table_name));
@@ -60,6 +61,7 @@ async function initializeDatabase() {
   }
 
   User.createTable();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS password_reset_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`).run();
   EmailVerification.createTable();
   PhoneVerificationRateLimit.createTable();
   Category.createTable();
