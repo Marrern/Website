@@ -250,7 +250,23 @@ router.get('/users', adminOnly, async (req, res) => {
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
   if (search.length > 100) return res.status(400).json({ message: 'Search must be 100 characters or fewer.' });
   try {
-    return res.json({ users: await User.findForModeration(search) });
+    // Read the Trusted Seller flag directly from the live database and
+    // normalize it to 0/1 so the admin UI never mistakes an enabled flag
+    // for a missing/false value.
+    const users = await db.prepare(`
+      SELECT id, name, email, is_admin, is_owner, is_suspended,
+             suspension_reason,
+             CASE
+               WHEN LOWER(CAST(COALESCE(trusted_seller, 0) AS TEXT)) IN ('1', 'true', 't', 'yes')
+               THEN 1 ELSE 0
+             END AS trusted_seller,
+             created_at
+      FROM users
+      WHERE (? = '' OR name LIKE ? OR email LIKE ?)
+      ORDER BY is_suspended DESC, created_at DESC
+      LIMIT 100
+    `).all(search, `%${search}%`, `%${search}%`);
+    return res.json({ users });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
