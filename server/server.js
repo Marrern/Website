@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const db = require('./config/database');
 
 const User = require('./models/User');
 const Category = require('./models/Category');
@@ -24,7 +25,6 @@ const categoryRoutes = require('./routes/categories');
 const messageRoutes = require('./routes/messages');
 const userRoutes = require('./routes/users');
 const adminRoutes = require('./routes/admin');
-const auditLogMiddleware = require('./middleware/auditLog');
 const processListingLifecycle = require('./services/listingLifecycle');
 
 const app = express();
@@ -32,21 +32,33 @@ const PORT = process.env.PORT || 5000;
 const clientBuildPath = path.join(__dirname, '../client/dist');
 const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
-User.createTable();
-EmailVerification.createTable();
-PhoneVerificationRateLimit.createTable();
-Category.createTable();
-Listing.createTable();
-Favorite.createTable();
-Message.createTable();
-Sale.createTables();
-SavedSearch.createTable();
-ListingReport.createTable();
-ModerationAction.createTable();
-AdminNotification.createTable();
-UserNotification.createTable();
-AuditLog.createTable();
-Category.ensureDefaults();
+async function initializeDatabase() {
+  if (db.isPostgres) {
+    // The existing models and routes still use better-sqlite3's synchronous
+    // API. Do not boot a PostgreSQL deployment with that incompatible API.
+    throw new Error(
+      'PostgreSQL is not ready for application traffic: models/routes still use synchronous SQLite calls. ' +
+      'Keep USE_POSTGRES disabled until the async SQL migration is complete.'
+    );
+  }
+
+  User.createTable();
+  EmailVerification.createTable();
+  PhoneVerificationRateLimit.createTable();
+  Category.createTable();
+  Listing.createTable();
+  Favorite.createTable();
+  Message.createTable();
+  Sale.createTables();
+  SavedSearch.createTable();
+  ListingReport.createTable();
+  ModerationAction.createTable();
+  AdminNotification.createTable();
+  UserNotification.createTable();
+  AuditLog.createTable();
+  Category.ensureDefaults();
+  await db.ready();
+}
 
 // Middleware
 app.use(cors());
@@ -66,18 +78,14 @@ app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Suq API is running' });
+  res.json({ status: 'ok', message: 'Suq API is running', database: db.engine });
 });
 
 app.use(express.static(clientBuildPath));
 
 app.get('*', (req, res, next) => {
-  if (req.path === '/api' || req.path.startsWith('/api/')) {
-    return next();
-  }
-  if (fs.existsSync(clientIndexPath)) {
-    return res.sendFile(clientIndexPath);
-  }
+  if (req.path === '/api' || req.path.startsWith('/api/')) return next();
+  if (fs.existsSync(clientIndexPath)) return res.sendFile(clientIndexPath);
   return next();
 });
 
@@ -92,19 +100,37 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: 'Internal server error' });
 });
 
-if (require.main === module) {
-  const runListingLifecycle = () => {
+async function startServer() {
+  await initializeDatabase();
+  const runListingLifecycle = async () => {
     try {
-      processListingLifecycle();
+      await processListingLifecycle();
     } catch (error) {
       console.error('Failed to process listing lifecycle:', error);
     }
   };
-  runListingLifecycle();
+  await runListingLifecycle();
   const listingLifecycleTimer = setInterval(runListingLifecycle, 60 * 60 * 1000);
   listingLifecycleTimer.unref();
-  app.listen(PORT, () => {
-    console.log(`Suq server running on port ${PORT}`);
+  const server = app.listen(PORT, () => {
+    console.log(`Suq server running on port ${PORT} using ${db.engine}`);
+  });
+  const shutdown = async () => {
+    clearInterval(listingLifecycleTimer);
+    server.close(async () => {
+      await db.close();
+      process.exit(0);
+    });
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+  return server;
+}
+
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error('Suq startup failed:', error);
+    process.exitCode = 1;
   });
 }
 

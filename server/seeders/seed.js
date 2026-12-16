@@ -164,7 +164,7 @@ const listingGroups = [
   },
 ];
 
-function runSeed() {
+async function runSeed() {
   User.createTable();
   Category.createTable();
   Listing.createTable();
@@ -235,4 +235,4 @@ function runSeed() {
   console.log('Demo logins created by this script use password: DemoOnly-123!');
 }
 
-runSeed();
+runSeed().catch((error) => {\n  console.error('Demo seed failed:', error);\n  process.exitCode = 1;\n});
