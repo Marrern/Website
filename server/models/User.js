@@ -38,6 +38,7 @@ class User {
         email_visible INTEGER DEFAULT 0,
         location_visible INTEGER DEFAULT 1,
         is_verified INTEGER DEFAULT 0,
+        trusted_seller INTEGER NOT NULL DEFAULT 0,
         email_verified INTEGER NOT NULL DEFAULT 1,
         is_admin INTEGER NOT NULL DEFAULT 0,
         is_owner INTEGER NOT NULL DEFAULT 0,
@@ -59,6 +60,9 @@ class User {
     }
     if (!columns.some((column) => column.name === 'location_visible')) {
       db.sync.prepare('ALTER TABLE users ADD COLUMN location_visible INTEGER DEFAULT 1').run();
+    }
+    if (!columns.some((column) => column.name === 'trusted_seller')) {
+      db.sync.prepare('ALTER TABLE users ADD COLUMN trusted_seller INTEGER NOT NULL DEFAULT 0').run();
     }
     if (!columns.some((column) => column.name === 'email_verified')) {
       db.sync.prepare('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1').run();
@@ -118,7 +122,7 @@ class User {
   }
 
   static findById(id) {
-    return db.sync.prepare('SELECT id, name, email, phone, location, avatar, banner, bio, phone_visible, email_visible, location_visible, is_verified, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
+    return db.sync.prepare('SELECT id, name, email, phone, location, avatar, banner, bio, phone_visible, email_visible, location_visible, is_verified, trusted_seller, email_verified, is_admin, is_owner, is_suspended, suspension_reason, auth_provider, created_at FROM users WHERE id = ?').get(id);
   }
 
   static getSalesStats(userId) {
@@ -206,7 +210,7 @@ class User {
   static findForModeration(search = '') {
     const query = typeof search === 'string' ? search.trim() : '';
     return db.sync.prepare(`
-      SELECT id, name, email, is_admin, is_owner, is_suspended, suspension_reason, created_at
+      SELECT id, name, email, is_admin, is_owner, is_suspended, suspension_reason, trusted_seller, created_at
       FROM users
       WHERE (? = '' OR name LIKE ? OR email LIKE ?)
       ORDER BY is_suspended DESC, created_at DESC
@@ -258,7 +262,6 @@ class User {
         values.push(value);
       }
     }
-    if (phoneChanged) fields.push('is_verified = 0');
     if (fields.length === 0) return null;
     values.push(id);
     const stmt = db.prepare(`UPDATE users SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`);
@@ -266,12 +269,12 @@ class User {
     return this.findById(id);
   }
 
-  static setVerifiedPhone(id, phone) {
+  static setTrustedSeller(id, trusted) {
     const result = db.sync.prepare(`
       UPDATE users
-      SET phone = ?, is_verified = 1, updated_at = CURRENT_TIMESTAMP
+      SET trusted_seller = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).run(phone, id);
+    `).run(trusted ? 1 : 0, id);
     return result.changes ? this.findById(id) : null;
   }
 
