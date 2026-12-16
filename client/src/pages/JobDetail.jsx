@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Building2, CalendarDays, Clock3, ExternalLink, GraduationCap, Languages, MapPin, PoundSterling } from 'lucide-react';
+import { ArrowLeft, Briefcase, Building2, CalendarDays, Clock3, ExternalLink, GraduationCap, Languages, MapPin, Euro } from 'lucide-react';
 import api from '../services/api';
 
 const formatDate = (value) => {
@@ -29,7 +29,7 @@ const JobDetail = () => {
   if (!job) return <div className="mx-auto max-w-3xl py-16 text-center"><h1 className="text-2xl font-bold text-gray-900">{error || 'Vacancy not found'}</h1><Link to="/category/jobs" className="mt-5 inline-flex items-center gap-2 text-suqteal hover:underline"><ArrowLeft size={17} /> Back to jobs</Link></div>;
 
   const details = [
-    { label: 'Salary / pay', value: job.salary ? job.salary : 'Not disclosed by employer', icon: PoundSterling },
+    { label: 'Salary / pay', value: job.salary ? job.salary : 'Not disclosed by employer', icon: Euro },
     { label: 'Employment type', value: missing(job.employmentType), icon: Briefcase },
     { label: 'Work arrangement', value: missing(job.workplace), icon: Building2 },
     { label: 'Working hours', value: missing(job.workingHours), icon: Clock3 },
