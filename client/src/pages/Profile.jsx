@@ -379,14 +379,14 @@ const Profile = () => {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6 flex-1 sm:ml-10">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2">
                   <h2 className="text-3xl font-bold text-gray-900">{user?.name}</h2>
                   {user?.is_verified ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
                       <ShieldCheck size={14} /> {t('profile.verified')}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100/60 px-3 py-1 text-sm font-medium text-gray-500">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100/60 px-3 py-1 text-xs font-medium text-gray-500">
                       <ShieldCheck size={14} /> {t('profile.not_verified')}
                     </span>
                   )}
@@ -397,7 +397,7 @@ const Profile = () => {
                 <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700">
                   <CalendarDays size={16} className="text-maltablue" />
                   {user?.created_at
-                    ? t('profile.member_since', { year: formatDate(new Date(user.created_at), { year: 'numeric' }) })
+                    ? t('profile.member_since', { date: formatDate(new Date(user.created_at), { year: 'numeric', month: 'long' }) })
                     : t('profile.member')}
                 </span>
               </div>

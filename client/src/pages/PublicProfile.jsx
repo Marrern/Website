@@ -78,10 +78,10 @@ const PublicProfile = () => {
             </div>
           )}
           <div className="flex-1 pb-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-gray-900">{user.name}</h1>
               {user.is_verified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
                   <ShieldCheck size={14} /> {t('profile.verified')}
                 </span>
               )}
@@ -91,7 +91,7 @@ const PublicProfile = () => {
               {user.location && <span className="inline-flex items-center gap-1"><MapPin size={15} />{user.location}</span>}
               {user.created_at && (
                 <span className="inline-flex items-center gap-1">
-                  <CalendarDays size={15} />{t('profile.member_since', { year: formatDate(new Date(user.created_at), { year: 'numeric' }) })}
+                  <CalendarDays size={15} />{t('profile.member_since', { date: formatDate(new Date(user.created_at), { year: 'numeric', month: 'long' }) })}
                 </span>
               )}
             </div>

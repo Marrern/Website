@@ -34,10 +34,22 @@ const { JWT_SECRET } = require('../middleware/auth');
 
 let server;
 let baseUrl;
+let previousGoogleEnv = {};
 const sellerToken = jwt.sign({ userId: 'seller', email: 'seller@example.test' }, JWT_SECRET);
 const unverifiedEmailToken = jwt.sign({ userId: 'unverified-email', email: 'unverified@example.test' }, JWT_SECRET);
 
 before(async () => {
+  // Isolate this suite from server/.env Google OAuth credentials so the
+  // "not configured" provider assertions below are deterministic.
+  previousGoogleEnv = {
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    CLIENT_URL: process.env.CLIENT_URL,
+  };
+  delete process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_SECRET;
+  delete process.env.CLIENT_URL;
+
   User.create({
     id: 'seller',
     name: 'Seller',
@@ -81,6 +93,10 @@ after(async () => {
   delete process.env.TWILIO_ACCOUNT_SID;
   delete process.env.TWILIO_AUTH_TOKEN;
   delete process.env.TWILIO_VERIFY_SERVICE_SID;
+  Object.entries(previousGoogleEnv).forEach(([key, value]) => {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  });
 });
 
 const request = async (route, token, options = {}) => {
