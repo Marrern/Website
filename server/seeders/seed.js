@@ -24,7 +24,7 @@ const demoUsers = Array.from({ length: 20 }, (_, index) => {
 const listingGroups = [
   {
     category: 'property',
-    subcategories: ['apartments', 'short-lets', 'apartments', 'houses', 'apartments', 'houses', 'apartments'],
+    subcategories: ['apartments-rent', 'short-lets', 'apartments-buy', 'houses-rent', 'apartments-rent', 'houses-buy', 'apartments-buy'],
     condition: 'like_new',
     image: '/images/listings/property.jpg',
     description: 'Well-presented property in a convenient location, ready for its next owner or tenant.',
