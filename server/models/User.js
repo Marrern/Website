@@ -269,13 +269,19 @@ class User {
     return this.findById(id);
   }
 
-  static setTrustedSeller(id, trusted) {
-    const result = db.sync.prepare(`
+  static async setTrustedSeller(id, trusted) {
+    const result = await db.prepare(`
       UPDATE users
       SET trusted_seller = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(trusted ? 1 : 0, id);
-    return result.changes ? this.findById(id) : null;
+    if (!result.changes) return null;
+    return db.prepare(`
+      SELECT id, name, email, phone, location, avatar, banner, bio, phone_visible, email_visible,
+             location_visible, is_verified, trusted_seller, email_verified, is_admin, is_owner,
+             is_suspended, suspension_reason, auth_provider, created_at
+      FROM users WHERE id = ?
+    `).get(id);
   }
 
   static verifyPassword(plainPassword, hashedPassword) {
