@@ -8,6 +8,7 @@ const User = require('../models/User');
 const EmailVerification = require('../models/EmailVerification');
 const AuditLog = require('../models/AuditLog');
 const db = require('../config/database');
+const runTransaction = require('../services/runTransaction');
 const { isSmtpConfigured, sendVerificationEmail } = require('../services/email');
 const {
   isGoogleAuthConfigured,
@@ -109,7 +110,7 @@ router.get('/google/callback', async (req, res) => {
 
   try {
     const profile = await exchangeGoogleCode(code);
-    const outcome = await db.transaction(async () => {
+    const outcome = await runTransaction(async () => {
       const result = await User.findOrCreateGoogleUser(profile);
       if (result.user && result.created) {
         await AuditLog.record({
@@ -194,7 +195,7 @@ router.post('/register', [
     }
 
     const id = require('uuid').v4();
-    const user = await db.transaction(async () => {
+    const user = await runTransaction(async () => {
       const createdUser = await User.create({
         id, name, email, password, phone: phone || '', location: location || 'Malta', email_verified: false,
       });
@@ -239,7 +240,7 @@ router.post('/verify-email', async (req, res) => {
     return res.status(400).json({ message: 'A valid verification token is required' });
   }
 
-  const userId = await db.transaction(async () => {
+  const userId = await runTransaction(async () => {
     const verifiedUserId = await EmailVerification.verifyAndGetUserId(token);
     if (!verifiedUserId) return null;
     await AuditLog.record({
