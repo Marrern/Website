@@ -122,7 +122,14 @@ class User {
   }
 
   static async findByIdAsync(id) {
-    return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    return db.prepare(`
+      SELECT id, name, email, phone, location, avatar, banner, bio,
+             phone_visible, email_visible, location_visible, is_verified,
+             trusted_seller, email_verified, is_admin, is_owner, is_suspended,
+             suspension_reason, auth_provider, created_at
+      FROM users
+      WHERE id = ?
+    `).get(id);
   }
 
   static findByGoogleId(googleId) {
