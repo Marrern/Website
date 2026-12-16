@@ -1,7 +1,0 @@
-id,listing_id,buyer_id,seller_id,amount,status,created_at,updated_at
-"4d4f9fe5-e6bd-4596-a569-bd5f9d203103","demo-listing-05","demo-user-01","demo-user-05","26","pending","2026-12-15 11:16:47","2026-12-15 11:16:47"
-"1b9bf41e-5cb2-4313-99e6-8c9868fdc1d9","demo-listing-19","demo-user-01","demo-user-19","20","pending","2026-12-15 11:18:13","2026-12-15 11:18:13"
-"4bd9ff80-0b13-4b55-be95-3b962ed36afb","demo-listing-29","demo-user-01","demo-user-09","22","pending","2026-12-15 11:19:29","2026-12-15 11:19:29"
-"af567c4c-399f-495d-8b93-775d79658f7e","demo-listing-08","demo-user-01","demo-user-08","22","pending","2026-12-15 11:26:26","2026-12-15 11:26:26"
-"6024f05c-a503-4bf0-8269-39287aada0b8","demo-listing-26","demo-user-01","demo-user-06","45","pending","2026-12-15 11:29:57","2026-12-15 11:29:57"
-"4d07058f-6bec-4796-af17-e9dd4ae1fad4","57fb112c-4fd0-423c-8982-c94051b0bf26","02747a9b-4b0a-45c5-9004-bb7f258b6c78","29a18c54-3818-4fbd-9bb7-f6d8cc393c6a","800","accepted","2026-12-16 00:17:39","2026-12-16 00:17:57"

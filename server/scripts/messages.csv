@@ -1,8 +1,0 @@
-id,listing_id,sender_id,receiver_id,content,is_read,created_at
-"007e707a-ad77-46e8-91dd-48ae1610eaad","demo-listing-14","demo-user-01","demo-user-14","Hello, is this still available?","0","2026-12-15 02:18:01"
-"63e7c309-9439-4f5f-939b-58916aa43bdc","demo-listing-19","demo-user-01","demo-user-19","yooo","0","2026-12-15 02:36:22"
-"547d5733-ea6a-4620-bbb4-4f85546b2c9e","demo-listing-05","demo-user-01","demo-user-05","Hi, is this item still available?","0","2026-12-15 02:45:11"
-"0c2d6fbf-3e59-4e9c-a6a0-424fea25774b","demo-listing-29","demo-user-01","demo-user-09","messages.suggestion_available","0","2026-12-15 11:19:16"
-"854c0e31-8f8d-4ffc-94df-b29e8acac2b8","demo-listing-08","demo-user-01","demo-user-08","Hi, is this item still available?","0","2026-12-15 11:26:21"
-"cdd0e9f4-569b-465d-b3bf-b5bbd24e4c82","demo-listing-26","demo-user-01","demo-user-06","Hi, is this item still available?","0","2026-12-15 11:29:38"
-"e8cf77c7-4f53-45f0-8d81-645829eff837","57fb112c-4fd0-423c-8982-c94051b0bf26","02747a9b-4b0a-45c5-9004-bb7f258b6c78","29a18c54-3818-4fbd-9bb7-f6d8cc393c6a","Hi, is this item still available?","0","2026-12-16 00:17:31"

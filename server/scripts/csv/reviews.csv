@@ -1,3 +1,0 @@
-id,sale_id,reviewer_id,reviewee_id,rating,comment,created_at
-0c0eeba1-018f-43f7-ba3e-d567b2c07a02,2ec5c3b0-b91f-42c5-a739-35df52febdd2,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,02747a9b-4b0a-45c5-9004-bb7f258b6c78,5,Amazing guy,2026-12-16 00:18:58
-ac8fb286-638a-40b6-9bb4-2f89417be594,2ec5c3b0-b91f-42c5-a739-35df52febdd2,02747a9b-4b0a-45c5-9004-bb7f258b6c78,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,5,10/10,2026-12-16 00:19:22

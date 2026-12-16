@@ -1,3 +1,0 @@
-id,user_id,type,actor_id,target_type,target_id,data,read_at,created_at
-7f4e373d-de5b-4a7a-be06-76f012d9e942,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,message,02747a9b-4b0a-45c5-9004-bb7f258b6c78,listing,57fb112c-4fd0-423c-8982-c94051b0bf26,"{""listing_title"":""iphone 18""}",2026-12-16 00:18:09,2026-12-16 00:17:31
-5c597d0d-0ae1-46cc-a55f-496bd1e2f020,29a18c54-3818-4fbd-9bb7-f6d8cc393c6a,offer,02747a9b-4b0a-45c5-9004-bb7f258b6c78,listing,57fb112c-4fd0-423c-8982-c94051b0bf26,"{""listing_title"":""iphone 18"",""amount"":800}",2026-12-16 00:17:53,2026-12-16 00:17:39
