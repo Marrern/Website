@@ -110,6 +110,8 @@ const Home = () => {
           <img
             src="/images/listings/property.jpg"
             alt={t('home.image_alt')}
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
