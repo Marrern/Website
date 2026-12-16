@@ -1,0 +1,9 @@
+# Supabase local-development configuration for Suq.
+# The project reference scopes CLI operations to the existing hosted project.
+project_id = "ysuehnqajgqhmfeachep"
+
+[db]
+major_version = 17
+
+[db.migrations]
+enabled = true

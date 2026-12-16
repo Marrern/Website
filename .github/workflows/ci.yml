@@ -47,3 +47,69 @@ jobs:
       - name: Build React application
         run: npm run build --prefix client
 
+
+  verify-postgres-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: suq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d suq_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server dependencies
+        run: npm ci --prefix server
+      - name: Apply baseline schema and verify PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/suq_test
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { Pool } = require('./server/node_modules/pg');
+
+          (async () => {
+            const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+            try {
+              const sql = fs.readFileSync(
+                'supabase/migrations/20261216094425_suq_initial_schema.sql',
+                'utf8'
+              );
+              await pool.query(sql);
+
+              const { rows } = await pool.query(`
+                SELECT
+                  COUNT(*)::int AS table_count,
+                  COUNT(*) FILTER (WHERE c.relrowsecurity)::int AS rls_enabled_count
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'r'
+              `);
+              const { table_count: tableCount, rls_enabled_count: rlsCount } = rows[0];
+              if (tableCount !== 17 || rlsCount !== 17) {
+                throw new Error(`Expected 17 tables with RLS; found ${tableCount} tables and ${rlsCount} with RLS`);
+              }
+              console.log(`Verified ${tableCount} tables; RLS enabled on all ${rlsCount}.`);
+            } finally {
+              await pool.end();
+            }
+          })().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE

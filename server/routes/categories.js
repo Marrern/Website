@@ -3,12 +3,13 @@ const router = express.Router();
 const Category = require('../models/Category');
 
 // Get all categories
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const categories = Category.findAll().map((category) => ({
+    const roots = await Category.findAll();
+    const categories = await Promise.all(roots.map(async (category) => ({
       ...category,
-      subcategories: Category.findSubcategories(category.id),
-    }));
+      subcategories: await Category.findSubcategories(category.id),
+    })));
     res.json({ categories });
   } catch (error) {
     console.error(error);
@@ -17,18 +18,18 @@ router.get('/', (req, res) => {
 });
 
 // Get a category, its parent (if any), and the relevant subcategories
-router.get('/:slug', (req, res) => {
+router.get('/:slug', async (req, res) => {
   try {
-    const category = Category.findById(req.params.slug) || Category.findBySlug(req.params.slug);
+    const category = await Category.findById(req.params.slug) || await Category.findBySlug(req.params.slug);
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });
     }
 
-    const roots = Category.findAll();
+    const roots = await Category.findAll();
     const parentCategory = category.parent_id
       ? roots.find((root) => root.id === category.parent_id)
       : null;
-    const subcategories = Category.findSubcategories(parentCategory?.id || category.id);
+    const subcategories = await Category.findSubcategories(parentCategory?.id || category.id);
     const categoryWithCount = category.parent_id
       ? subcategories.find((subcategory) => subcategory.id === category.id)
       : roots.find((root) => root.id === category.id);

@@ -147,3 +147,7 @@ dist/
 # Database exports can contain personal user data; generate these locally only.
 server/scripts/*.csv
 server/scripts/csv/
+
+# Supabase CLI local-only state
+supabase/.temp/
+supabase/.branches/

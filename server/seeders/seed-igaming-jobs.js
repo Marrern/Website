@@ -843,16 +843,15 @@ const igamingJobs = [
   },
 ];
 
-function runSeed() {
+async function runSeed() {
   Category.createTable();
   User.createTable();
   Listing.createTable();
-  Category.ensureDefaults();
+  await Category.ensureDefaults();
 
-  const categories = Category.findAll().flatMap((category) => [
-    category,
-    ...Category.findSubcategories(category.id),
-  ]);
+  const roots = await Category.findAll();
+  const nestedCategories = await Promise.all(roots.map((category) => Category.findSubcategories(category.id)));
+  const categories = roots.flatMap((category, index) => [category, ...nestedCategories[index]]);
   const categoriesBySlug = new Map(categories.map((category) => [category.slug, category]));
 
   const igamingCategory = categoriesBySlug.get('igaming-jobs');
@@ -931,4 +930,7 @@ function runSeed() {
   console.log(`\nSeeded ${created} iGaming job listings with full LinkedIn-style attributes.`);
 }
 
-runSeed();
+runSeed().catch((error) => {
+  console.error('iGaming job seed failed:', error);
+  process.exitCode = 1;
+});

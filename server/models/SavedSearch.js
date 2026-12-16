@@ -15,7 +15,7 @@ function distanceKm(latitudeA, longitudeA, latitudeB, longitudeB) {
 
 class SavedSearch {
   static createTable() {
-    db.sync.prepare(`
+    db.prepare(`
       CREATE TABLE IF NOT EXISTS saved_searches (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
@@ -26,32 +26,33 @@ class SavedSearch {
         UNIQUE (user_id, name)
       )
     `).run();
-    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_saved_searches_user ON saved_searches(user_id, created_at DESC)').run();
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_saved_searches_user ON saved_searches(user_id, created_at DESC)').run();
   }
 
-  static findByUser(userId) {
-    return db.sync.prepare(`
+  static async findByUser(userId) {
+    const savedSearches = await db.prepare(`
       SELECT id, name, filters, created_at
       FROM saved_searches
       WHERE user_id = ?
       ORDER BY created_at DESC
-    `).all(userId).map((savedSearch) => ({
+    `).all(userId);
+    return savedSearches.map((savedSearch) => ({
       ...savedSearch,
       filters: JSON.parse(savedSearch.filters),
     }));
   }
 
-  static create(userId, name, filters) {
+  static async create(userId, name, filters) {
     const id = uuidv4();
-    db.sync.prepare(`
+    await db.prepare(`
       INSERT INTO saved_searches (id, user_id, name, filters)
       VALUES (?, ?, ?, ?)
     `).run(id, userId, name, JSON.stringify(filters));
     return this.findById(id, userId);
   }
 
-  static findById(id, userId) {
-    const savedSearch = db.sync.prepare(`
+  static async findById(id, userId) {
+    const savedSearch = await db.prepare(`
       SELECT id, name, filters, created_at
       FROM saved_searches
       WHERE id = ? AND user_id = ?
@@ -60,35 +61,36 @@ class SavedSearch {
   }
 
   static remove(id, userId) {
-    return db.sync.prepare('DELETE FROM saved_searches WHERE id = ? AND user_id = ?').run(id, userId);
+    return db.prepare('DELETE FROM saved_searches WHERE id = ? AND user_id = ?').run(id, userId);
   }
 
-  static findMatchingListing(listing) {
-    const savedSearches = db.sync.prepare('SELECT id, user_id, name, filters FROM saved_searches').all();
-    return savedSearches.filter((savedSearch) => {
-      if (savedSearch.user_id === listing.seller_id) return false;
+  static async findMatchingListing(listing) {
+    const savedSearches = await db.prepare('SELECT id, user_id, name, filters FROM saved_searches').all();
+    const matches = [];
+    for (const savedSearch of savedSearches) {
+      if (savedSearch.user_id === listing.seller_id) continue;
       const filters = JSON.parse(savedSearch.filters);
       const query = filters.q?.trim().toLowerCase();
-      if (query && !`${listing.title || ''} ${listing.description || ''}`.toLowerCase().includes(query)) return false;
+      if (query && !`${listing.title || ''} ${listing.description || ''}`.toLowerCase().includes(query)) continue;
 
       const categoryKey = filters.subcategory || filters.category;
       if (categoryKey) {
-        const category = Category.findById(categoryKey) || Category.findBySlug(categoryKey);
-        if (!category) return false;
+        const category = await Category.findById(categoryKey) || await Category.findBySlug(categoryKey);
+        if (!category) continue;
         const acceptedIds = category.parent_id
           ? [category.id]
-          : [category.id, ...Category.findSubcategories(category.id).map((child) => child.id)];
-        if (!acceptedIds.includes(listing.category_id)) return false;
+          : [category.id, ...(await Category.findSubcategories(category.id)).map((child) => child.id)];
+        if (!acceptedIds.includes(listing.category_id)) continue;
       }
 
-      if (filters.minPrice !== undefined && (listing.price === null || listing.price < Number(filters.minPrice))) return false;
-      if (filters.maxPrice !== undefined && (listing.price === null || listing.price > Number(filters.maxPrice))) return false;
+      if (filters.minPrice !== undefined && (listing.price === null || listing.price < Number(filters.minPrice))) continue;
+      if (filters.maxPrice !== undefined && (listing.price === null || listing.price > Number(filters.maxPrice))) continue;
 
       if (filters.island) {
         const isGozo = String(listing.location || '').toLowerCase().includes('gozo')
           || (listing.location_latitude >= 36.0 && listing.location_latitude <= 36.12
             && listing.location_longitude >= 14.14 && listing.location_longitude <= 14.32);
-        if ((filters.island === 'gozo') !== isGozo) return false;
+        if ((filters.island === 'gozo') !== isGozo) continue;
       }
 
       if (filters.location && !filters.radius
@@ -103,16 +105,17 @@ class SavedSearch {
           : Listing.resolveLocalityCoordinates(listing.location);
         if (!center || !coordinates
           || distanceKm(center.latitude, center.longitude, coordinates.latitude, coordinates.longitude) > Number(filters.radius)) {
-          return false;
+          continue;
         }
       }
 
-      return true;
-    }).map((savedSearch) => ({
-      id: savedSearch.id,
-      user_id: savedSearch.user_id,
-      name: savedSearch.name,
-    }));
+      matches.push({
+        id: savedSearch.id,
+        user_id: savedSearch.user_id,
+        name: savedSearch.name,
+      });
+    }
+    return matches;
   }
 }
 

@@ -103,24 +103,24 @@ function sendPhoneVerificationError(res, error, action) {
   });
 }
 
-router.get('/favorites', authMiddleware, (req, res) => {
+router.get('/favorites', authMiddleware, async (req, res) => {
   try {
-    res.json({ favorites: Favorite.findByUser(req.user.id) });
+    res.json({ favorites: await Favorite.findByUser(req.user.id) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.listingId);
+    const listing = await Listing.findById(req.params.listingId);
     if (!listing) return res.status(404).json({ message: 'Listing not found' });
     if (listing.status !== 'active' || listing.seller_suspended) {
       return res.status(409).json({ message: 'Only active listings can be saved' });
     }
 
-    const result = Favorite.add(req.user.id, listing.id);
+    const result = await Favorite.add(req.user.id, listing.id);
     return res.status(result.changes ? 201 : 200).json({ favorite: true });
   } catch (error) {
     console.error(error);
@@ -128,9 +128,9 @@ router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, r
   }
 });
 
-router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    Favorite.remove(req.user.id, req.params.listingId);
+    await Favorite.remove(req.user.id, req.params.listingId);
     return res.json({ favorite: false });
   } catch (error) {
     console.error(error);
@@ -138,16 +138,16 @@ router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req,
   }
 });
 
-router.get('/saved-searches', authMiddleware, (req, res) => {
+router.get('/saved-searches', authMiddleware, async (req, res) => {
   try {
-    return res.json({ savedSearches: SavedSearch.findByUser(req.user.id) });
+    return res.json({ savedSearches: await SavedSearch.findByUser(req.user.id) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/saved-searches', authMiddleware, auditLogMiddleware, async (req, res) => {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ message: 'Saved search data must be an object.' });
   }
@@ -159,7 +159,7 @@ router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) =>
   if (normalized.error) return res.status(400).json({ message: normalized.error });
 
   try {
-    const savedSearch = SavedSearch.create(req.user.id, name, normalized.filters);
+    const savedSearch = await SavedSearch.create(req.user.id, name, normalized.filters);
     return res.status(201).json({ savedSearch });
   } catch (error) {
     if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -170,9 +170,9 @@ router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) =>
   }
 });
 
-router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const result = SavedSearch.remove(req.params.id, req.user.id);
+    const result = await SavedSearch.remove(req.params.id, req.user.id);
     return result.changes
       ? res.json({ removed: true })
       : res.status(404).json({ message: 'Saved search not found.' });
@@ -339,7 +339,7 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
     return res.status(409).json({ code: 'PHONE_ALREADY_VERIFIED', message: 'This phone number is already verified.' });
   }
 
-  const retryAfterSeconds = PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
+  const retryAfterSeconds = await PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
   if (retryAfterSeconds > 0) {
     return res.status(429).json({
       code: 'PHONE_VERIFICATION_COOLDOWN',
@@ -350,7 +350,7 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
 
   try {
     await sendVerificationCode(phone);
-    PhoneVerificationRateLimit.recordSent(req.user.id);
+    await PhoneVerificationRateLimit.recordSent(req.user.id);
     return res.json({ message: 'Verification code sent', phone });
   } catch (error) {
     return sendPhoneVerificationError(res, error, 'send');

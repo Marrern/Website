@@ -3,7 +3,7 @@ const Listing = require('./Listing');
 
 class Favorite {
   static createTable() {
-    db.sync.prepare(`
+    db.prepare(`
       CREATE TABLE IF NOT EXISTS favorites (
         user_id TEXT NOT NULL,
         listing_id TEXT NOT NULL,
@@ -15,8 +15,8 @@ class Favorite {
     `).run();
   }
 
-  static findByUser(userId) {
-    return db.sync.prepare(`
+  static async findByUser(userId) {
+    const listings = await db.prepare(`
       SELECT l.*, u.name AS seller_name, u.location AS seller_location,
              u.is_verified AS seller_verified, c.name AS category_name, c.slug AS category_slug,
              parent.name AS parent_category_name, parent.slug AS parent_category_slug,
@@ -28,24 +28,26 @@ class Favorite {
       LEFT JOIN categories parent ON parent.id = c.parent_id
       WHERE f.user_id = ? AND l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
       ORDER BY f.created_at DESC
-    `).all(userId).map((listing) => Listing.parseImages(listing));
+    `).all(userId);
+    return listings.map((listing) => Listing.parseImages(listing));
   }
 
   static add(userId, listingId) {
-    return db.sync.prepare(`
-      INSERT OR IGNORE INTO favorites (user_id, listing_id)
+    return db.prepare(`
+      INSERT INTO favorites (user_id, listing_id)
       VALUES (?, ?)
+      ON CONFLICT (user_id, listing_id) DO NOTHING
     `).run(userId, listingId);
   }
 
   static remove(userId, listingId) {
-    return db.sync.prepare('DELETE FROM favorites WHERE user_id = ? AND listing_id = ?')
+    return db.prepare('DELETE FROM favorites WHERE user_id = ? AND listing_id = ?')
       .run(userId, listingId);
   }
 
-  static findUserIdsForListing(listingId) {
-    return db.sync.prepare('SELECT user_id FROM favorites WHERE listing_id = ?').all(listingId)
-      .map(({ user_id }) => user_id);
+  static async findUserIdsForListing(listingId) {
+    const rows = await db.prepare('SELECT user_id FROM favorites WHERE listing_id = ?').all(listingId);
+    return rows.map(({ user_id }) => user_id);
   }
 }
 

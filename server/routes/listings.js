@@ -123,9 +123,9 @@ function normalizeOptionalPrice(input, label) {
   return { value };
 }
 
-function getListingAttributeCategory(category) {
+async function getListingAttributeCategory(category) {
   if (listingAttributeFields[category.slug]) return category.slug;
-  const parent = category.parent_id ? Category.findById(category.parent_id) : null;
+  const parent = category.parent_id ? await Category.findById(category.parent_id) : null;
   return parent?.slug || category.slug;
 }
 
@@ -208,7 +208,7 @@ function normalizeListingAttributes(input, categorySlug) {
 }
 
 // Get all listings with filters
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   try {
     const {
       page,
@@ -259,11 +259,11 @@ router.get('/', (req, res) => {
       coordinates = localityCoordinates;
     }
 
-    const categoryRecord = category && (Category.findById(category) || Category.findBySlug(category));
+    const categoryRecord = category && (await Category.findById(category) || await Category.findBySlug(category));
     const categoryIds = categoryRecord
       ? categoryRecord.parent_id
         ? [categoryRecord.id]
-        : [categoryRecord.id, ...Category.findSubcategories(categoryRecord.id).map((subcategory) => subcategory.id)]
+        : [categoryRecord.id, ...(await Category.findSubcategories(categoryRecord.id)).map((subcategory) => subcategory.id)]
       : category;
     const sortOrders = {
       newest: 'created_at DESC',
@@ -454,8 +454,8 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       return res.status(400).json({ message: coordinateResult.error });
     }
 
-    const category = Category.findById(req.body.category_id);
-    if (!category || Category.findSubcategories(category.id).length > 0) {
+    const category = await Category.findById(req.body.category_id);
+    if (!category || (await Category.findSubcategories(category.id)).length > 0) {
       return res.status(400).json({ message: 'Choose a valid subcategory' });
     }
 
@@ -470,7 +470,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 
     const attributeResult = normalizeListingAttributes(
       req.body.attributes,
-      getListingAttributeCategory(category)
+      await getListingAttributeCategory(category)
     );
     if (attributeResult.error) {
       return res.status(400).json({ message: attributeResult.error });
@@ -493,19 +493,17 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       seller_id: req.user.id
     };
 
-    const listing = await db.sync.transaction(() => {
-      const created = Listing.create(listingData);
-      SavedSearch.findMatchingListing(created).forEach((savedSearch) => {
-        UserNotification.create({
-          userId: savedSearch.user_id,
-          type: 'saved_search_match',
-          targetType: 'listing',
-          targetId: created.id,
-          data: { search_name: savedSearch.name, listing_title: created.title },
-        });
+    const listing = await db.sync.transaction(() => Listing.create(listingData))();
+    const matchingSavedSearches = await SavedSearch.findMatchingListing(listing);
+    matchingSavedSearches.forEach((savedSearch) => {
+      UserNotification.create({
+        userId: savedSearch.user_id,
+        type: 'saved_search_match',
+        targetType: 'listing',
+        targetId: listing.id,
+        data: { search_name: savedSearch.name, listing_title: listing.title },
       });
-      return created;
-    })();
+    });
     res.status(201).json({ message: 'Listing created successfully', listing });
   } catch (error) {
     console.error(error);
@@ -534,8 +532,8 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
     }
 
     const hasCategoryUpdate = Object.prototype.hasOwnProperty.call(req.body, 'category_id');
-    const category = Category.findById(hasCategoryUpdate ? req.body.category_id : listing.category_id);
-    if (hasCategoryUpdate && (!category || Category.findSubcategories(category.id).length > 0)) {
+    const category = await Category.findById(hasCategoryUpdate ? req.body.category_id : listing.category_id);
+    if (hasCategoryUpdate && (!category || (await Category.findSubcategories(category.id)).length > 0)) {
         return res.status(400).json({ message: 'Choose a valid subcategory' });
     }
 
@@ -576,7 +574,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (hasAttributesUpdate || hasCategoryUpdate) {
       const attributeResult = normalizeListingAttributes(
         hasAttributesUpdate ? req.body.attributes : null,
-        category ? getListingAttributeCategory(category) : ''
+        category ? await getListingAttributeCategory(category) : ''
       );
       if (attributeResult.error) {
         return res.status(400).json({ message: attributeResult.error });
@@ -584,27 +582,28 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
       updates.attributes = attributeResult.attributes;
     }
 
-    const updated = await db.sync.transaction(() => {
-      const result = Listing.update(req.params.id, updates, req.user.id);
-      if (listing.status === 'active' && listing.price !== null && result?.price !== null
-        && Number(result.price) < Number(listing.price)) {
-        Favorite.findUserIdsForListing(listing.id).forEach((userId) => {
-          UserNotification.create({
-            userId,
-            type: 'favorite_price_drop',
-            actorId: req.user.id,
-            targetType: 'listing',
-            targetId: listing.id,
-            data: {
-              listing_title: result.title,
-              old_price: listing.price,
-              new_price: result.price,
-            },
-          });
+    const updated = await db.sync.transaction(() => (
+      Listing.update(req.params.id, updates, req.user.id)
+    ))();
+
+    if (listing.status === 'active' && listing.price !== null && updated?.price !== null
+      && Number(updated.price) < Number(listing.price)) {
+      const favoriteUserIds = await Favorite.findUserIdsForListing(listing.id);
+      favoriteUserIds.forEach((userId) => {
+        UserNotification.create({
+          userId,
+          type: 'favorite_price_drop',
+          actorId: req.user.id,
+          targetType: 'listing',
+          targetId: listing.id,
+          data: {
+            listing_title: updated.title,
+            old_price: listing.price,
+            new_price: updated.price,
+          },
         });
-      }
-      return result;
-    })();
+      });
+    }
     res.json({ message: 'Listing updated successfully', listing: updated });
   } catch (error) {
     console.error(error);
