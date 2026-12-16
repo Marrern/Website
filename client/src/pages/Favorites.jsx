@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Heart } from 'lucide-react';
 import ListingCard from '../components/ListingCard';
+import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -20,17 +21,7 @@ const Favorites = () => {
       </header>
 
       {favoritesLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="card animate-pulse">
-              <div className="h-52 bg-gray-200" />
-              <div className="p-4">
-                <div className="mb-2 h-4 w-3/4 rounded bg-gray-200" />
-                <div className="h-4 w-1/2 rounded bg-gray-200" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" />
       ) : favoritesError ? (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
           <p>{t('favorites.load_error')}</p>
