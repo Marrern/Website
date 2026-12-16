@@ -4,6 +4,7 @@ require('../middleware/wrapAsyncRoutes')(router);
 const Message = require('../models/Message');
 const ModerationReport = require('../models/ModerationReport');
 const Listing = require('../models/Listing');
+const db = require('../config/database');
 const Sale = require('../models/Sale');
 const UserNotification = require('../models/UserNotification');
 const runTransaction = require('../services/runTransaction');
