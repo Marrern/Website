@@ -207,9 +207,9 @@ class User {
     return this.findById(id);
   }
 
-  static findForModeration(search = '') {
+  static async findForModeration(search = '') {
     const query = typeof search === 'string' ? search.trim() : '';
-    return db.sync.prepare(`
+    return db.prepare(`
       SELECT id, name, email, is_admin, is_owner, is_suspended, suspension_reason, trusted_seller, created_at
       FROM users
       WHERE (? = '' OR name LIKE ? OR email LIKE ?)
