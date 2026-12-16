@@ -243,13 +243,13 @@ class Sale {
     return publish();
   }
 
-  static getReviewsForUser(userId, limit = 50) {
-    const summary = db.sync.prepare(`
+  static async getReviewsForUser(userId, limit = 50) {
+    const summary = await db.prepare(`
       SELECT COUNT(*) AS count, AVG(rating) AS average
       FROM reviews
       WHERE reviewee_id = ?
     `).get(userId);
-    const reviews = db.sync.prepare(`
+    const reviews = await db.prepare(`
       SELECT r.id, r.rating, r.comment, r.created_at,
              u.id AS reviewer_id, u.name AS reviewer_name, u.avatar AS reviewer_avatar,
              l.id AS listing_id, l.title AS listing_title
@@ -258,12 +258,12 @@ class Sale {
       JOIN sales s ON s.id = r.sale_id
       JOIN listings l ON l.id = s.listing_id
       WHERE r.reviewee_id = ?
-      ORDER BY r.created_at DESC, r.rowid DESC
+      ORDER BY r.created_at DESC, r.id DESC
       LIMIT ?
     `).all(userId, limit);
     return {
-      average: summary.average === null ? null : Number(summary.average.toFixed(1)),
-      count: summary.count,
+      average: summary.average === null ? null : Number(Number(summary.average).toFixed(1)),
+      count: Number(summary.count || 0),
       reviews,
     };
   }
