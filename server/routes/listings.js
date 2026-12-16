@@ -584,27 +584,28 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
       updates.attributes = attributeResult.attributes;
     }
 
-    const updated = await db.sync.transaction(() => {
-      const result = Listing.update(req.params.id, updates, req.user.id);
-      if (listing.status === 'active' && listing.price !== null && result?.price !== null
-        && Number(result.price) < Number(listing.price)) {
-        Favorite.findUserIdsForListing(listing.id).forEach((userId) => {
-          UserNotification.create({
-            userId,
-            type: 'favorite_price_drop',
-            actorId: req.user.id,
-            targetType: 'listing',
-            targetId: listing.id,
-            data: {
-              listing_title: result.title,
-              old_price: listing.price,
-              new_price: result.price,
-            },
-          });
+    const updated = await db.sync.transaction(() => (
+      Listing.update(req.params.id, updates, req.user.id)
+    ))();
+
+    if (listing.status === 'active' && listing.price !== null && updated?.price !== null
+      && Number(updated.price) < Number(listing.price)) {
+      const favoriteUserIds = await Favorite.findUserIdsForListing(listing.id);
+      favoriteUserIds.forEach((userId) => {
+        UserNotification.create({
+          userId,
+          type: 'favorite_price_drop',
+          actorId: req.user.id,
+          targetType: 'listing',
+          targetId: listing.id,
+          data: {
+            listing_title: updated.title,
+            old_price: listing.price,
+            new_price: updated.price,
+          },
         });
-      }
-      return result;
-    })();
+      });
+    }
     res.json({ message: 'Listing updated successfully', listing: updated });
   } catch (error) {
     console.error(error);
