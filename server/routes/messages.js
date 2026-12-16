@@ -44,7 +44,7 @@ router.post('/conversations', authMiddleware, auditLogMiddleware, (req, res) => 
 });
 
 // Send a message
-router.post('/', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { listing_id, receiver_id, content } = req.body;
 
@@ -125,7 +125,7 @@ router.get('/conversation/:listingId', authMiddleware, (req, res) => {
   }
 });
 
-router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { listingId } = req.params;
     const amount = typeof req.body.amount === 'string' && req.body.amount.trim()
