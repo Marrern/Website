@@ -125,7 +125,7 @@ function normalizeOptionalPrice(input, label) {
   return { value };
 }
 
-async function await await getListingAttributeCategory(category) {
+async function getListingAttributeCategory(category) {
   if (listingAttributeFields[category.slug]) return category.slug;
   const parent = category.parent_id ? await Category.findById(category.parent_id) : null;
   return parent?.slug || category.slug;
@@ -472,7 +472,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 
     const attributeResult = normalizeListingAttributes(
       req.body.attributes,
-      getListingAttributeCategory(category)
+      await getListingAttributeCategory(category)
     );
     if (attributeResult.error) {
       return res.status(400).json({ message: attributeResult.error });
@@ -579,7 +579,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (hasAttributesUpdate || hasCategoryUpdate) {
       const attributeResult = normalizeListingAttributes(
         hasAttributesUpdate ? req.body.attributes : null,
-        category ? getListingAttributeCategory(category) : ''
+        category ? await getListingAttributeCategory(category) : ''
       );
       if (attributeResult.error) {
         return res.status(400).json({ message: attributeResult.error });
