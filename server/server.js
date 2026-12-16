@@ -19,6 +19,14 @@ const ModerationAction = require('./models/ModerationAction');
 const AdminNotification = require('./models/AdminNotification');
 const UserNotification = require('./models/UserNotification');
 const AuditLog = require('./models/AuditLog');
+
+// Register async PostgreSQL implementations before routes start serving requests.
+if (db.isPostgres) {
+  require('./models/postgresCore')();
+  require('./models/postgresSocial')();
+  require('./models/postgresAccount')();
+}
+
 const authRoutes = require('./routes/auth');
 const listingRoutes = require('./routes/listings');
 const categoryRoutes = require('./routes/categories');
@@ -34,13 +42,19 @@ const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
 async function initializeDatabase() {
   if (db.isPostgres) {
-    // Do not disable this guard until every route, model, middleware, service,
-    // and job has been migrated away from db.sync.*. The current authentication
-    // and marketplace API still contains synchronous SQLite calls.
-    throw new Error(
-      'Supabase/PostgreSQL connection is configured, but the marketplace API is not yet PostgreSQL-compatible. ' +
-      'Migrate all synchronous db.sync.* call sites to the async database API before enabling USE_POSTGRES.'
-    );
+    await db.ready();
+    const requiredTables = [
+      'users','categories','listings','conversations','messages','favorites','offers','sales',
+      'reviews','saved_searches','listing_reports','moderation_actions','admin_notifications',
+      'user_notifications','audit_logs','email_verification_tokens','phone_verification_rate_limits',
+    ];
+    const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
+    const present = new Set(rows.map((row) => row.table_name));
+    const missing = requiredTables.filter((name) => !present.has(name));
+    if (missing.length) {
+      throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
+    }
+    return;
   }
 
   User.createTable();

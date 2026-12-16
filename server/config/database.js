@@ -24,6 +24,7 @@
 const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
+const { AsyncLocalStorage } = require('node:async_hooks');
 const env = require('../scripts/env');
 
 // `.env.local` at the repository root holds DATABASE_URL (Neon). Load it through
@@ -144,6 +145,7 @@ function rewriteFunctions(sql) {
   }
 
   return output
+    .replace(/\b([A-Za-z_][A-Za-z0-9_]*\.)?rowid\b/gi, '$1id')
     .replace(/\bstrftime\s*\(\s*'%s'\s*,\s*([^)]+)\)/gi, 'floor(extract(epoch from $1))::bigint')
     .replace(/\bjson_group_array\s*\(/gi, 'json_agg(')
     .replace(/\bjson_each\s*\(/gi, 'json_array_elements(')
@@ -264,10 +266,14 @@ function createPostgresAdapter(connectionString) {
   const { Pool } = require('pg');
   const pool = new Pool({
     connectionString,
-    max: Number(process.env.PG_POOL_MAX || 10),
+    max: Math.max(1, Number(process.env.PG_POOL_MAX || 5)),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
+    // Supabase's shared pooler requires TLS. The session-mode pooler is the
+    // recommended connection type for this long-running Render web service.
+    ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: true },
   });
+  const transactionScope = new AsyncLocalStorage();
   pool.on('error', (error) => {
     console.error('[postgres] idle client error:', error.message);
   });
@@ -287,7 +293,8 @@ function createPostgresAdapter(connectionString) {
       // journal_mode / foreign_keys tuning has no PostgreSQL equivalent.
       return Promise.resolve(options.singleRow ? null : []);
     }
-    return client
+    const activeClient = client || transactionScope.getStore() || pool;
+    return activeClient
       .query(toPositional(toPostgresSql(options.singleRow ? ensureSingleRowLimit(sql) : sql)), normalizeParams(params))
       .then((result) => mapResult(result, options));
   };
@@ -391,6 +398,15 @@ function createPostgresAdapter(connectionString) {
   let schemaReady = null;
   const ensureSchema = () => {
     if (schemaReady) return schemaReady;
+    // Supabase schema is provisioned by versioned SQL migrations. Never run
+    // model-driven CREATE TABLE statements automatically against production.
+    if (DATABASE_PROVIDER === 'supabase') {
+      schemaReady = pool.query('SELECT 1 AS ok').then(() => undefined).catch((error) => {
+        schemaReady = null;
+        throw error;
+      });
+      return schemaReady;
+    }
     schemaReady = (async () => {
       const statements = collectSchema();
       const client = await pool.connect();
@@ -413,17 +429,18 @@ function createPostgresAdapter(connectionString) {
   const prepare = (sql) => ({
     get: async (...params) => {
       await ensureSchema();
-      const row = await runOn(pool, sql, params, { singleRow: true });
+      const row = await runOn(null, sql, params, { singleRow: true });
       return row && Object.keys(row).length ? row : null;
     },
     all: async (...params) => {
       await ensureSchema();
-      return runOn(pool, sql, params, { singleRow: false }) || [];
+      return runOn(null, sql, params, { singleRow: false }) || [];
     },
     run: async (...params) => {
       if (PRAGMA_ANY.test(sql)) return { changes: 0 };
       await ensureSchema();
-      const result = await pool.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
+      const activeClient = transactionScope.getStore() || pool;
+      const result = await activeClient.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
       return { changes: result.rowCount || 0 };
     },
   });
@@ -445,6 +462,21 @@ function createPostgresAdapter(connectionString) {
   
   const transaction = async (fn) => {
     await ensureSchema();
+    const activeClient = transactionScope.getStore();
+    if (activeClient) {
+      const nestedTx = {
+        prepare: (sql) => ({
+          get: (...params) => runOn(activeClient, sql, params, { singleRow: true }).then((row) => (row && Object.keys(row).length ? row : null)),
+          all: (...params) => runOn(activeClient, sql, params, { singleRow: false }).then((rows) => rows || []),
+          run: async (...params) => {
+            if (PRAGMA_ANY.test(sql)) return { changes: 0 };
+            const result = await activeClient.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
+            return { changes: result.rowCount || 0 };
+          },
+        }),
+      };
+      return fn(nestedTx);
+    }
     const client = await pool.connect();
     const tx = {
       prepare: (sql) => ({
@@ -461,7 +493,7 @@ function createPostgresAdapter(connectionString) {
     };
     try {
       await client.query('BEGIN');
-      const result = await fn(tx);
+      const result = await transactionScope.run(client, () => fn(tx));
       await client.query('COMMIT');
       return result;
     } catch (error) {

@@ -3,7 +3,7 @@ const User = require('../models/User');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'placeholder-secret-key-change-in-production';
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -14,7 +14,7 @@ const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = User.findById(decoded.userId);
+    const user = await User.findById(decoded.userId);
     if (!user || !user.email_verified) {
       return res.status(403).json({ message: 'Email verification is required' });
     }

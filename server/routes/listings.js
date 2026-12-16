@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+require('../middleware/wrapAsyncRoutes')(router);
 const { body, validationResult } = require('express-validator');
 const Listing = require('../models/Listing');
 const ListingReport = require('../models/ListingReport');
@@ -11,6 +12,7 @@ const UserNotification = require('../models/UserNotification');
 const AuditLog = require('../models/AuditLog');
 const auditLogMiddleware = require('../middleware/auditLog');
 const db = require('../config/database');
+const runTransaction = require('../services/runTransaction');
 const listingAttributeFields = require('../../shared/listingAttributes.json');
 const { authMiddleware } = require('../middleware/auth');
 
@@ -123,9 +125,9 @@ function normalizeOptionalPrice(input, label) {
   return { value };
 }
 
-function getListingAttributeCategory(category) {
+async function getListingAttributeCategory(category) {
   if (listingAttributeFields[category.slug]) return category.slug;
-  const parent = category.parent_id ? Category.findById(category.parent_id) : null;
+  const parent = category.parent_id ? await Category.findById(category.parent_id) : null;
   return parent?.slug || category.slug;
 }
 
@@ -208,7 +210,7 @@ function normalizeListingAttributes(input, categorySlug) {
 }
 
 // Get all listings with filters
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   try {
     const {
       page,
@@ -259,11 +261,11 @@ router.get('/', (req, res) => {
       coordinates = localityCoordinates;
     }
 
-    const categoryRecord = category && (Category.findById(category) || Category.findBySlug(category));
+    const categoryRecord = category ? (await Category.findById(category) || await Category.findBySlug(category)) : null;
     const categoryIds = categoryRecord
       ? categoryRecord.parent_id
         ? [categoryRecord.id]
-        : [categoryRecord.id, ...Category.findSubcategories(categoryRecord.id).map((subcategory) => subcategory.id)]
+        : [categoryRecord.id, ...(await Category.findSubcategories(categoryRecord.id)).map((subcategory) => subcategory.id)]
       : category;
     const sortOrders = {
       newest: 'created_at DESC',
@@ -285,8 +287,10 @@ router.get('/', (req, res) => {
       longitude: coordinates?.longitude,
       radius,
     };
-    const listings = Listing.findAll({ ...filters, sort: sortOrder });
-    const total = Listing.count(filters);
+    const [listings, total] = await Promise.all([
+      Listing.findAll({ ...filters, sort: sortOrder }),
+      Listing.count(filters),
+    ]);
 
     res.json({
       listings,
@@ -304,10 +308,10 @@ router.get('/', (req, res) => {
 });
 
 // Get recent listings
-router.get('/recent', (req, res) => {
+router.get('/recent', async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 10;
-    const listings = Listing.findRecent(limit);
+    const listings = await Listing.findRecent(limit);
     res.json({ listings });
   } catch (error) {
     console.error(error);
@@ -326,7 +330,7 @@ router.post('/:id/report', authMiddleware, auditLogMiddleware, async (req, res) 
     return res.status(400).json({ message: 'Report details must be 1,000 characters or fewer.' });
   }
 
-  const listing = Listing.findById(req.params.id);
+  const listing = await Listing.findById(req.params.id);
   if (!listing || listing.status !== 'active' || listing.seller_suspended) {
     return res.status(404).json({ message: 'This listing is not available to report.' });
   }
@@ -335,14 +339,14 @@ router.post('/:id/report', authMiddleware, auditLogMiddleware, async (req, res) 
   }
 
   try {
-    const report = await db.sync.transaction(() => {
-      const createdReport = ListingReport.create({
+    const report = await runTransaction(async () => {
+      const createdReport = await ListingReport.create({
         listingId: listing.id,
         reporterId: req.user.id,
         reason,
         details: details?.trim(),
       });
-      AuditLog.record({
+      await AuditLog.record({
         actorId: req.user.id,
         action: 'listing.reported',
         targetType: 'report',
@@ -351,10 +355,10 @@ router.post('/:id/report', authMiddleware, auditLogMiddleware, async (req, res) 
         notificationType: 'report',
       });
       return createdReport;
-    })();
+    });
     return res.status(201).json({ report: { id: report.id, status: report.status } });
   } catch (error) {
-    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' || error.code === '23505') {
       return res.status(409).json({ code: 'REPORT_ALREADY_EXISTS', message: 'You have already reported this listing.' });
     }
     console.error(error);
@@ -362,24 +366,22 @@ router.post('/:id/report', authMiddleware, auditLogMiddleware, async (req, res) 
   }
 });
 
-router.patch('/:id/status', authMiddleware, auditLogMiddleware, (req, res) => {
+router.patch('/:id/status', authMiddleware, auditLogMiddleware, async (req, res) => {
   const { status } = req.body || {};
   if (!['active', 'sold', 'unavailable'].includes(status)) {
     return res.status(400).json({ message: 'Choose active, sold, or unavailable.' });
   }
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) return res.status(404).json({ message: 'Listing not found.' });
     if (listing.seller_id !== req.user.id) return res.status(403).json({ message: 'You can only change your own listings.' });
 
-    const openSale = db.sync.prepare(`
-      SELECT id FROM sales WHERE listing_id = ? AND status = 'awaiting_confirmation'
-    `).get(listing.id);
+    const openSale = await db.prepare("SELECT id FROM sales WHERE listing_id = ? AND status = 'awaiting_confirmation'").get(listing.id);
     if (openSale) {
       return res.status(409).json({ message: 'Complete or cancel the purchase in progress before changing this listing.' });
     }
 
-    const updated = Listing.setSellerStatus(listing.id, req.user.id, status);
+    const updated = await Listing.setSellerStatus(listing.id, req.user.id, status);
     if (!updated) {
       return res.status(409).json({ message: 'This listing cannot be changed to that status.' });
     }
@@ -390,17 +392,17 @@ router.patch('/:id/status', authMiddleware, auditLogMiddleware, (req, res) => {
   }
 });
 
-router.post('/:id/renew', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/:id/renew', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) return res.status(404).json({ message: 'Listing not found.' });
     if (listing.seller_id !== req.user.id) return res.status(403).json({ message: 'You can only renew your own listings.' });
     if (listing.status === 'deleted'
-      || (listing.expires_at && db.sync.prepare("SELECT datetime(?) <= datetime('now', '-3 days') AS expired").get(listing.expires_at).expired)) {
+      || (listing.expires_at && new Date(listing.expires_at).getTime() <= Date.now() - 3 * 24 * 60 * 60 * 1000)) {
       return res.status(410).json({ message: 'The renewal period has ended. Create a new listing instead.' });
     }
 
-    const renewed = Listing.renew(listing.id, req.user.id);
+    const renewed = await Listing.renew(listing.id, req.user.id);
     if (!renewed) {
       return res.status(409).json({ message: 'This listing can only be renewed during the three-day renewal window.' });
     }
@@ -412,13 +414,13 @@ router.post('/:id/renew', authMiddleware, auditLogMiddleware, (req, res) => {
 });
 
 // Get single listing
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing || ['removed', 'unavailable', 'expired', 'deleted'].includes(listing.status) || listing.seller_suspended) {
       return res.status(404).json({ message: 'Listing not found' });
     }
-    Listing.incrementViews(req.params.id);
+    await Listing.incrementViews(req.params.id);
     res.json({ listing });
   } catch (error) {
     console.error(error);
@@ -454,8 +456,8 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       return res.status(400).json({ message: coordinateResult.error });
     }
 
-    const category = Category.findById(req.body.category_id);
-    if (!category || Category.findSubcategories(category.id).length > 0) {
+    const category = await Category.findById(req.body.category_id);
+    if (!category || (await Category.findSubcategories(category.id)).length > 0) {
       return res.status(400).json({ message: 'Choose a valid subcategory' });
     }
 
@@ -470,7 +472,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 
     const attributeResult = normalizeListingAttributes(
       req.body.attributes,
-      getListingAttributeCategory(category)
+      await getListingAttributeCategory(category)
     );
     if (attributeResult.error) {
       return res.status(400).json({ message: attributeResult.error });
@@ -493,19 +495,20 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       seller_id: req.user.id
     };
 
-    const listing = await db.sync.transaction(() => {
-      const created = Listing.create(listingData);
-      SavedSearch.findMatchingListing(created).forEach((savedSearch) => {
-        UserNotification.create({
+    const listing = await runTransaction(async () => {
+      const created = await Listing.create(listingData);
+      const matchingSearches = await SavedSearch.findMatchingListing(created);
+      for (const savedSearch of matchingSearches) {
+        await UserNotification.create({
           userId: savedSearch.user_id,
           type: 'saved_search_match',
           targetType: 'listing',
           targetId: created.id,
           data: { search_name: savedSearch.name, listing_title: created.title },
         });
-      });
+      }
       return created;
-    })();
+    });
     res.status(201).json({ message: 'Listing created successfully', listing });
   } catch (error) {
     console.error(error);
@@ -516,7 +519,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
 // Update listing
 router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -534,8 +537,8 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
     }
 
     const hasCategoryUpdate = Object.prototype.hasOwnProperty.call(req.body, 'category_id');
-    const category = Category.findById(hasCategoryUpdate ? req.body.category_id : listing.category_id);
-    if (hasCategoryUpdate && (!category || Category.findSubcategories(category.id).length > 0)) {
+    const category = await Category.findById(hasCategoryUpdate ? req.body.category_id : listing.category_id);
+    if (hasCategoryUpdate && (!category || (await Category.findSubcategories(category.id)).length > 0)) {
         return res.status(400).json({ message: 'Choose a valid subcategory' });
     }
 
@@ -576,7 +579,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (hasAttributesUpdate || hasCategoryUpdate) {
       const attributeResult = normalizeListingAttributes(
         hasAttributesUpdate ? req.body.attributes : null,
-        category ? getListingAttributeCategory(category) : ''
+        category ? await getListingAttributeCategory(category) : ''
       );
       if (attributeResult.error) {
         return res.status(400).json({ message: attributeResult.error });
@@ -584,12 +587,13 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
       updates.attributes = attributeResult.attributes;
     }
 
-    const updated = await db.sync.transaction(() => {
-      const result = Listing.update(req.params.id, updates, req.user.id);
+    const updated = await runTransaction(async () => {
+      const result = await Listing.update(req.params.id, updates, req.user.id);
       if (listing.status === 'active' && listing.price !== null && result?.price !== null
         && Number(result.price) < Number(listing.price)) {
-        Favorite.findUserIdsForListing(listing.id).forEach((userId) => {
-          UserNotification.create({
+        const favoritedUserIds = await Favorite.findUserIdsForListing(listing.id);
+        for (const userId of favoritedUserIds) {
+          await UserNotification.create({
             userId,
             type: 'favorite_price_drop',
             actorId: req.user.id,
@@ -601,10 +605,10 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
               new_price: result.price,
             },
           });
-        });
+        }
       }
       return result;
-    })();
+    });
     res.json({ message: 'Listing updated successfully', listing: updated });
   } catch (error) {
     console.error(error);
@@ -613,9 +617,9 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
 });
 
 // Delete listing
-router.delete('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.id);
+    const listing = await Listing.findById(req.params.id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -626,7 +630,7 @@ router.delete('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
       return res.status(409).json({ message: 'Sold listings are kept with their transaction history' });
     }
 
-    Listing.delete(req.params.id, req.user.id);
+    await Listing.delete(req.params.id, req.user.id);
     res.json({ message: 'Listing deleted successfully' });
   } catch (error) {
     console.error(error);
@@ -635,10 +639,10 @@ router.delete('/:id', authMiddleware, auditLogMiddleware, (req, res) => {
 });
 
 // Get listings by seller
-router.get('/user/my-listings', authMiddleware, (req, res) => {
+router.get('/user/my-listings', authMiddleware, async (req, res) => {
   try {
     const { page, limit } = req.query;
-    const listings = Listing.findBySeller(req.user.id, { page, limit });
+    const listings = await Listing.findBySeller(req.user.id, { page, limit });
     res.json({ listings });
   } catch (error) {
     console.error(error);

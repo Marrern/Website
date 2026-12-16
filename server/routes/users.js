@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+require('../middleware/wrapAsyncRoutes')(router);
 const User = require('../models/User');
 const Favorite = require('../models/Favorite');
 const Listing = require('../models/Listing');
@@ -103,24 +104,24 @@ function sendPhoneVerificationError(res, error, action) {
   });
 }
 
-router.get('/favorites', authMiddleware, (req, res) => {
+router.get('/favorites', authMiddleware, async (req, res) => {
   try {
-    res.json({ favorites: Favorite.findByUser(req.user.id) });
+    res.json({ favorites: await Favorite.findByUser(req.user.id) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const listing = Listing.findById(req.params.listingId);
+    const listing = await Listing.findById(req.params.listingId);
     if (!listing) return res.status(404).json({ message: 'Listing not found' });
     if (listing.status !== 'active' || listing.seller_suspended) {
       return res.status(409).json({ message: 'Only active listings can be saved' });
     }
 
-    const result = Favorite.add(req.user.id, listing.id);
+    const result = await Favorite.add(req.user.id, listing.id);
     return res.status(result.changes ? 201 : 200).json({ favorite: true });
   } catch (error) {
     console.error(error);
@@ -128,9 +129,9 @@ router.post('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, r
   }
 });
 
-router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    Favorite.remove(req.user.id, req.params.listingId);
+    await Favorite.remove(req.user.id, req.params.listingId);
     return res.json({ favorite: false });
   } catch (error) {
     console.error(error);
@@ -138,16 +139,16 @@ router.delete('/favorites/:listingId', authMiddleware, auditLogMiddleware, (req,
   }
 });
 
-router.get('/saved-searches', authMiddleware, (req, res) => {
+router.get('/saved-searches', authMiddleware, async (req, res) => {
   try {
-    return res.json({ savedSearches: SavedSearch.findByUser(req.user.id) });
+    return res.json({ savedSearches: await SavedSearch.findByUser(req.user.id) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/saved-searches', authMiddleware, auditLogMiddleware, async (req, res) => {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ message: 'Saved search data must be an object.' });
   }
@@ -159,10 +160,10 @@ router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) =>
   if (normalized.error) return res.status(400).json({ message: normalized.error });
 
   try {
-    const savedSearch = SavedSearch.create(req.user.id, name, normalized.filters);
+    const savedSearch = await SavedSearch.create(req.user.id, name, normalized.filters);
     return res.status(201).json({ savedSearch });
   } catch (error) {
-    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' || error.code === '23505') {
       return res.status(409).json({ code: 'SAVED_SEARCH_NAME_EXISTS', message: 'You already have a saved search with this name.' });
     }
     console.error(error);
@@ -170,9 +171,9 @@ router.post('/saved-searches', authMiddleware, auditLogMiddleware, (req, res) =>
   }
 });
 
-router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, (req, res) => {
+router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const result = SavedSearch.remove(req.params.id, req.user.id);
+    const result = await SavedSearch.remove(req.params.id, req.user.id);
     return result.changes
       ? res.json({ removed: true })
       : res.status(404).json({ message: 'Saved search not found.' });
@@ -182,32 +183,32 @@ router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, (req, r
   }
 });
 
-router.get('/notifications', authMiddleware, (req, res) => {
+router.get('/notifications', authMiddleware, async (req, res) => {
   const limit = req.query.limit === undefined ? 30 : Number(req.query.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
     return res.status(400).json({ message: 'Choose a notification limit between 1 and 100.' });
   }
   try {
-    return res.json(UserNotification.findForUser(req.user.id, limit));
+    return res.json(await UserNotification.findForUser(req.user.id, limit));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.patch('/notifications/read-all', authMiddleware, (req, res) => {
+router.patch('/notifications/read-all', authMiddleware, async (req, res) => {
   try {
-    UserNotification.markAllRead(req.user.id);
-    return res.json(UserNotification.findForUser(req.user.id));
+    await UserNotification.markAllRead(req.user.id);
+    return res.json(await UserNotification.findForUser(req.user.id));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.patch('/notifications/:id/read', authMiddleware, (req, res) => {
+router.patch('/notifications/:id/read', authMiddleware, async (req, res) => {
   try {
-    const notification = UserNotification.markRead(req.params.id, req.user.id);
+    const notification = await UserNotification.markRead(req.params.id, req.user.id);
     if (!notification) return res.status(404).json({ message: 'Notification not found.' });
     return res.json({ notification });
   } catch (error) {
@@ -217,15 +218,17 @@ router.patch('/notifications/:id/read', authMiddleware, (req, res) => {
 });
 
 // Get user's sales and purchases stats
-router.get('/:id/sales-stats', authMiddleware, (req, res) => {
+router.get('/:id/sales-stats', authMiddleware, async (req, res) => {
   try {
-    const user = User.findById(req.params.id);
+    const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
     if (req.user.id !== req.params.id && !req.user.is_admin && !req.user.is_owner) {
       return res.status(403).json({ message: 'Not authorized' });
     }
-    const salesStats = User.getSalesStats(req.params.id);
-    const purchasesStats = User.getPurchasesStats(req.params.id);
+    const [salesStats, purchasesStats] = await Promise.all([
+      User.getSalesStats(req.params.id),
+      User.getPurchasesStats(req.params.id),
+    ]);
     res.json({ ...salesStats, ...purchasesStats });
   } catch (error) {
     console.error(error);
@@ -234,13 +237,13 @@ router.get('/:id/sales-stats', authMiddleware, (req, res) => {
 });
 
 // Get user profile by ID
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
-    const user = User.findById(req.params.id);
+    const user = await User.findById(req.params.id);
     if (!user || user.is_suspended) {
       return res.status(404).json({ message: 'User not found' });
     }
-    const ratingSummary = Sale.getReviewsForUser(user.id);
+    const ratingSummary = await Sale.getReviewsForUser(user.id);
     res.json({
       user: {
         id: user.id,
@@ -265,7 +268,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Update user profile
-router.put('/profile', authMiddleware, auditLogMiddleware, (req, res) => {
+router.put('/profile', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const updates = {};
     if (req.body.name) updates.name = req.body.name;
@@ -277,7 +280,7 @@ router.put('/profile', authMiddleware, auditLogMiddleware, (req, res) => {
     if (typeof req.body.email_visible === 'boolean') updates.email_visible = req.body.email_visible ? 1 : 0;
     if (typeof req.body.location_visible === 'boolean') updates.location_visible = req.body.location_visible ? 1 : 0;
 
-    const user = User.update(req.user.id, updates);
+    const user = await User.update(req.user.id, updates);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -290,7 +293,7 @@ router.put('/profile', authMiddleware, auditLogMiddleware, (req, res) => {
 });
 
 // Upload profile picture
-router.post('/profile/avatar', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/profile/avatar', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { avatar } = req.body;
     if (!avatar || typeof avatar !== 'string') {
@@ -299,7 +302,7 @@ router.post('/profile/avatar', authMiddleware, auditLogMiddleware, (req, res) =>
     if (avatar.length > 1000000) {
       return res.status(400).json({ message: 'Avatar data too large' });
     }
-    const user = User.update(req.user.id, { avatar });
+    const user = await User.update(req.user.id, { avatar });
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json({ message: 'Profile picture updated', user });
   } catch (error) {
@@ -309,7 +312,7 @@ router.post('/profile/avatar', authMiddleware, auditLogMiddleware, (req, res) =>
 });
 
 // Upload banner picture
-router.post('/profile/banner', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/profile/banner', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { banner } = req.body;
     if (!banner || typeof banner !== 'string') {
@@ -318,7 +321,7 @@ router.post('/profile/banner', authMiddleware, auditLogMiddleware, (req, res) =>
     if (banner.length > 1000000) {
       return res.status(400).json({ message: 'Banner data too large' });
     }
-    const user = User.update(req.user.id, { banner });
+    const user = await User.update(req.user.id, { banner });
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json({ message: 'Banner updated', user });
   } catch (error) {
@@ -333,13 +336,13 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
     return res.status(400).json({ message: 'Enter a phone number in international format, such as +356 7900 1234.' });
   }
 
-  const user = User.findById(req.user.id);
+  const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: 'User not found' });
   if (user.is_verified && normalizePhone(user.phone) === phone) {
     return res.status(409).json({ code: 'PHONE_ALREADY_VERIFIED', message: 'This phone number is already verified.' });
   }
 
-  const retryAfterSeconds = PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
+  const retryAfterSeconds = await PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
   if (retryAfterSeconds > 0) {
     return res.status(429).json({
       code: 'PHONE_VERIFICATION_COOLDOWN',
@@ -350,7 +353,7 @@ router.post('/phone-verification/start', authMiddleware, async (req, res) => {
 
   try {
     await sendVerificationCode(phone);
-    PhoneVerificationRateLimit.recordSent(req.user.id);
+    await PhoneVerificationRateLimit.recordSent(req.user.id);
     return res.json({ message: 'Verification code sent', phone });
   } catch (error) {
     return sendPhoneVerificationError(res, error, 'send');
@@ -373,7 +376,7 @@ router.post('/phone-verification/confirm', authMiddleware, auditLogMiddleware, a
       });
     }
 
-    const user = User.setVerifiedPhone(req.user.id, phone);
+    const user = await User.setVerifiedPhone(req.user.id, phone);
     if (!user) return res.status(404).json({ message: 'User not found' });
     return res.json({ message: 'Phone number verified', user });
   } catch (error) {
@@ -382,12 +385,12 @@ router.post('/phone-verification/confirm', authMiddleware, auditLogMiddleware, a
 });
 
 // Get user's listings
-router.get('/:id/listings', (req, res) => {
+router.get('/:id/listings', async (req, res) => {
   try {
     const { page, limit } = req.query;
-    const seller = User.findById(req.params.id);
+    const seller = await User.findById(req.params.id);
     if (!seller || seller.is_suspended) return res.json({ listings: [] });
-    const listings = Listing.findBySeller(req.params.id, { page, limit, publicView: true });
+    const listings = await Listing.findBySeller(req.params.id, { page, limit, publicView: true });
     res.json({ listings });
   } catch (error) {
     console.error(error);

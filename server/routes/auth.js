@@ -1,12 +1,14 @@
 const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
+require('../middleware/wrapAsyncRoutes')(router);
 const { body, validationResult } = require('express-validator');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const EmailVerification = require('../models/EmailVerification');
 const AuditLog = require('../models/AuditLog');
 const db = require('../config/database');
+const runTransaction = require('../services/runTransaction');
 const { isSmtpConfigured, sendVerificationEmail } = require('../services/email');
 const {
   isGoogleAuthConfigured,
@@ -108,10 +110,10 @@ router.get('/google/callback', async (req, res) => {
 
   try {
     const profile = await exchangeGoogleCode(code);
-    const outcome = db.sync.transaction(() => {
-      const result = User.findOrCreateGoogleUser(profile);
+    const outcome = await runTransaction(async () => {
+      const result = await User.findOrCreateGoogleUser(profile);
       if (result.user && result.created) {
-        AuditLog.record({
+        await AuditLog.record({
           actorId: result.user.id,
           action: 'account.created',
           targetType: 'user',
@@ -120,7 +122,7 @@ router.get('/google/callback', async (req, res) => {
         });
       }
       return result;
-    })();
+    });
 
     if (outcome.error === 'GOOGLE_ACCOUNT_MISMATCH') {
       return oauthErrorRedirect(res, 'google_account_mismatch');
@@ -145,14 +147,14 @@ router.get('/google/callback', async (req, res) => {
   }
 });
 
-router.post('/google/exchange', (req, res) => {
+router.post('/google/exchange', async (req, res) => {
   const { code } = req.body || {};
   const userId = consumeExchangeCode(code);
   if (!userId) {
     return res.status(400).json({ message: 'This Google sign-in session is invalid or has expired.' });
   }
 
-  const user = User.findById(userId);
+  const user = await User.findById(userId);
   if (!user || !user.email_verified) {
     return res.status(403).json({ message: 'This account cannot be signed into.' });
   }
@@ -187,17 +189,17 @@ router.post('/register', [
 
     const { name, email, password, phone, location } = req.body;
 
-    const existingUser = User.findByEmail(email);
+    const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered' });
     }
 
     const id = require('uuid').v4();
-    const user = db.sync.transaction(() => {
-      const createdUser = User.create({
+    const user = await runTransaction(async () => {
+      const createdUser = await User.create({
         id, name, email, password, phone: phone || '', location: location || 'Malta', email_verified: false,
       });
-      AuditLog.record({
+      await AuditLog.record({
         actorId: createdUser.id,
         action: 'account.created',
         targetType: 'user',
@@ -205,7 +207,7 @@ router.post('/register', [
         summary: 'A new account was created',
       });
       return createdUser;
-    })();
+    });
 
     try {
       await sendVerificationEmail(user);
@@ -223,7 +225,7 @@ router.post('/register', [
       email: user.email,
     });
   } catch (error) {
-    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' || error.code === '23505') {
       return res.status(400).json({ message: 'Email already registered' });
     }
     console.error(error);
@@ -232,16 +234,16 @@ router.post('/register', [
 });
 
 // Verify an email address using the one-time link sent during registration.
-router.post('/verify-email', (req, res) => {
+router.post('/verify-email', async (req, res) => {
   const { token } = req.body;
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
     return res.status(400).json({ message: 'A valid verification token is required' });
   }
 
-  const userId = db.sync.transaction(() => {
-    const verifiedUserId = EmailVerification.verifyAndGetUserId(token);
+  const userId = await runTransaction(async () => {
+    const verifiedUserId = await EmailVerification.verifyAndGetUserId(token);
     if (!verifiedUserId) return null;
-    AuditLog.record({
+    await AuditLog.record({
       actorId: verifiedUserId,
       action: 'account.email_verified',
       targetType: 'user',
@@ -249,7 +251,7 @@ router.post('/verify-email', (req, res) => {
       summary: 'An email address was verified',
     });
     return verifiedUserId;
-  })();
+  });
 
   if (!userId) {
     return res.status(400).json({ message: 'This verification link is invalid or has expired' });
@@ -268,7 +270,7 @@ router.post('/resend-verification', [
       return res.status(400).json({ message: errors.array()[0].msg, errors: errors.array() });
     }
 
-    const user = User.findByEmail(req.body.email);
+    const user = await User.findByEmail(req.body.email);
     if (user && !user.email_verified) {
       try {
         await sendVerificationEmail(user);
@@ -297,7 +299,7 @@ router.post('/login', [
     }
 
     const { email, password } = req.body;
-    const user = User.findByEmail(email);
+    const user = await User.findByEmail(email);
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password' });
@@ -345,7 +347,7 @@ router.get('/me', async (req, res) => {
 
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = User.findById(decoded.userId);
+    const user = await User.findById(decoded.userId);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });

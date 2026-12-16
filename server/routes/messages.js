@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
+require('../middleware/wrapAsyncRoutes')(router);
 const Message = require('../models/Message');
 const Listing = require('../models/Listing');
 const Sale = require('../models/Sale');
 const UserNotification = require('../models/UserNotification');
-const db = require('../config/database').sync;
+const runTransaction = require('../services/runTransaction');
 const { authMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
 
@@ -17,14 +18,14 @@ function sendWorkflowError(res, error) {
 }
 
 // Create or return the buyer's conversation for a listing.
-router.post('/conversations', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/conversations', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { listing_id } = req.body;
     if (!listing_id) {
       return res.status(400).json({ message: 'listing_id is required' });
     }
 
-    const listing = Listing.findById(listing_id);
+    const listing = await Listing.findById(listing_id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -35,7 +36,7 @@ router.post('/conversations', authMiddleware, auditLogMiddleware, (req, res) => 
       return res.status(400).json({ message: 'You cannot start a conversation with yourself' });
     }
 
-    const conversation = Message.createConversation(listing_id, req.user.id, listing.seller_id);
+    const conversation = await Message.createConversation(listing_id, req.user.id, listing.seller_id);
     res.status(200).json({ conversation });
   } catch (error) {
     console.error(error);
@@ -52,7 +53,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'listing_id, receiver_id, and content are required' });
     }
 
-    const listing = Listing.findById(listing_id);
+    const listing = await Listing.findById(listing_id);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -66,7 +67,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'You can only message the other participant in this listing chat' });
     }
     const buyerId = req.user.id === listing.seller_id ? receiver_id : req.user.id;
-    if (!Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
+    if (!await Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
     if (!content.trim()) {
@@ -74,9 +75,9 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     }
 
     const id = require('uuid').v4();
-    const message = await db.transaction(() => {
-      const created = Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content });
-      UserNotification.create({
+    const message = await runTransaction(async () => {
+      const created = await Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content });
+      await UserNotification.create({
         userId: receiver_id,
         type: 'message',
         actorId: req.user.id,
@@ -85,7 +86,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
         data: { listing_title: listing.title },
       });
       return created;
-    })();
+    });
 
     res.status(201).json({ message: 'Message sent', message });
   } catch (error) {
@@ -95,7 +96,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
 });
 
 // Get conversation for a listing between two users
-router.get('/conversation/:listingId', authMiddleware, (req, res) => {
+router.get('/conversation/:listingId', authMiddleware, async (req, res) => {
   try {
     const { listingId } = req.params;
     const { otherUserId } = req.query;
@@ -104,7 +105,7 @@ router.get('/conversation/:listingId', authMiddleware, (req, res) => {
       return res.status(400).json({ message: 'otherUserId is required' });
     }
 
-    const listing = Listing.findById(listingId);
+    const listing = await Listing.findById(listingId);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -112,12 +113,14 @@ router.get('/conversation/:listingId', authMiddleware, (req, res) => {
       return res.status(404).json({ message: 'Conversation not found' });
     }
     const buyerId = req.user.id === listing.seller_id ? otherUserId : req.user.id;
-    if (!Message.findConversationByListing(listingId, buyerId, listing.seller_id)) {
+    if (!await Message.findConversationByListing(listingId, buyerId, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
 
-    const messages = Message.findConversation(listingId, req.user.id, otherUserId);
-    const workflow = Sale.conversationState(listingId, buyerId, listing.seller_id);
+    const [messages, workflow] = await Promise.all([
+      Message.findConversation(listingId, req.user.id, otherUserId),
+      Sale.conversationState(listingId, buyerId, listing.seller_id),
+    ]);
     res.json({ messages, ...workflow });
   } catch (error) {
     console.error(error);
@@ -136,7 +139,7 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
       return res.status(400).json({ message: 'Offer amount must be a positive amount with up to two decimal places' });
     }
 
-    const listing = Listing.findById(listingId);
+    const listing = await Listing.findById(listingId);
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -146,18 +149,18 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
     if (listing.seller_id === req.user.id) {
       return res.status(400).json({ message: 'You cannot make an offer on your own listing' });
     }
-    if (!Message.findConversationByListing(listingId, req.user.id, listing.seller_id)) {
+    if (!await Message.findConversationByListing(listingId, req.user.id, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
 
-    const offer = await db.transaction(() => {
-      const created = Sale.createOffer({
+    const offer = await runTransaction(async () => {
+      const created = await Sale.createOffer({
         listingId,
         buyerId: req.user.id,
         sellerId: listing.seller_id,
         amount,
       });
-      UserNotification.create({
+      await UserNotification.create({
         userId: listing.seller_id,
         type: 'offer',
         actorId: req.user.id,
@@ -166,36 +169,36 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
         data: { listing_title: listing.title, amount },
       });
       return created;
-    })();
+    });
     res.status(201).json({ offer });
   } catch (error) {
     sendWorkflowError(res, error);
   }
 });
 
-router.put('/offers/:offerId/respond', authMiddleware, auditLogMiddleware, (req, res) => {
+router.put('/offers/:offerId/respond', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { action } = req.body;
     if (!['accept', 'decline'].includes(action)) {
       return res.status(400).json({ message: 'Choose accept or decline' });
     }
-    const result = Sale.respondToOffer(req.params.offerId, req.user.id, action);
+    const result = await Sale.respondToOffer(req.params.offerId, req.user.id, action);
     res.json(result);
   } catch (error) {
     sendWorkflowError(res, error);
   }
 });
 
-router.put('/sales/:saleId/confirm', authMiddleware, auditLogMiddleware, (req, res) => {
+router.put('/sales/:saleId/confirm', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const sale = Sale.confirmPurchase(req.params.saleId, req.user.id);
+    const sale = await Sale.confirmPurchase(req.params.saleId, req.user.id);
     res.json({ sale });
   } catch (error) {
     sendWorkflowError(res, error);
   }
 });
 
-router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, (req, res) => {
+router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const rating = Number(req.body.rating);
     const comment = req.body.comment === undefined ? '' : req.body.comment;
@@ -206,7 +209,7 @@ router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, (req, 
       return res.status(400).json({ message: 'Review comments must be 1000 characters or fewer' });
     }
 
-    const review = Sale.createReview({
+    const review = await Sale.createReview({
       saleId: req.params.saleId,
       reviewerId: req.user.id,
       rating,
@@ -219,9 +222,9 @@ router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, (req, 
 });
 
 // Get all conversations for a user
-router.get('/conversations', authMiddleware, (req, res) => {
+router.get('/conversations', authMiddleware, async (req, res) => {
   try {
-    const conversations = Message.findConversationsByUser(req.user.id);
+    const conversations = await Message.findConversationsByUser(req.user.id);
     res.json({ conversations });
   } catch (error) {
     console.error(error);
@@ -230,9 +233,9 @@ router.get('/conversations', authMiddleware, (req, res) => {
 });
 
 // Mark message as read
-router.put('/:messageId/read', authMiddleware, (req, res) => {
+router.put('/:messageId/read', authMiddleware, async (req, res) => {
   try {
-    Message.markAsRead(req.params.messageId, req.user.id);
+    await Message.markAsRead(req.params.messageId, req.user.id);
     res.json({ message: 'Message marked as read' });
   } catch (error) {
     console.error(error);
@@ -241,9 +244,9 @@ router.put('/:messageId/read', authMiddleware, (req, res) => {
 });
 
 // Get unread count
-router.get('/unread-count', authMiddleware, (req, res) => {
+router.get('/unread-count', authMiddleware, async (req, res) => {
   try {
-    const count = Message.unreadCount(req.user.id);
+    const count = await Message.unreadCount(req.user.id);
     res.json({ count });
   } catch (error) {
     console.error(error);
