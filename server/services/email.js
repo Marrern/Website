@@ -108,6 +108,11 @@ const sendEmail = async (message) => {
   if (process.env.BREVO_API_KEY) {
     return sendWithBrevoApi(message);
   }
+  // The production Render logs show outbound SMTP connections timing out.
+  // Never silently fall back to that unavailable transport in production.
+  if (process.env.RENDER || process.env.NODE_ENV === 'production') {
+    throw new Error('BREVO_API_KEY is missing. Add a Brevo API key to the Render service environment to enable transactional emails.');
+  }
   const transport = createTransport();
   return transport.sendMail(message);
 };
