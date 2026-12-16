@@ -493,19 +493,17 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       seller_id: req.user.id
     };
 
-    const listing = await db.sync.transaction(() => {
-      const created = Listing.create(listingData);
-      SavedSearch.findMatchingListing(created).forEach((savedSearch) => {
-        UserNotification.create({
-          userId: savedSearch.user_id,
-          type: 'saved_search_match',
-          targetType: 'listing',
-          targetId: created.id,
-          data: { search_name: savedSearch.name, listing_title: created.title },
-        });
+    const listing = await db.sync.transaction(() => Listing.create(listingData))();
+    const matchingSavedSearches = await SavedSearch.findMatchingListing(listing);
+    matchingSavedSearches.forEach((savedSearch) => {
+      UserNotification.create({
+        userId: savedSearch.user_id,
+        type: 'saved_search_match',
+        targetType: 'listing',
+        targetId: listing.id,
+        data: { search_name: savedSearch.name, listing_title: listing.title },
       });
-      return created;
-    })();
+    });
     res.status(201).json({ message: 'Listing created successfully', listing });
   } catch (error) {
     console.error(error);
