@@ -169,12 +169,11 @@ async function runSeed() {
   Category.createTable();
   Listing.createTable();
   Message.createTable();
-  Category.ensureDefaults();
+  await Category.ensureDefaults();
 
-  const categories = Category.findAll().flatMap((category) => [
-    category,
-    ...Category.findSubcategories(category.id),
-  ]);
+  const roots = await Category.findAll();
+  const nestedCategories = await Promise.all(roots.map((category) => Category.findSubcategories(category.id)));
+  const categories = roots.flatMap((category, index) => [category, ...nestedCategories[index]]);
   const categoriesBySlug = new Map(categories.map((category) => [category.slug, category]));
   const missingCategories = listingGroups.flatMap((group) => [
     group.category,
