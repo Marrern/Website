@@ -3,7 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { ChevronLeft, MessageCircle, Search, Send, Star, User } from 'lucide-react';
+import { ChevronLeft, Flag, MessageCircle, Search, Send, Star, User, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 
@@ -34,6 +34,10 @@ const Messages = () => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [workflowLoading, setWorkflowLoading] = useState(false);
+  const [reportingMessage, setReportingMessage] = useState(null);
+  const [messageReportReason, setMessageReportReason] = useState('');
+  const [messageReportDetails, setMessageReportDetails] = useState('');
+  const [messageReportSubmitting, setMessageReportSubmitting] = useState(false);
 
   const loadConversations = useCallback(() => {
     return api.get('/messages/conversations')
@@ -256,6 +260,26 @@ const Messages = () => {
     }
   };
 
+  const submitMessageReport = async (event) => {
+    event.preventDefault();
+    if (!reportingMessage || !messageReportReason) return;
+    setMessageReportSubmitting(true);
+    try {
+      await api.post(`/messages/${encodeURIComponent(reportingMessage.id)}/report`, {
+        reason: messageReportReason,
+        details: messageReportDetails,
+      });
+      toast.success('Message report submitted. Thank you.');
+      setReportingMessage(null);
+      setMessageReportReason('');
+      setMessageReportDetails('');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not submit this report.');
+    } finally {
+      setMessageReportSubmitting(false);
+    }
+  };
+
   const filteredConversations = conversations.filter((conversation) =>
     (conversation.other_user_name || 'User').toLowerCase().includes(query.toLowerCase())
     || (conversation.listing_title || '').toLowerCase().includes(query.toLowerCase())
@@ -331,6 +355,35 @@ const Messages = () => {
         </div>
       </section>
 
+      {reportingMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
+          <form onSubmit={submitMessageReport} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 id="message-report-title" className="text-lg font-bold text-gray-900">Report message</h2>
+              <button type="button" onClick={() => setReportingMessage(null)} aria-label="Close" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><X size={18} /></button>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600"><p className="mb-1 font-medium text-gray-800">Message from {reportingMessage.sender_name || activeConversation?.other_user_name}</p><p className="line-clamp-3">{reportingMessage.content}</p></div>
+            <label className="block text-sm font-medium text-gray-700">Reason
+              <select required value={messageReportReason} onChange={(event) => setMessageReportReason(event.target.value)} className="input mt-1">
+                <option value="">Select a reason</option>
+                <option value="scam">Scam or suspicious link</option>
+                <option value="harassment">Harassment or abuse</option>
+                <option value="spam">Spam</option>
+                <option value="threats">Threats</option>
+                <option value="inappropriate">Inappropriate content</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-gray-700">Additional details (optional)
+              <textarea rows={4} maxLength={1000} value={messageReportDetails} onChange={(event) => setMessageReportDetails(event.target.value)} className="input mt-1" placeholder="Tell us why this message should be reviewed..." />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setReportingMessage(null)} className="btn-secondary px-4 py-2">Cancel</button>
+              <button type="submit" disabled={messageReportSubmitting || !messageReportReason} className="btn-primary px-4 py-2 disabled:opacity-50">{messageReportSubmitting ? 'Submitting...' : 'Submit report'}</button>
+            </div>
+          </form>
+        </div>
+      )}
       {activeConversation ? (
         <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
           <div className="flex items-center justify-between border-b border-gray-200 p-4">
@@ -500,7 +553,7 @@ const Messages = () => {
               messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`flex ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}
+                  className={`flex items-end gap-2 ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}
                 >
                   <div className={`max-w-[80%] rounded-xl p-3 ${
                     message.sender_id === user.id
@@ -514,6 +567,17 @@ const Messages = () => {
                       {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
+                  {message.sender_id !== user.id && (
+                    <button
+                      type="button"
+                      onClick={() => { setReportingMessage(message); setMessageReportReason(''); setMessageReportDetails(''); }}
+                      aria-label="Report message"
+                      title="Report message"
+                      className="mb-1 rounded-full p-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Flag size={15} />
+                    </button>
+                  )}
                 </div>
               ))
             )}
