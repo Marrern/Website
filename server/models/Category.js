@@ -15,7 +15,7 @@ class Category {
       )
     `);
     stmt.run();
-    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON categories(parent_id)').run();
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON categories(parent_id)').run();
   }
 
   static async ensureDefaults() {
