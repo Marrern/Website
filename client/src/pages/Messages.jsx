@@ -3,7 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { ChevronLeft, Flag, MessageCircle, Search, Send, Star, User, X } from 'lucide-react';
+import { Ban, ChevronLeft, Flag, MessageCircle, Search, Send, Star, User, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 
@@ -38,6 +38,7 @@ const Messages = () => {
   const [messageReportReason, setMessageReportReason] = useState('');
   const [messageReportDetails, setMessageReportDetails] = useState('');
   const [messageReportSubmitting, setMessageReportSubmitting] = useState(false);
+  const [blockSubmitting, setBlockSubmitting] = useState(false);
 
   const loadConversations = useCallback(() => {
     return api.get('/messages/conversations')
@@ -155,6 +156,19 @@ const Messages = () => {
   const refreshWorkflow = useCallback(() => {
     if (activeConversation) loadConversationData(activeConversation);
   }, [activeConversation, loadConversationData]);
+
+  const blockConversationUser = async () => {
+    if (!activeConversation || !window.confirm(`Block ${activeConversation.other_user_name}? They will no longer be able to message you.`)) return;
+    setBlockSubmitting(true);
+    try {
+      await api.post(`/users/${encodeURIComponent(activeConversation.other_user_id)}/block`);
+      setConversations((items) => items.filter((item) => item.other_user_id !== activeConversation.other_user_id));
+      setActiveConversation(null);
+      toast.success('User blocked.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not block this user.');
+    } finally { setBlockSubmitting(false); }
+  };
 
   const makeOffer = async (event) => {
     event.preventDefault();
@@ -416,6 +430,9 @@ const Messages = () => {
                 <p className="block truncate text-xs text-gray-500">{activeConversation.listing_title}</p>
               </div>
             </div>
+            <button type="button" onClick={blockConversationUser} disabled={blockSubmitting} title="Block user" aria-label="Block user" className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:border-red-200 hover:text-red-700 disabled:opacity-50">
+              <Ban size={15} /> Block
+            </button>
           </div>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain touch-pan-y p-4">
