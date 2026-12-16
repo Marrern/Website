@@ -136,7 +136,7 @@ router.patch('/reports/:id', adminOnly, async (req, res) => {
         if (listing.status === 'sold') throw moderationError('Sold listings cannot be removed through this action.');
         actionName = 'remove_listing';
       } else if (action === 'suspend_seller') {
-        const listing = Listing.findById(report.listing_id);
+        const listing = await Listing.findById(report.listing_id);
         if (!listing) throw moderationError('The reported listing no longer exists.');
         const seller = await User.findById(listing.seller_id);
         if (!seller) throw moderationError('The listing owner no longer exists.');
@@ -154,7 +154,7 @@ router.patch('/reports/:id', adminOnly, async (req, res) => {
       if (!(await ListingReport.resolve(report.id, req.user.id, nextStatus, noteValue)).changes) {
         throw moderationError('This report has already been reviewed.');
       }
-      await ModerationAction.create({
+      await await ModerationAction.create({
         adminId: req.user.id,
         action: actionName,
         targetType: 'report',
@@ -279,7 +279,7 @@ router.patch('/users/:id/role', ownerOnly, async (req, res) => {
   }
   try {
     const result = await runTransaction(() => {
-      const target = User.findById(req.params.id);
+      const target = await User.findById(req.params.id);
       if (!target) throw moderationError('User not found.');
       if (target.is_owner || target.id === req.user.id) {
         throw moderationError('Owner access cannot be changed here.');
@@ -303,7 +303,7 @@ router.patch('/users/:id/role', ownerOnly, async (req, res) => {
         is_admin: Boolean(updatedUser.is_admin),
         is_owner: Boolean(updatedUser.is_owner),
       };
-    })();
+    });
     return res.json({ user: result });
   } catch (error) {
     return handleModerationError(res, error);
