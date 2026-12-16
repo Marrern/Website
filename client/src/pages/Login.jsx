@@ -111,6 +111,9 @@ const Login = () => {
               />
             </div>
           </div>
+          <div className="-mt-2 text-right">
+            <Link to="/forgot-password" className="text-sm font-medium text-maltablue hover:underline">{t('login.forgot_password')}</Link>
+          </div>
           <button
             type="submit"
             disabled={loading}
