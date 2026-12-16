@@ -717,7 +717,7 @@ const en = {
   'register.email': 'Email address',
   'register.password': 'Password',
   'register.confirm_password': 'Confirm password',
-  'register.password_mismatch': 'Your passwords do not match.'
+  'register.password_mismatch': 'Your passwords do not match.',
   'register.password_help': 'At least 6 characters',
   'register.phone': 'Phone (optional)',
   'register.location': 'Location (optional)',
@@ -1421,7 +1421,7 @@ const mt = {
   'register.email': 'Indirizz tal-email',
   'register.password': 'Password',
   'register.confirm_password': 'Ikkonferma l-password',
-  'register.password_mismatch': 'Il-passwords ma jaqblux.'
+  'register.password_mismatch': 'Il-passwords ma jaqblux.',
   'register.password_help': 'Mill-inqas 6 karattri',
   'register.phone': 'Telefon (mhux obbligatorju)',
   'register.location': 'Post (mhux obbligatorju)',
