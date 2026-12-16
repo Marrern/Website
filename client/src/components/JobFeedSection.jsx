@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BriefcaseBusiness, Building2, CalendarDays, ExternalLink, MapPin, Search } from 'lucide-react';
+import { Briefcase, Building2, CalendarDays, ExternalLink, MapPin, Search } from 'lucide-react';
 import api from '../services/api';
 
 const formatDate = (value) => {
@@ -55,7 +55,7 @@ const JobFeedSection = () => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-suqteal">
-            <BriefcaseBusiness size={17} /> Malta vacancies
+            <Briefcase size={17} /> Malta vacancies
           </div>
           <h2 id="malta-jobs-heading" className="text-xl font-bold text-gray-900">Jobs in Malta</h2>
           <p className="mt-1 text-sm text-gray-600">Browse verified vacancies published directly by Maltese employers.</p>
