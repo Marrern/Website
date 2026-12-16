@@ -154,7 +154,7 @@ router.patch('/reports/:id', adminOnly, async (req, res) => {
       if (!(await ListingReport.resolve(report.id, req.user.id, nextStatus, noteValue)).changes) {
         throw moderationError('This report has already been reviewed.');
       }
-      await await ModerationAction.create({
+      await ModerationAction.create({
         adminId: req.user.id,
         action: actionName,
         targetType: 'report',
