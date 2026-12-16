@@ -36,6 +36,9 @@ router.post('/conversations', authMiddleware, auditLogMiddleware, async (req, re
     if (listing.seller_id === req.user.id) {
       return res.status(400).json({ message: 'You cannot start a conversation with yourself' });
     }
+    const blocked = await db.prepare('SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1')
+      .get(req.user.id, listing.seller_id, listing.seller_id, req.user.id);
+    if (blocked) return res.status(403).json({ code: 'USER_BLOCKED', message: 'Messaging is unavailable because one of you has blocked the other.' });
 
     const conversation = await Message.createConversation(listing_id, req.user.id, listing.seller_id);
     res.status(200).json({ conversation });
@@ -99,6 +102,9 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (req.user.id === receiver_id) {
       return res.status(400).json({ message: 'You cannot send a message to yourself' });
     }
+    const blocked = await db.prepare('SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1')
+      .get(req.user.id, receiver_id, receiver_id, req.user.id);
+    if (blocked) return res.status(403).json({ code: 'USER_BLOCKED', message: 'You cannot message this user.' });
     if (req.user.id !== listing.seller_id && receiver_id !== listing.seller_id) {
       return res.status(400).json({ message: 'You can only message the other participant in this listing chat' });
     }
