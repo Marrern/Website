@@ -337,7 +337,7 @@ const Messages = () => {
             <button
               type="button"
               onClick={() => setActiveConversation(null)}
-              className="flex items-center gap-2 text-gray-600 hover:text-maltablue md:hidden"
+              className="mr-4 flex shrink-0 items-center gap-2 text-gray-600 hover:text-maltablue md:hidden"
             >
               <ChevronLeft size={18} /> {t('messages.back')}
             </button>
