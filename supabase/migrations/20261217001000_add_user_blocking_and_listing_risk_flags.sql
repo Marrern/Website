@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS public.user_blocks (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  blocker_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  blocked_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  blocker_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  blocked_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT user_blocks_not_self CHECK (blocker_id <> blocked_id),
   CONSTRAINT user_blocks_unique UNIQUE (blocker_id, blocked_id)
@@ -9,9 +9,9 @@ CREATE TABLE IF NOT EXISTS public.user_blocks (
 CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON public.user_blocks(blocked_id);
 
 CREATE TABLE IF NOT EXISTS public.listing_risk_flags (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  listing_id uuid NOT NULL REFERENCES public.listings(id) ON DELETE CASCADE,
-  seller_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  listing_id text NOT NULL REFERENCES public.listings(id) ON DELETE CASCADE,
+  seller_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   risk_type text NOT NULL CHECK (risk_type IN ('duplicate', 'suspicious_content')),
   risk_score integer NOT NULL DEFAULT 0 CHECK (risk_score BETWEEN 0 AND 100),
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
