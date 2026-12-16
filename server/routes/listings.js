@@ -535,7 +535,7 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
 
     const hasCategoryUpdate = Object.prototype.hasOwnProperty.call(req.body, 'category_id');
     const category = await Category.findById(hasCategoryUpdate ? req.body.category_id : listing.category_id);
-    if (hasCategoryUpdate && (!category || Category.findSubcategories(category.id).length > 0)) {
+    if (hasCategoryUpdate && (!category || (await Category.findSubcategories(category.id)).length > 0)) {
         return res.status(400).json({ message: 'Choose a valid subcategory' });
     }
 
