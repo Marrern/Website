@@ -17,7 +17,7 @@ const CategoryListings = () => {
   const [sort, setSort] = useState('newest');
 
   useEffect(() => {
-    api.get(`/categories/${slug}`)
+    api.getCached(`/categories/${slug}`)
       .then((response) => setCategoryInfo(response.data))
       .catch(() => setCategoryInfo(null));
   }, [slug]);
