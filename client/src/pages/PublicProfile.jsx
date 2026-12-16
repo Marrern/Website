@@ -86,7 +86,7 @@ const PublicProfile = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="relative isolate h-32 w-full overflow-visible bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 flex items-center justify-center">
+        <div className="relative h-32 w-full overflow-hidden rounded-t-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 flex items-center justify-center">
           {user.banner ? (
             <img
               src={user.banner}
@@ -96,17 +96,17 @@ const PublicProfile = () => {
           ) : (
             <span className="text-4xl lg:text-6xl font-black text-white/90 drop-shadow-lg tracking-wider">SUQ</span>
           )}
-          <div className="absolute bottom-0 left-6 z-20 translate-y-1/2">
-            {user.avatar ? (
-              <img src={user.avatar} alt="" className="h-24 w-24 rounded-2xl border-4 border-white object-cover shadow-lg" />
-            ) : (
-              <div className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-white text-3xl font-black text-maltablue shadow-lg">
-                {user.name?.charAt(0)?.toUpperCase() || 'U'}
-              </div>
-            )}
-          </div>
         </div>
-        <div className="flex flex-col gap-4 px-6 pb-6 pt-14 sm:flex-row sm:items-end">
+        <div className="relative z-20 -mt-12 flex h-24 px-6">
+          {user.avatar ? (
+            <img src={user.avatar} alt="" className="h-24 w-24 rounded-2xl border-4 border-white object-cover shadow-lg" />
+          ) : (
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-white text-3xl font-black text-maltablue shadow-lg">
+              {user.name?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col gap-4 px-6 pb-6 pt-2 sm:flex-row sm:items-end">
           <div className="flex-1 pb-1">
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-gray-900">{user.name}</h1>
