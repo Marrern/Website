@@ -39,10 +39,10 @@ after(() => {
 });
 
 test('offers require seller acceptance, mutual completion, and seller-first reviews', () => {
-  db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('buyer', 'Buyer');
-  db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('seller', 'Seller');
-  db.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing', 'Lamp', 'seller');
-  db.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
+  db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('buyer', 'Buyer');
+  db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('seller', 'Seller');
+  db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing', 'Lamp', 'seller');
+  db.sync.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
     .run('conversation', 'listing', 'buyer', 'seller');
 
   const offer = Sale.createOffer({
@@ -67,7 +67,7 @@ test('offers require seller acceptance, mutual completion, and seller-first revi
 
   const completed = Sale.confirmPurchase(accepted.sale.id, 'buyer');
   assert.equal(completed.status, 'completed');
-  assert.equal(db.prepare('SELECT status FROM listings WHERE id = ?').get('listing').status, 'sold');
+  assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('listing').status, 'sold');
   assert.throws(
     () => Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'buyer', rating: 4, comment: '' }),
     { status: 409 }
@@ -104,9 +104,9 @@ test('offers require seller acceptance, mutual completion, and seller-first revi
 });
 
 test('declined offers cannot be accepted and only participants can offer', () => {
-  db.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('other', 'Other');
-  db.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing-2', 'Chair', 'seller');
-  db.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
+  db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('other', 'Other');
+  db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing-2', 'Chair', 'seller');
+  db.sync.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
     .run('conversation-2', 'listing-2', 'buyer', 'seller');
 
   assert.throws(
