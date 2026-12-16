@@ -239,7 +239,7 @@ router.get('/:id/sales-stats', authMiddleware, async (req, res) => {
 // Get user profile by ID
 router.get('/:id', async (req, res) => {
   try {
-    const user = User.findById(req.params.id);
+    const user = await User.findById(req.params.id);
     if (!user || user.is_suspended) {
       return res.status(404).json({ message: 'User not found' });
     }
