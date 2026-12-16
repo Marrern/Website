@@ -137,7 +137,7 @@ const auditDetails = (req) => {
   return null;
 };
 
-const auditLogMiddleware = (req, res, next) => {
+const auditLogMiddleware = async (req, res, next) => {
   const details = auditDetails(req);
   if (!details) return next();
 
@@ -145,9 +145,9 @@ const auditLogMiddleware = (req, res, next) => {
   if (details.isUpdate && details.targetId) {
     try {
       if (details.targetType === 'listing') {
-        oldResource = Listing.findById(details.targetId);
+        oldResource = await Listing.findById(details.targetId);
       } else if (details.targetType === 'user') {
-        oldResource = User.findById(details.targetId);
+        oldResource = await User.findById(details.targetId);
       }
     } catch (e) {
       // ignore
@@ -156,7 +156,7 @@ const auditLogMiddleware = (req, res, next) => {
 
   res.once('finish', () => {
     if (res.statusCode < 200 || res.statusCode >= 300 || !req.user?.id) return;
-    try {
+    void (async () => {
       let auditDetailsData = { ...details };
       delete auditDetailsData.captureBody;
       delete auditDetailsData.isUpdate;
@@ -169,9 +169,9 @@ const auditLogMiddleware = (req, res, next) => {
         try {
           let newResource = null;
           if (details.targetType === 'listing') {
-            newResource = Listing.findById(details.targetId);
+            newResource = await Listing.findById(details.targetId);
           } else if (details.targetType === 'user') {
-            newResource = User.findById(details.targetId);
+            newResource = await User.findById(details.targetId);
           }
           if (newResource) {
             const allowedFields = details.targetType === 'listing'
@@ -187,14 +187,14 @@ const auditLogMiddleware = (req, res, next) => {
         }
       }
 
-      AuditLog.record({
+      await AuditLog.record({
         ...auditDetailsData,
         actorId: req.user.id,
         details: extraDetails,
       });
-    } catch (error) {
+    })().catch((error) => {
       console.error('Failed to record audit event:', error);
-    }
+    });
   });
 
   return next();
