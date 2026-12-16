@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CalendarDays, MapPin, ShieldCheck, Star } from 'lucide-react';
+import { CalendarDays, Flag, MapPin, ShieldCheck, Star, X } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import UserReviews from '../components/UserReviews';
+import { useAuth } from '../context/AuthContext';
+import { toast } from 'react-hot-toast';
 
 const PublicProfile = () => {
   const { id } = useParams();
   const { t, formatCurrency, formatDate } = useLanguage();
+  const { user: currentUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +66,23 @@ const PublicProfile = () => {
   }
 
   const { user, reviews = [] } = profile;
+
+  const submitProfileReport = async (event) => {
+    event.preventDefault();
+    if (!reportReason) return;
+    setReportSubmitting(true);
+    try {
+      await api.post(`/users/${encodeURIComponent(id)}/report`, { reason: reportReason, details: reportDetails });
+      toast.success('Profile report submitted. Thank you.');
+      setReportOpen(false);
+      setReportReason('');
+      setReportDetails('');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not submit this report.');
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -96,6 +120,12 @@ const PublicProfile = () => {
               )}
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+          {currentUser?.id && currentUser.id !== user.id && (
+            <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700">
+              <Flag size={15} /> Report profile
+            </button>
+          )}
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
             <Star size={16} className="fill-suqgold text-suqgold" />
             {user.rating === null ? '—' : Number(user.rating).toFixed(1)}
@@ -103,9 +133,38 @@ const PublicProfile = () => {
               ({t(user.review_count === 1 ? 'profile.review_count_one' : 'profile.review_count', { count: user.review_count || 0 })})
             </span>
           </div>
+          </div>
         </div>
       </section>
 
+      {reportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="profile-report-title">
+          <form onSubmit={submitProfileReport} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 id="profile-report-title" className="text-lg font-bold text-gray-900">Report this profile</h2>
+              <button type="button" onClick={() => setReportOpen(false)} aria-label="Close" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><X size={18} /></button>
+            </div>
+            <label className="block text-sm font-medium text-gray-700">Reason
+              <select required value={reportReason} onChange={(event) => setReportReason(event.target.value)} className="input mt-1">
+                <option value="">Select a reason</option>
+                <option value="scam">Suspected scam or fraud</option>
+                <option value="harassment">Harassment or abusive behaviour</option>
+                <option value="spam">Spam</option>
+                <option value="fake_profile">Fake or impersonating profile</option>
+                <option value="inappropriate">Inappropriate content</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-gray-700">Additional details (optional)
+              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} className="input mt-1" placeholder="Tell us what happened..." />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setReportOpen(false)} className="btn-secondary px-4 py-2">Cancel</button>
+              <button type="submit" disabled={reportSubmitting || !reportReason} className="btn-primary px-4 py-2 disabled:opacity-50">{reportSubmitting ? 'Submitting...' : 'Submit report'}</button>
+            </div>
+          </form>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 text-lg font-bold text-gray-900">{t('profile.public_listings')}</h2>
