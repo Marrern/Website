@@ -230,7 +230,7 @@ class Listing {
       : '';
     let query = `
       SELECT l.*, u.name as seller_name, u.location as seller_location,
-             u.is_verified as seller_verified,
+             u.trusted_seller as seller_verified,
              c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug
              ${distanceSelect}
@@ -307,7 +307,7 @@ class Listing {
     const listing = db.sync.prepare(`
       SELECT l.*, u.name as seller_name, u.location as seller_location, u.phone as seller_phone,
              u.email as seller_email, u.phone_visible as seller_phone_visible, u.email_visible as seller_email_visible,
-             u.location_visible as seller_location_visible, u.avatar as seller_avatar, u.is_verified as seller_verified,
+             u.location_visible as seller_location_visible, u.avatar as seller_avatar, u.trusted_seller as seller_verified,
              c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug,
              COALESCE(u.is_suspended, 0) AS seller_suspended
@@ -504,7 +504,7 @@ class Listing {
       ? "AND l.status NOT IN ('removed', 'unavailable', 'expired', 'deleted') AND COALESCE(u.is_suspended, 0) = 0"
       : '';
     return db.sync.prepare(`
-      SELECT l.*, u.is_verified as seller_verified,
+      SELECT l.*, u.trusted_seller as seller_verified,
              c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug
       FROM listings l
