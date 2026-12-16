@@ -302,9 +302,11 @@ const CreateListing = () => {
                       min={field.min}
                       max={field.max}
                       className="input"
-                      placeholder={field.placeholder === 'Optional'
-                        ? t('form.optional')
-                        : t(`vehicle.${field.name}_placeholder`, {}, field.placeholder)}
+                      placeholder={field.placeholder
+                        ? (field.placeholder === 'Optional'
+                          ? t('form.optional')
+                          : t(`vehicle.${field.name}_placeholder`, {}, field.placeholder))
+                        : undefined}
                       value={vehicleDetails[field.name] ?? ''}
                       onChange={(event) => setVehicleDetails({ ...vehicleDetails, [field.name]: event.target.value })}
                     />
