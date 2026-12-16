@@ -269,12 +269,12 @@ const Messages = () => {
         reason: messageReportReason,
         details: messageReportDetails,
       });
-      toast.success('Message report submitted. Thank you.');
+      toast.success(t('report.message_success'));
       setReportingMessage(null);
       setMessageReportReason('');
       setMessageReportDetails('');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Could not submit this report.');
+      toast.error(error.response?.data?.message || t('report.submit_failed'));
     } finally {
       setMessageReportSubmitting(false);
     }
@@ -359,27 +359,27 @@ const Messages = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
           <form onSubmit={submitMessageReport} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 id="message-report-title" className="text-lg font-bold text-gray-900">Report message</h2>
+              <h2 id="message-report-title" className="text-lg font-bold text-gray-900">{t('report.message_title')}</h2>
               <button type="button" onClick={() => setReportingMessage(null)} aria-label="Close" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><X size={18} /></button>
             </div>
-            <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600"><p className="mb-1 font-medium text-gray-800">Message from {reportingMessage.sender_name || activeConversation?.other_user_name}</p><p className="line-clamp-3">{reportingMessage.content}</p></div>
-            <label className="block text-sm font-medium text-gray-700">Reason
+            <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600"><p className="mb-1 font-medium text-gray-800">{t('report.message_from', { name: reportingMessage.sender_name || activeConversation?.other_user_name })}</p><p className="line-clamp-3">{reportingMessage.content}</p></div>
+            <label className="block text-sm font-medium text-gray-700">{t('report.reason_label')}
               <select required value={messageReportReason} onChange={(event) => setMessageReportReason(event.target.value)} className="input mt-1">
-                <option value="">Select a reason</option>
-                <option value="scam">Scam or suspicious link</option>
-                <option value="harassment">Harassment or abuse</option>
-                <option value="spam">Spam</option>
-                <option value="threats">Threats</option>
-                <option value="inappropriate">Inappropriate content</option>
-                <option value="other">Other</option>
+                <option value="">{t('report.select_reason')}</option>
+                <option value="scam">{t('report.reason_scam')}</option>
+                <option value="harassment">{t('report.reason_harassment')}</option>
+                <option value="spam">{t('report.reason_spam')}</option>
+                <option value="threats">{t('report.reason_threats')}</option>
+                <option value="inappropriate">{t('report.reason_inappropriate')}</option>
+                <option value="other">{t('report.reason_other')}</option>
               </select>
             </label>
-            <label className="block text-sm font-medium text-gray-700">Additional details (optional)
-              <textarea rows={4} maxLength={1000} value={messageReportDetails} onChange={(event) => setMessageReportDetails(event.target.value)} className="input mt-1" placeholder="Tell us why this message should be reviewed..." />
+            <label className="block text-sm font-medium text-gray-700">{t('report.details_optional')}
+              <textarea rows={4} maxLength={1000} value={messageReportDetails} onChange={(event) => setMessageReportDetails(event.target.value)} className="input mt-1" placeholder="{t('report.message_placeholder')}" />
             </label>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setReportingMessage(null)} className="btn-secondary px-4 py-2">Cancel</button>
-              <button type="submit" disabled={messageReportSubmitting || !messageReportReason} className="btn-primary px-4 py-2 disabled:opacity-50">{messageReportSubmitting ? 'Submitting...' : 'Submit report'}</button>
+              <button type="button" onClick={() => setReportingMessage(null)} className="btn-secondary px-4 py-2">{t('report.cancel')}</button>
+              <button type="submit" disabled={messageReportSubmitting || !messageReportReason} className="btn-primary px-4 py-2 disabled:opacity-50">{messageReportSubmitting ? t('report.submitting') : t('report.submit')}</button>
             </div>
           </form>
         </div>
