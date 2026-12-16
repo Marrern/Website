@@ -67,7 +67,7 @@ const SearchPage = () => {
   const subcategories = categories.find((category) => category.id === filters.category)?.subcategories || [];
 
   useEffect(() => {
-    api.get('/categories')
+    api.getCached('/categories')
       .then((response) => setCategories(response.data.categories || []))
       .catch((error) => {
         console.error('Failed to load search categories', error);
