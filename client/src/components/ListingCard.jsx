@@ -1,11 +1,20 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { MapPin, Eye, ShieldCheck, Briefcase, Home, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import FavoriteButton from './FavoriteButton';
 import { getAttributeLabel } from '../utils/formatAttribute';
 
 const ListingCard = ({ listing }) => {
+  const navigate = useNavigate();
   const { t, categoryName, formatCurrency, formatNumber, formatTimeAgo } = useLanguage();
+  const openListing = () => navigate(`/listings/${listing.id}`);
+  const handleCardKeyDown = (event) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openListing();
+    }
+  };
   const fallbackImage = '/images/listings/listing-placeholder.svg';
   const image = listing.images && listing.images.length > 0 ? listing.images[0] : fallbackImage;
   const handleImageError = (event) => {
@@ -39,7 +48,14 @@ const ListingCard = ({ listing }) => {
   const condition = t(`condition.${listing.condition || 'used'}`);
 
   return (
-    <article className="card group">
+    <article
+      className="card group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+      role="link"
+      tabIndex={0}
+      aria-label={`View listing: ${listing.title}`}
+      onClick={openListing}
+      onKeyDown={handleCardKeyDown}
+    >
       <div className="relative h-52 overflow-hidden">
         <img
           src={image}
@@ -72,9 +88,7 @@ const ListingCard = ({ listing }) => {
             {t('listing.distance_away', { distance: formatNumber(Number(listing.distance_km)) })}
           </p>
         )}
-        <Link to={`/listings/${listing.id}`}>
-          <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-maltablue transition-colors line-clamp-2">{listing.title}</h3>
-        </Link>
+        <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-maltablue transition-colors line-clamp-2">{listing.title}</h3>
         <div className="mb-2 flex items-center gap-2">
           <p className="text-xl font-extrabold tracking-tight text-maltablue">{priceFormatted}</p>
           {originalPriceFormatted && (
