@@ -59,7 +59,12 @@ const AdminDashboard = () => {
         if (tab === 'reports') setReports(response.data.reports || []);
         if (tab === 'audit') setAuditEntries(response.data.entries || []);
         if (tab === 'listings') setListings(response.data.listings || []);
-        if (tab === 'users') setUsers(response.data.users || []);
+        if (tab === 'users') {
+          setUsers((response.data.users || []).map((user) => ({
+            ...user,
+            trusted_seller: user.trusted_seller === true || user.trusted_seller === 1 || user.trusted_seller === '1',
+          })));
+        }
       })
       .catch((error) => {
         if (!active) return;
@@ -160,17 +165,21 @@ const AdminDashboard = () => {
       toast.error(t('admin.reason_required'));
       return;
     }
-    const trusted = !target.trusted_seller;
+    const trusted = !Boolean(target.trusted_seller);
     try {
-      await api.patch(`/admin/users/${encodeURIComponent(target.id)}/trusted-seller`, {
+      const response = await api.patch(`/admin/users/${encodeURIComponent(target.id)}/trusted-seller`, {
         trusted,
         reason: reason.trim(),
       });
+      const savedTrustedStatus = response.data?.user?.trusted_seller;
+      const nextTrustedStatus = savedTrustedStatus === undefined
+        ? trusted
+        : savedTrustedStatus === true || savedTrustedStatus === 1 || savedTrustedStatus === '1';
       setUsers((current) => current.map((item) => (
-        item.id === target.id ? { ...item, trusted_seller: trusted } : item
+        item.id === target.id ? { ...item, trusted_seller: nextTrustedStatus } : item
       )));
       if (currentUser?.id === target.id) {
-        updateUser({ trusted_seller: trusted });
+        updateUser({ trusted_seller: nextTrustedStatus });
       }
       setReason('');
       toast.success(t('admin.moderation_saved'));
@@ -473,7 +482,7 @@ const AdminDashboard = () => {
               <div className="min-w-0">
                 <p className="truncate font-semibold text-gray-900">{user.name}</p>
                 <p className="mt-1 text-sm text-gray-500">{user.email}</p>
-                {user.trusted_seller && <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck size={13} /> Trusted Seller</span>}
+                {Boolean(user.trusted_seller) && <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck size={13} /> Trusted Seller</span>}
                 {user.is_owner ? (
                   <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-purple-700"><ShieldCheck size={13} /> {t('admin.owner')}</span>
                 ) : user.is_admin ? (
@@ -486,10 +495,12 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => updateTrustedSeller(user)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold ${user.trusted_seller ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold ${
+                    Boolean(user.trusted_seller) ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  }`}
                 >
                   <ShieldCheck size={15} />
-                  {user.trusted_seller ? 'Remove Trusted Seller' : 'Make Trusted Seller'}
+                  {Boolean(user.trusted_seller) ? 'Remove Trusted Seller' : 'Make Trusted Seller'}
                 </button>
                 {currentUser?.is_owner && !user.is_owner && user.id !== currentUser.id && (
                   <button
