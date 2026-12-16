@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
 import ListingCard from '../components/ListingCard';
+import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import { ChevronLeft } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -157,17 +158,7 @@ const CategoryListings = () => {
           {t(pagination.total === 1 ? 'category.total_one' : 'category.total', { count: pagination.total })}
         </p>
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div key={item} className="card animate-pulse">
-                <div className="h-48 bg-gray-200" />
-                <div className="p-4">
-                  <div className="mb-2 h-4 w-3/4 rounded bg-gray-200" />
-                  <div className="h-4 w-1/2 rounded bg-gray-200" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <ListingGridSkeleton count={6} columns="sm:grid-cols-2 lg:grid-cols-3" />
         ) : listings.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-lg text-gray-500">{t('category.empty')}</p>
