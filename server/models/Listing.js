@@ -230,6 +230,7 @@ class Listing {
       : '';
     let query = `
       SELECT l.*, u.name as seller_name, u.location as seller_location,
+             u.is_verified as seller_verified,
              c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug
              ${distanceSelect}
@@ -503,7 +504,8 @@ class Listing {
       ? "AND l.status NOT IN ('removed', 'unavailable', 'expired', 'deleted') AND COALESCE(u.is_suspended, 0) = 0"
       : '';
     return db.sync.prepare(`
-      SELECT l.*, c.name as category_name, c.slug as category_slug,
+      SELECT l.*, u.is_verified as seller_verified,
+             c.name as category_name, c.slug as category_slug,
              parent.name as parent_category_name, parent.slug as parent_category_slug
       FROM listings l
       JOIN users u ON u.id = l.seller_id
