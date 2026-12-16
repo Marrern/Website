@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
 import ListingCard from '../components/ListingCard';
+import JobFeedSection from '../components/JobFeedSection';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import { ChevronLeft, Plus } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -107,22 +108,7 @@ const CategoryListings = () => {
         )}
       </header>
 
-      {slug === 'jobs' && (
-        <section className="flex flex-col gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Looking for more job opportunities?</h2>
-            <p className="mt-1 text-sm text-gray-600">Browse current vacancies directly on the official Jobsplus website. Listings and applications are handled by Jobsplus or the employer.</p>
-          </div>
-          <a
-            href="https://jobsplus.gov.mt/?langid=en"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-suqteal px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
-          >
-            Browse Jobsplus vacancies <span aria-hidden="true" className="ml-2">↗</span>
-          </a>
-        </section>
-      )}
+      {slug === 'jobs' && <JobFeedSection />}
 
       <section aria-label={t('category.filter_listings')} className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
