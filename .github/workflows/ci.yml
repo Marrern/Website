@@ -47,3 +47,51 @@ jobs:
       - name: Build React application
         run: npm run build --prefix client
 
+  verify-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: suq
+          POSTGRES_PASSWORD: suq
+          POSTGRES_DB: suq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U suq -d suq_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install server dependencies
+        run: npm ci --prefix server
+
+      - name: Create PostgreSQL schema
+        run: node server/migrations/initPostgres.js
+        env:
+          DATABASE_URL: postgresql://suq:suq@127.0.0.1:5432/suq_test
+
+      - name: Seed Supabase categories
+        run: node -e "const fs=require('node:fs'); const {Client}=require('./server/node_modules/pg'); (async()=>{const c=new Client({connectionString:process.env.DATABASE_URL}); await c.connect(); await c.query(fs.readFileSync('server/migrations/seedSupabaseCategories.sql','utf8')); const r=await c.query('SELECT COUNT(*)::int AS count FROM categories'); if(r.rows[0].count < 10) throw new Error('Category seed is incomplete'); await c.end();})().catch(e=>{console.error(e);process.exit(1)})"
+        env:
+          DATABASE_URL: postgresql://suq:suq@127.0.0.1:5432/suq_test
+
+      - name: Exercise PostgreSQL-backed marketplace models
+        run: node server/scripts/postgres-smoke.js
+        env:
+          USE_POSTGRES: "true"
+          DATABASE_PROVIDER: supabase
+          DATABASE_URL: postgresql://suq:suq@127.0.0.1:5432/suq_test
+          JWT_SECRET: ci-postgres-smoke-secret
+          ADMIN_EMAILS: pg-ci-admin@example.test
+          OWNER_EMAILS: pg-ci-owner@example.test
