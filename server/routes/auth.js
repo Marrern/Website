@@ -232,30 +232,29 @@ router.post('/register', [
 });
 
 // Verify an email address using the one-time link sent during registration.
-router.post('/verify-email', (req, res) => {
+router.post('/verify-email', async (req, res) => {
   const { token } = req.body;
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
     return res.status(400).json({ message: 'A valid verification token is required' });
   }
 
-  const userId = db.sync.transaction(() => {
-    const verifiedUserId = EmailVerification.verifyAndGetUserId(token);
-    if (!verifiedUserId) return null;
+  try {
+    const userId = await EmailVerification.verifyAndGetUserId(token);
+    if (!userId) {
+      return res.status(400).json({ message: 'This verification link is invalid or has expired' });
+    }
     AuditLog.record({
-      actorId: verifiedUserId,
+      actorId: userId,
       action: 'account.email_verified',
       targetType: 'user',
-      targetId: verifiedUserId,
+      targetId: userId,
       summary: 'An email address was verified',
     });
-    return verifiedUserId;
-  })();
-
-  if (!userId) {
-    return res.status(400).json({ message: 'This verification link is invalid or has expired' });
+    return res.json({ message: 'Email verified. You can now sign in.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
   }
-
-  res.json({ message: 'Email verified. You can now sign in.' });
 });
 
 // Resend the verification email without revealing whether an address is registered.
