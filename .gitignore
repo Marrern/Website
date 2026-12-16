@@ -144,3 +144,6 @@ dist
 !env.example
 node_modules/
 dist/
+# Database exports can contain personal user data; generate these locally only.
+server/scripts/*.csv
+server/scripts/csv/

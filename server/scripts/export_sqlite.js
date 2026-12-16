@@ -2,7 +2,9 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
-const dbPath = path.resolve(__dirname, '..', '..', 'database.sqlite');
+const dbPath = process.env.DATABASE_PATH
+  ? path.resolve(process.env.DATABASE_PATH)
+  : path.resolve(__dirname, '..', '..', 'database.sqlite');
 const db = new Database(dbPath, { readonly: true });
 const outDir = path.join(__dirname, 'csv');
 if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });

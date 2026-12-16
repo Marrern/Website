@@ -1,3 +1,0 @@
-id,user_id,name,filters,created_at
-b3340614-3eab-4579-a1ba-307317074d55,demo-user-01,car,"{""q"":""car""}",2026-12-15 12:27:05
-dbd093d3-a20c-4d81-a364-4b8f6d19cf68,demo-user-01,2009,"{""q"":""car"",""category"":""cars-vehicles""}",2026-12-15 18:09:24

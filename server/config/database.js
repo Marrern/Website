@@ -346,10 +346,13 @@ function createPostgresAdapter(connectionString) {
       pragma: () => undefined,
     };
 
-    // The models require this module directly and read `.sync` when they call,
-    // so swapping the live instance's sync API is enough to capture their DDL.
+    // Models currently mix db.prepare() and db.sync.prepare() during schema
+    // creation. Swap both interfaces to the synchronous collector so no async
+    // PostgreSQL query can recursively wait on schemaReady while it is built.
     const savedSync = db.sync;
+    const savedPrepare = db.prepare;
     db.sync = shim;
+    db.prepare = shim.prepare;
     try {
       for (const modelPath of SCHEMA_MODELS) {
         // eslint-disable-next-line global-require, import/no-dynamic-require
@@ -360,6 +363,7 @@ function createPostgresAdapter(connectionString) {
       }
     } finally {
       db.sync = savedSync;
+      db.prepare = savedPrepare;
     }
     return statements;
   };
@@ -423,89 +427,21 @@ function createPostgresAdapter(connectionString) {
     },
   });
 
-  const splitStatements = (sql) => sql
-    .split(/;\s*(?=(?:[^']*'[^']*')*[^']*$)/)
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-
-  /**
-   * Synchronous API with better-sqlite3's shape, for code that has not been
-   * converted to the async interface yet. Writes are queued in order and the
-   * whole queue (plus any query issued through the async API) is settled by the
-   * returned promise, so callers that do not await still get ordering.
-   */
-  const savepoints = [];
-  const pending = [];
-  const enqueue = (factory) => {
-    const promise = pool.query('SELECT 1').then(() => factory());
-    const tracked = promise.catch(() => {});
-    pending.push(tracked);
-    tracked.then(() => {
-      const index = pending.indexOf(tracked);
-      if (index !== -1) pending.splice(index, 1);
-    });
-    return promise;
-  };
-  const flush = async () => {
-    while (pending.length) {
-      // eslint-disable-next-line no-await-in-loop
-      await Promise.all(pending.slice());
-    }
-  };
-
-  const syncRun = (sql, params) => enqueue(() => {
-    if (PRAGMA_ANY.test(sql)) return { changes: 0, lastInsertRowid: null };
-    return pool.query(toPositional(toPostgresSql(sql)), normalizeParams(params)).then((result) => ({
-      changes: result.rowCount || 0,
-      lastInsertRowid: result.rows?.[0]?.id ?? null,
-    }));
-  });
-
-  const sync = {
-    prepare: (sql) => {
-      const pragma = PRAGMA_TABLE_INFO.exec(sql);
-      if (pragma) return { get: () => null, all: () => enqueue(() => existingColumns(pragma[1])), run: () => ({ changes: 0 }) };
-      return {
-        get: (...params) => enqueue(() => runOn(pool, sql, params, { singleRow: true }).then((row) => (row && Object.keys(row).length ? row : null))),
-        all: (...params) => enqueue(() => runOn(pool, sql, params, { singleRow: false }).then((rows) => rows || [])),
-        run: (...params) => syncRun(sql, params),
-        iterate: (...params) => enqueue(() => runOn(pool, sql, params, { singleRow: false }).then((rows) => rows || [])),
+  // A network database cannot implement better-sqlite3's synchronous API.
+  // Never simulate it by queuing independent pool queries: BEGIN/COMMIT and
+  // model calls can land on different connections and silently lose atomicity.
+  const sync = new Proxy({}, {
+    get(_target, method) {
+      if (method === Symbol.toStringTag) return 'UnsupportedPostgresSyncAPI';
+      return () => {
+        throw new Error(
+          `PostgreSQL does not support db.sync.${String(method)}(). Convert all call sites to the async db.prepare()/db.transaction() API before enabling PostgreSQL.`
+        );
       };
     },
-    exec: (sql) => enqueue(async () => {
-      for (const statement of splitStatements(sql)) {
-        if (PRAGMA_ANY.test(statement)) continue;
-        // eslint-disable-next-line no-await-in-loop
-        await pool.query(toPositional(toPostgresSql(statement)));
-      }
-      return { changes: 0 };
-    }),
-    // better-sqlite3 returns a reusable function; the PostgreSQL version defers
-    // the whole body into an ordered queue entry so the savepoints still work.
-    transaction: (fn) => function transactionRunner(...args) {
-      if (typeof fn !== 'function') throw new TypeError('transaction() expects a function');
-      const savepoint = `sp_${savepoints.length}_${Date.now()}`;
-      savepoints.push(savepoint);
-      return enqueue(async () => {
-        const outermost = savepoints[savepoints.length - 1] === savepoint;
-        savepoints.pop();
-        if (outermost) await pool.query('BEGIN').catch(() => {});
-        else await pool.query(`SAVEPOINT ${savepoint}`);
-        try {
-          const result = await fn(...args);
-          if (outermost) await pool.query('COMMIT').catch(() => {});
-          else await pool.query(`RELEASE SAVEPOINT ${savepoint}`);
-          return result;
-        } catch (error) {
-          if (outermost) await pool.query('ROLLBACK').catch(() => {});
-          else await pool.query(`ROLLBACK TO SAVEPOINT ${savepoint}`).catch(() => {});
-          throw error;
-        }
-      });
-    },
-    pragma: () => undefined,
-  };
-
+  });
+  const flush = async () => {};
+  
   const transaction = async (fn) => {
     await ensureSchema();
     const client = await pool.connect();
@@ -541,11 +477,10 @@ function createPostgresAdapter(connectionString) {
     prepare,
     transaction,
     sync,
-    all: (sql, params = []) => enqueue(() => pool.query(toPositional(toPostgresSql(sql)), normalizeParams(params)).then((result) => result.rows.map(normalizeRow))),
+    all: (sql, params = []) => prepare(sql).all(...params),
     flush,
     ready: ensureSchema,
     close: async () => {
-      await flush().catch(() => {});
       await pool.end();
     },
     raw: pool,

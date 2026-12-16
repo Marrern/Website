@@ -1,4 +1,0 @@
-id,listing_id,reporter_id,reason,details,status,moderator_id,moderator_note,created_at,updated_at
-f0017569-2ebb-4a5c-9327-84286b163efb,demo-listing-08,demo-user-01,misleading,y,dismissed,demo-user-01,,2026-12-15 12:28:34,2026-12-15 12:35:21
-8a7078bf-82fe-480f-b227-463a8dfeaa10,demo-listing-29,demo-user-01,misleading,missing,actioned,demo-user-01,Suspended after a listing report.,2026-12-15 12:53:27,2026-12-15 12:53:49
-efdc05f1-a75a-4d2a-a80a-9633725ab4a1,demo-listing-17,demo-user-01,suspected_scam,sddfg,dismissed,demo-user-01,,2026-12-15 18:10:39,2026-12-15 18:11:03
