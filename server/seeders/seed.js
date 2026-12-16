@@ -235,4 +235,7 @@ async function runSeed() {
   console.log('Demo logins created by this script use password: DemoOnly-123!');
 }
 
-runSeed().catch((error) => {\n  console.error('Demo seed failed:', error);\n  process.exitCode = 1;\n});
+runSeed().catch((error) => {
+  console.error('Demo seed failed:', error);
+  process.exitCode = 1;
+});
