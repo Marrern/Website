@@ -77,7 +77,7 @@ const UserNotificationBell = ({ user }) => {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
+        <div className="fixed left-1/2 top-[5.25rem] z-[60] w-[calc(100vw-2rem)] max-w-80 -translate-x-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:z-50 sm:mt-2 sm:w-80 sm:max-w-[90vw] sm:translate-x-0">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <h2 className="font-semibold text-gray-900">{t('userNotifications.title')}</h2>
             <Link to="/notifications" onClick={() => setOpen(false)} className="text-xs font-medium text-suqteal hover:underline">
