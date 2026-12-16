@@ -31,7 +31,7 @@ const Home = () => {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    api.get('/categories')
+    api.getCached('/categories')
       .then((res) => {
         setCategoryCounts(Object.fromEntries(
           (res.data.categories || []).map((category) => [category.slug, category.listing_count])
