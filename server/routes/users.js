@@ -254,7 +254,7 @@ router.get('/:id', async (req, res) => {
         bio: user.bio,
         phone: user.phone_visible ? user.phone : null,
         email: user.email_visible ? user.email : null,
-        is_verified: user.is_verified,
+        trusted_seller: Boolean(user.trusted_seller),
         created_at: user.created_at,
         rating: ratingSummary.average,
         review_count: ratingSummary.count,
