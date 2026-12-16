@@ -11,7 +11,7 @@ const Categories = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/categories')
+    api.getCached('/categories')
       .then((response) => setCategories(response.data.categories || []))
       .catch(() => setCategories([]))
       .finally(() => setLoading(false));
