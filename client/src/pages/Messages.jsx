@@ -126,61 +126,26 @@ const Messages = () => {
   useEffect(() => {
     if (!activeConversation) return;
     let requestPending = false;
-    const pollMessages = async () => {
-      if (requestPending || document.visibilityState !== 'visible') return;
-      const lastMessage = [...messages].reverse().find((message) => !String(message.id).startsWith('pending-'));
-      requestPending = true;
-      try {
-        const cursor = lastMessage ? `&afterMessageId=${encodeURIComponent(lastMessage.id)}` : '';
-        const response = await api.get(
-          `/messages/conversation/${activeConversation.listing_id}?otherUserId=${activeConversation.other_user_id}${cursor}`
-        );
-        const incoming = response.data.messages || [];
-        if (incoming.length) {
-          setMessages((current) => {
-            const known = new Set(current.map((message) => message.id));
-            return [...current, ...incoming.filter((message) => !known.has(message.id))];
-          });
-          setConversations((current) => current.map((item) =>
-            item.listing_id === activeConversation.listing_id
-            && item.other_user_id === activeConversation.other_user_id
-              ? { ...item, last_message: incoming[incoming.length - 1].content, created_at: incoming[incoming.length - 1].created_at }
-              : item
-          ));
-        }
-      } catch (error) {
-        console.error('Incremental message refresh failed:', error);
-      } finally {
-        requestPending = false;
-      }
-    };
-    const intervalId = window.setInterval(pollMessages, 5000);
-    return () => window.clearInterval(intervalId);
-  }, [activeConversation, messages]);
-
-  useEffect(() => {
-    if (!activeConversation) return;
-    let requestPending = false;
+    let errorNotified = false;
+    // Refresh only while the chat is visible, and avoid excessive polling.
+    // The active conversation is refreshed every 15 seconds instead of every 5.
     const intervalId = window.setInterval(async () => {
-      if (requestPending || document.visibilityState !== 'visible') return;
+      if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
       requestPending = true;
       try {
-        const response = await api.get(
-          `/messages/conversation/${activeConversation.listing_id}?otherUserId=${activeConversation.other_user_id}&workflowOnly=true`
-        );
-        setOffers(response.data.offers || []);
-        setSale(response.data.sale || null);
-        setReviews(response.data.reviews || []);
-        setListingStatus(response.data.listing_status || null);
-        setPurchaseInProgress(Boolean(response.data.purchase_in_progress));
-      } catch (error) {
-        console.error('Conversation workflow refresh failed:', error);
+        await loadConversationData(activeConversation);
+        errorNotified = false;
+      } catch {
+        if (!errorNotified) {
+          toast.error(t('messages.failed_messages'));
+          errorNotified = true;
+        }
       } finally {
         requestPending = false;
       }
-    }, 30000);
+    }, 15000);
     return () => window.clearInterval(intervalId);
-  }, [activeConversation]);
+  }, [activeConversation, loadConversationData, t]);
 
   const refreshWorkflow = useCallback(() => {
     if (activeConversation) loadConversationData(activeConversation);
@@ -265,39 +230,25 @@ const Messages = () => {
 
   const sendMessage = async (event) => {
     event.preventDefault();
-    const content = input.trim();
-    if (!content || !activeConversation || loading) return;
-    const pendingId = `pending-${Date.now()}`;
-    const optimisticMessage = {
-      id: pendingId,
-      content,
-      sender_id: user.id,
-      created_at: new Date().toISOString(),
-      sender_name: user.name,
-      delivery_status: 'sending',
-    };
-    setMessages((current) => [...current, optimisticMessage]);
-    setInput('');
+    if (!input.trim() || !activeConversation) return;
     setLoading(true);
     try {
-      const response = await api.post('/messages', {
+      await api.post('/messages', {
         listing_id: activeConversation.listing_id,
         receiver_id: activeConversation.other_user_id,
-        content,
+        content: input,
       });
-      const savedMessage = response.data.message;
-      setMessages((current) => current.map((message) =>
-        message.id === pendingId ? { ...savedMessage, delivery_status: 'sent' } : message
-      ));
-      setConversations((current) => current.map((item) =>
-        item.listing_id === activeConversation.listing_id
-        && item.other_user_id === activeConversation.other_user_id
-          ? { ...item, last_message: content, created_at: savedMessage.created_at }
-          : item
-      ));
+      const newMessage = {
+        id: Date.now().toString(),
+        content: input,
+        sender_id: user.id,
+        created_at: new Date().toISOString(),
+        sender_name: user.name,
+      };
+      setMessages((currentMessages) => [...currentMessages, newMessage]);
+      setInput('');
+      loadConversations();
     } catch (error) {
-      setMessages((current) => current.filter((message) => message.id !== pendingId));
-      setInput(content);
       toast.error(t('messages.failed_send'));
     } finally {
       setLoading(false);
@@ -541,10 +492,8 @@ const Messages = () => {
                     <p className="text-sm">
                       {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
                     </p>
-                    <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
+                    <span className="mt-1 block text-[10px] opacity-60">
                       {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
-                      {message.delivery_status === 'sending' && <span> · Sending…</span>}
-                      {message.delivery_status === 'sent' && <span> · Sent</span>}
                     </span>
                   </div>
                 </div>
