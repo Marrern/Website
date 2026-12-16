@@ -10,14 +10,6 @@ const SavedSearch = require('../models/SavedSearch');
 const UserNotification = require('../models/UserNotification');
 const { authMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
-const PhoneVerificationRateLimit = require('../models/PhoneVerificationRateLimit');
-const {
-  PhoneVerificationError,
-  normalizePhone,
-  sendVerificationCode,
-  verifyPhoneCode,
-} = require('../services/smsVerification');
-
 function normalizeSavedSearchFilters(input) {
   const allowedFields = new Set([
     'q', 'category', 'subcategory', 'location', 'island', 'radius',
@@ -75,34 +67,6 @@ function normalizeSavedSearchFilters(input) {
   }
   if (filters.island) filters.island = filters.island.toLowerCase();
   return { filters };
-}
-
-function sendPhoneVerificationError(res, error, action) {
-  if (!(error instanceof PhoneVerificationError)) {
-    console.error(error);
-    return res.status(500).json({ message: 'Server error' });
-  }
-
-  if (error.code === 'SMS_NOT_CONFIGURED') {
-    return res.status(503).json({
-      message: 'Phone verification is not configured yet. Please contact the site administrator.',
-    });
-  }
-  if (error.code === 'SMS_RATE_LIMITED') {
-    return res.status(429).json({ message: 'Too many verification requests. Please try again later.' });
-  }
-  if (error.code === 'SMS_REJECTED') {
-    return res.status(400).json({
-      code: action === 'verify' ? 'INVALID_VERIFICATION_CODE' : 'PHONE_NUMBER_REJECTED',
-      message: action === 'verify'
-        ? 'This verification code is invalid or has expired.'
-        : 'A code could not be sent to that number. Check the number and try again.',
-    });
-  }
-
-  return res.status(503).json({
-    message: 'Phone verification is temporarily unavailable. Please try again later.',
-  });
 }
 
 router.get('/favorites', authMiddleware, async (req, res) => {
@@ -363,60 +327,6 @@ router.post('/profile/banner', authMiddleware, auditLogMiddleware, async (req, r
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
-  }
-});
-
-router.post('/phone-verification/start', authMiddleware, async (req, res) => {
-  const phone = normalizePhone(req.body.phone);
-  if (!phone) {
-    return res.status(400).json({ message: 'Enter a phone number in international format, such as +356 7900 1234.' });
-  }
-
-  const user = await User.findById(req.user.id);
-  if (!user) return res.status(404).json({ message: 'User not found' });
-  if (user.is_verified && normalizePhone(user.phone) === phone) {
-    return res.status(409).json({ code: 'PHONE_ALREADY_VERIFIED', message: 'This phone number is already verified.' });
-  }
-
-  const retryAfterSeconds = await PhoneVerificationRateLimit.secondsUntilNextRequest(req.user.id);
-  if (retryAfterSeconds > 0) {
-    return res.status(429).json({
-      code: 'PHONE_VERIFICATION_COOLDOWN',
-      retryAfterSeconds,
-      message: 'Please wait before requesting another verification code.',
-    });
-  }
-
-  try {
-    await sendVerificationCode(phone);
-    await PhoneVerificationRateLimit.recordSent(req.user.id);
-    return res.json({ message: 'Verification code sent', phone });
-  } catch (error) {
-    return sendPhoneVerificationError(res, error, 'send');
-  }
-});
-
-router.post('/phone-verification/confirm', authMiddleware, auditLogMiddleware, async (req, res) => {
-  const phone = normalizePhone(req.body.phone);
-  const { code } = req.body;
-  if (!phone || typeof code !== 'string' || !/^\d{4,10}$/.test(code.trim())) {
-    return res.status(400).json({ message: 'Enter the phone number and verification code.' });
-  }
-
-  try {
-    const verified = await verifyPhoneCode(phone, code.trim());
-    if (!verified) {
-      return res.status(400).json({
-        code: 'INVALID_VERIFICATION_CODE',
-        message: 'This verification code is invalid or has expired.',
-      });
-    }
-
-    const user = await User.setVerifiedPhone(req.user.id, phone);
-    if (!user) return res.status(404).json({ message: 'User not found' });
-    return res.json({ message: 'Phone number verified', user });
-  } catch (error) {
-    return sendPhoneVerificationError(res, error, 'verify');
   }
 });
 
