@@ -92,6 +92,7 @@ jobs:
           USE_POSTGRES: "true"
           DATABASE_PROVIDER: supabase
           DATABASE_URL: postgresql://suq:suq@127.0.0.1:5432/suq_test
+          PGSSL: "false"
           JWT_SECRET: ci-postgres-smoke-secret
           ADMIN_EMAILS: pg-ci-admin@example.test
           OWNER_EMAILS: pg-ci-owner@example.test
