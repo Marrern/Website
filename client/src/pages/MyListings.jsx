@@ -108,6 +108,8 @@ const MyListings = () => {
                 <img
                   src={listing.images && listing.images.length > 0 ? listing.images[0] : fallbackImage}
                   alt={listing.title}
+                  loading="lazy"
+                  decoding="async"
                   onError={handleImageError}
                   className="w-full h-full object-cover"
                 />
