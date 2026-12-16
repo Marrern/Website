@@ -366,7 +366,7 @@ router.post('/login', [
     }
 
     const { email, password } = req.body;
-    const user = await User.findByEmail(email);
+    const user = await User.findByEmailAsync(email);
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password' });
@@ -414,7 +414,7 @@ router.get('/me', async (req, res) => {
 
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await User.findById(decoded.userId);
+    const user = await User.findByIdAsync(decoded.userId);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
