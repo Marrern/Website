@@ -171,14 +171,11 @@ const AdminDashboard = () => {
         trusted,
         reason: moderationReason,
       });
-      const confirmedStatus = response.data?.user?.trusted_seller === undefined
-        ? trusted
-        : Boolean(response.data.user.trusted_seller);
       setUsers((current) => current.map((item) => (
-        item.id === target.id ? { ...item, trusted_seller: confirmedStatus } : item
+        item.id === target.id ? { ...item, trusted_seller: trusted } : item
       )));
       setReason('');
-      toast.success(confirmedStatus ? 'Trusted Seller status granted.' : 'Trusted Seller status removed.');
+      toast.success(t('admin.moderation_saved'));
     } catch (error) {
       toast.error(error.response?.data?.message || t('admin.moderation_failed'));
     } finally {
