@@ -68,7 +68,7 @@ class SavedSearch {
     const savedSearches = await db.prepare('SELECT id, user_id, name, filters FROM saved_searches').all();
     const matches = [];
     for (const savedSearch of savedSearches) {
-      if (savedSearch.user_id === listing.seller_id) return false;
+      if (savedSearch.user_id === listing.seller_id) continue;
       const filters = JSON.parse(savedSearch.filters);
       const query = filters.q?.trim().toLowerCase();
       if (query && !`${listing.title || ''} ${listing.description || ''}`.toLowerCase().includes(query)) continue;
@@ -76,7 +76,7 @@ class SavedSearch {
       const categoryKey = filters.subcategory || filters.category;
       if (categoryKey) {
         const category = await Category.findById(categoryKey) || await Category.findBySlug(categoryKey);
-        if (!category) return false;
+        if (!category) continue;
         const acceptedIds = category.parent_id
           ? [category.id]
           : [category.id, ...(await Category.findSubcategories(category.id)).map((child) => child.id)];
@@ -110,9 +110,9 @@ class SavedSearch {
       }
 
       matches.push({
-      id: savedSearch.id,
-      user_id: savedSearch.user_id,
-      name: savedSearch.name,
+        id: savedSearch.id,
+        user_id: savedSearch.user_id,
+        name: savedSearch.name,
       });
     }
     return matches;
