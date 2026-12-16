@@ -440,8 +440,9 @@ function createPostgresAdapter(connectionString) {
     run: async (...params) => {
       if (PRAGMA_ANY.test(sql)) return { changes: 0 };
       await ensureSchema();
-      const result = await runOn(null, sql, params, { singleRow: false });
-      return { changes: result?.length || 0 };
+      const activeClient = transactionScope.getStore() || pool;
+      const result = await activeClient.query(toPositional(toPostgresSql(sql)), normalizeParams(params));
+      return { changes: result.rowCount || 0 };
     },
   });
 
