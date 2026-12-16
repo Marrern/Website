@@ -13,6 +13,7 @@ const PhoneVerificationRateLimit = require('../models/PhoneVerificationRateLimit
 db.sync.exec([
   'CREATE TABLE users (id TEXT PRIMARY KEY)',
 ].join(';'));
+db.sync.prepare('INSERT INTO users (id) VALUES (?)').run('user-1');
 PhoneVerificationRateLimit.createTable();
 
 after(() => {
