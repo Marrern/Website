@@ -111,13 +111,25 @@ class Message {
           (m.sender_id = ? AND m.receiver_id = ?) OR
           (m.sender_id = ? AND m.receiver_id = ?)
         )
-        AND m.rowid > (
-          SELECT cursor.rowid FROM messages cursor
-          WHERE cursor.id = ? AND cursor.listing_id = ?
+        AND (
+          m.created_at > (
+            SELECT cursor.created_at FROM messages cursor
+            WHERE cursor.id = ? AND cursor.listing_id = ?
+          )
+          OR (
+            m.created_at = (
+              SELECT cursor.created_at FROM messages cursor
+              WHERE cursor.id = ? AND cursor.listing_id = ?
+            )
+            AND m.id > ?
+          )
         )
-      ORDER BY m.rowid ASC
+      ORDER BY m.created_at ASC, m.id ASC
       LIMIT ?
-    `).all(listingId, userId1, userId2, userId2, userId1, afterMessageId, listingId, limit);
+    `).all(
+      listingId, userId1, userId2, userId2, userId1,
+      afterMessageId, listingId, afterMessageId, listingId, afterMessageId, limit
+    );
   }
 
   static findConversationsByUser(userId) {
