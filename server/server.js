@@ -33,6 +33,7 @@ const categoryRoutes = require('./routes/categories');
 const messageRoutes = require('./routes/messages');
 const userRoutes = require('./routes/users');
 const adminRoutes = require('./routes/admin');
+const jobsRoutes = require('./routes/jobs');
 const processListingLifecycle = require('./services/listingLifecycle');
 
 const app = express();
@@ -94,6 +95,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/jobs', jobsRoutes);
 
 // Health check: verify the database is reachable, not just that Express is running.
 app.get('/api/health', async (req, res) => {
