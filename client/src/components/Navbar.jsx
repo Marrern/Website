@@ -64,7 +64,7 @@ const Navbar = ({ user }) => {
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center gap-3">
           <Link to="/" onClick={closeMenus} aria-label="SUQ home" className="flex shrink-0 items-center">
-            <img src="/suq-logo.webp" alt="SUQ" className="h-10 w-auto max-w-[148px] object-contain sm:h-11 sm:max-w-[168px]" />
+            <img src="/suq-logo.svg" alt="SUQ" className="h-10 w-auto max-w-[148px] object-contain sm:h-11 sm:max-w-[168px]" />
           </Link>
 
           <form onSubmit={handleSearch} className="relative mx-auto hidden w-full max-w-sm flex-1 md:block">
