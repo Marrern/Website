@@ -59,11 +59,12 @@ async function initializeMessagingTables() {
     PRIMARY KEY (conversation_id, user_id)
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)').run();
+  const blockCreatedAtType = db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME';
   await db.prepare(`CREATE TABLE IF NOT EXISTS user_blocks (
     id TEXT PRIMARY KEY,
     blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at ${blockCreatedAtType} DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (blocker_id, blocked_id),
     CHECK (blocker_id <> blocked_id)
   )`).run();
