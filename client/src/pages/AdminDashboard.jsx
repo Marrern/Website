@@ -92,9 +92,11 @@ const AdminDashboard = () => {
 
   const actOnReport = async (report, action) => {
     try {
-      const endpoint = report.report_type === 'listing'
-        ? `/admin/reports/${encodeURIComponent(report.id)}`
-        : `/admin/moderation-reports/${encodeURIComponent(report.id)}`;
+      const endpoint = report.report_type === 'auto_listing_risk'
+        ? `/admin/listing-risk-flags/${encodeURIComponent(report.id)}`
+        : report.report_type === 'listing'
+          ? `/admin/reports/${encodeURIComponent(report.id)}`
+          : `/admin/moderation-reports/${encodeURIComponent(report.id)}`;
       await api.patch(endpoint, { action, note: reason.trim() });
       setReports((current) => current.filter((item) => item.id !== report.id));
       setReason('');
@@ -332,7 +334,7 @@ const AdminDashboard = () => {
               <article key={report.id} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    {report.report_type === 'listing' ? (
+                    {report.report_type === 'listing' || report.report_type === 'auto_listing_risk' ? (
                       <Link to={`/listings/${report.listing_id}`} className="font-bold text-maltablue hover:underline">
                         {report.listing_title || t('admin.missing_listing')}
                       </Link>
@@ -350,9 +352,12 @@ const AdminDashboard = () => {
                     )}
                     <p className="mt-1 text-sm text-gray-600">{t('report.reported_by', { name: report.reporter_name })}</p>
                     <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-amber-800">
-                      <AlertTriangle size={15} /> {report.report_type === 'listing' ? t(`report.${report.reason}`) : t(`report.reason_${report.reason}`)}
+                      <AlertTriangle size={15} /> {report.report_type === 'auto_listing_risk'
+                        ? (report.risk_type === 'duplicate' ? 'Automatically detected possible duplicate' : 'Automatically detected suspicious content')
+                        : report.report_type === 'listing' ? t(`report.${report.reason}`) : t(`report.reason_${report.reason}`)}
                     </p>
-                    {report.details && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{report.details}</p>}
+                    {report.report_type === 'auto_listing_risk' && <p className="mt-1 text-xs font-semibold text-amber-700">Risk score: {report.risk_score}/100</p>}
+                    {report.details && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{typeof report.details === 'string' ? report.details : JSON.stringify(report.details, null, 2)}</p>}
                     <p className="mt-2 text-xs text-gray-500">{formatDate(new Date(report.created_at))}</p>
                     {report.status !== 'pending' && (
                       <div className="mt-2 space-y-1 text-sm text-gray-600">
@@ -363,13 +368,13 @@ const AdminDashboard = () => {
                       </div>
                     )}
                   </div>
-                  {report.report_type === 'listing' && <p className="text-sm text-gray-600">{t('admin.seller')}: {report.seller_name || t('admin.unknown_user')}</p>}
+                  {(report.report_type === 'listing' || report.report_type === 'auto_listing_risk') && <p className="text-sm text-gray-600">{t('admin.seller')}: {report.seller_name || t('admin.unknown_user')}</p>}
                 </div>
                 {reportStatus === 'pending' && <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
                   <button type="button" onClick={() => actOnReport(report, 'dismiss')} className="btn-secondary px-3 py-2 text-sm">
                     <Check size={15} className="mr-1 inline" /> {t('admin.dismiss_report')}
                   </button>
-                  {report.report_type === 'listing' ? (
+                  {report.report_type === 'listing' || report.report_type === 'auto_listing_risk' ? (
                     <>
                       <button type="button" onClick={() => actOnReport(report, 'remove_listing')} className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
                         <Trash2 size={15} className="mr-1 inline" /> {t('admin.remove_listing')}
