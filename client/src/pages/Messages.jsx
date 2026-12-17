@@ -7,6 +7,17 @@ import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 
+const getConversationListingImage = (images) => {
+  if (Array.isArray(images)) return images[0] || '';
+  if (typeof images !== 'string' || !images.trim()) return '';
+  try {
+    const parsed = JSON.parse(images);
+    return Array.isArray(parsed) ? (parsed[0] || '') : '';
+  } catch {
+    return images;
+  }
+};
+
 const SUGGESTED_MESSAGES = [
   'messages.suggestion_available',
   'messages.suggestion_details',
@@ -591,6 +602,23 @@ const Messages = () => {
           </div>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain touch-pan-y p-4">
+            <Link
+              to={`/listings/${activeConversation.listing_id}`}
+              className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-maltablue/40 hover:bg-maltablue/5"
+              aria-label={`View listing: ${activeConversation.listing_title || 'Listing'}`}
+            >
+              <img
+                src={getConversationListingImage(activeConversation.listing_images) || '/images/listings/listing-placeholder.svg'}
+                alt=""
+                loading="lazy"
+                className="h-16 w-16 shrink-0 rounded-lg bg-white object-cover"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500">Listing</span>
+                <span className="mt-1 block truncate text-sm font-semibold text-gray-900">{activeConversation.listing_title || 'View listing'}</span>
+                <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-maltablue">View listing <span aria-hidden="true">→</span></span>
+              </span>
+            </Link>
             {offers.length > 0 && (
               <section className="space-y-2" aria-label={t('messages.offers')}>
                 <h2 className="text-sm font-semibold text-gray-700">{t('messages.offers')}</h2>
