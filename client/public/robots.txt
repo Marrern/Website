@@ -9,6 +9,5 @@ Disallow: /login
 Disallow: /register
 Disallow: /create-listing
 Disallow: /edit-listing/
-Disallow: /search
 
 Sitemap: https://suq-demo.onrender.com/sitemap.xml
