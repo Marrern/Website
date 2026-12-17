@@ -199,8 +199,18 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     }
 
     const id = require('uuid').v4();
-    const message = await runTransaction(async () => {
-      const created = await Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content: content.trim(), attachment_url: attachment_url || null });
+    // Persist the message as the primary operation. A notification failure must
+    // never roll back a message the sender has already submitted.
+    const message = await Message.create({
+      id,
+      listing_id,
+      sender_id: req.user.id,
+      receiver_id,
+      content: content.trim(),
+      attachment_url: attachment_url || null,
+    });
+
+    try {
       await UserNotification.create({
         userId: receiver_id,
         type: 'message',
@@ -209,13 +219,14 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
         targetId: listing_id,
         data: { listing_title: listing.title },
       });
-      return created;
-    });
+    } catch (notificationError) {
+      console.error('Message saved, but notification creation failed:', notificationError);
+    }
 
-    res.status(201).json({ message: 'Message sent', message });
+    return res.status(201).json({ message });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error' });
+    console.error('Message send failed:', error);
+    return res.status(500).json({ message: error.message || 'Could not send message' });
   }
 });
 
