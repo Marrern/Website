@@ -749,6 +749,19 @@ test('authenticated chat API enforces the full sale and review sequence', async 
   });
   assert.equal(duplicateOffer.status, 409);
 
+  const unauthorizedWithdraw = await request(`/messages/offers/${offerResponse.body.offer.id}`, sellerToken, { method: 'DELETE' });
+  assert.equal(unauthorizedWithdraw.status, 403);
+  const withdrawnOffer = await request(`/messages/offers/${offerResponse.body.offer.id}`, buyerToken, { method: 'DELETE' });
+  assert.equal(withdrawnOffer.status, 200);
+  assert.equal(withdrawnOffer.body.withdrawn, true);
+  const withdrawnAgain = await request(`/messages/offers/${offerResponse.body.offer.id}`, buyerToken, { method: 'DELETE' });
+  assert.equal(withdrawnAgain.status, 404);
+  const replacementOffer = await request('/messages/conversation/listing/offers', buyerToken, {
+    method: 'POST',
+    body: JSON.stringify({ amount: '76.00' }),
+  });
+  assert.equal(replacementOffer.status, 201);
+
   const unauthorizedAccept = await request(`/messages/offers/${offerResponse.body.offer.id}/respond`, buyerToken, {
     method: 'PUT',
     body: JSON.stringify({ action: 'accept' }),
