@@ -3,9 +3,17 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
-import { Globe2, LogOut, Menu, Plus, Search, X, ChevronDown } from 'lucide-react';
+import { Globe2, Menu, Plus, Search, X, ChevronDown, Home, Compass, LayoutGrid, Info, UserRound, ClipboardList, MessageCircle, Heart, LogIn, UserPlus } from 'lucide-react';
 import AdminNotificationBell from './AdminNotificationBell';
 import UserNotificationBell from './UserNotificationBell';
+
+const MenuLink = ({ to, icon: Icon, label, active, onClick, badge = 0 }) => (
+  <Link to={to} onClick={onClick} className={`mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-emerald-50 text-emerald-800' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-950'}`}>
+    <Icon size={17} className="shrink-0 text-gray-400" />
+    <span className="min-w-0 flex-1">{label}</span>
+    {badge > 0 && <span className="rounded-full bg-emerald-800 px-2 py-0.5 text-[10px] font-bold text-white">{badge > 99 ? '99+' : badge}</span>}
+  </Link>
+);
 
 const Navbar = ({ user }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -134,8 +142,8 @@ const Navbar = ({ user }) => {
         </div>
 
         {menuOpen && (
-          <div className="space-y-3 border-t border-gray-200 py-4 animate-slide-down">
-            <form onSubmit={handleSearch} className="relative">
+          <div className="absolute right-4 top-full z-50 mt-2 w-[min(94vw,760px)] rounded-2xl border border-gray-200 bg-white p-4 shadow-xl animate-slide-down sm:p-5">
+            <form onSubmit={handleSearch} className="relative mb-4">
               <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
               <input
                 type="search"
@@ -145,42 +153,47 @@ const Navbar = ({ user }) => {
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
               />
-              <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-maltablue">
+              <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-maltablue">
                 {t('nav.search')}
               </button>
             </form>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              <Link to="/create-listing" onClick={closeMenus} className="btn-nav gap-2">
-                <Plus size={16} /> {t('nav.post_ad')}
-              </Link>
-              <Link to="/" onClick={closeMenus} className={linkClass('/')}>{t('nav.home')}</Link>
-              <Link to="/search" onClick={closeMenus} className={linkClass('/search')}>{t('nav.browse_listings')}</Link>
-              <Link to="/about" onClick={closeMenus} className={linkClass('/about')}>{language === 'mt' ? 'Dwar SUQ' : 'About'}</Link>
-              <Link to="/categories" onClick={closeMenus} className={linkClass('/categories')}>{t('nav.categories')}</Link>
-              {user ? (
-                <>
-                  <Link to="/profile" onClick={closeMenus} className={linkClass('/profile')}>{t('nav.profile')}</Link>
-                  <Link to="/my-listings" onClick={closeMenus} className={linkClass('/my-listings')}>{t('nav.my_listings')}</Link>
-                  <Link to="/messages" onClick={closeMenus} className={linkClass('/messages')}>
-                    <span className="inline-flex items-center gap-2">{t('nav.messages')}
-                      {unreadMessages > 0 && <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
-                    </span>
-                  </Link>
-                  <Link to="/favorites" onClick={closeMenus} className={linkClass('/favorites')}>{t('nav.favorites')}</Link>
-                  <button
-                    type="button"
-                    onClick={() => { logout(); closeMenus(); }}
-                    className="rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
-                  >
-                    {t('nav.sign_out')}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" onClick={closeMenus} className={linkClass('/login')}>{t('nav.sign_in')}</Link>
-                  <Link to="/register" onClick={closeMenus} className={linkClass('/register')}>{t('nav.register')}</Link>
-                </>
-              )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <section className="sm:col-span-1">
+                <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">{language === 'mt' ? 'Ibda hawn' : 'Get started'}</p>
+                <Link to="/create-listing" onClick={closeMenus} className="mb-2 flex min-h-14 items-center gap-3 rounded-xl bg-emerald-800 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15"><Plus size={19} /></span>
+                  <span>{t('nav.post_ad')}<span className="mt-0.5 block text-xs font-normal text-emerald-100">{language === 'mt' ? 'Poġġi reklam ġdid' : 'Create a new listing'}</span></span>
+                </Link>
+                <MenuLink to="/" icon={Home} label={t('nav.home')} active={isActive('/')} onClick={closeMenus} />
+                <MenuLink to="/search" icon={Compass} label={t('nav.browse_listings')} active={isActive('/search')} onClick={closeMenus} />
+                <MenuLink to="/categories" icon={LayoutGrid} label={t('nav.categories')} active={isActive('/categories')} onClick={closeMenus} />
+              </section>
+
+              {user && <section>
+                <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">{language === 'mt' ? 'L-attività tiegħek' : 'Your activity'}</p>
+                <MenuLink to="/my-listings" icon={ClipboardList} label={t('nav.my_listings')} active={isActive('/my-listings')} onClick={closeMenus} />
+                <MenuLink to="/messages" icon={MessageCircle} label={t('nav.messages')} active={isActive('/messages')} onClick={closeMenus} badge={unreadMessages} />
+                <MenuLink to="/favorites" icon={Heart} label={t('nav.favorites')} active={isActive('/favorites')} onClick={closeMenus} />
+              </section>}
+
+              <section>
+                <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">{language === 'mt' ? 'Informazzjoni u kont' : 'More & account'}</p>
+                <MenuLink to="/about" icon={Info} label={language === 'mt' ? 'Dwar SUQ' : 'About SUQ'} active={isActive('/about')} onClick={closeMenus} />
+                {user ? (
+                  <>
+                    <MenuLink to="/profile" icon={UserRound} label={t('nav.profile')} active={isActive('/profile')} onClick={closeMenus} />
+                    <button type="button" onClick={() => { logout(); closeMenus(); }} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50">
+                      <LogOut size={17} /> {t('nav.sign_out')}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <MenuLink to="/login" icon={LogIn} label={t('nav.sign_in')} active={isActive('/login')} onClick={closeMenus} />
+                    <MenuLink to="/register" icon={UserPlus} label={t('nav.register')} active={isActive('/register')} onClick={closeMenus} />
+                  </>
+                )}
+              </section>
             </div>
           </div>
         )}
