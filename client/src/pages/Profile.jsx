@@ -19,6 +19,7 @@ import {
   Phone,
   Plus,
   BadgeCheck,
+  MailCheck,
   ShieldCheck,
   Trash2,
   User,
@@ -428,6 +429,11 @@ const Profile = () => {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-3xl font-bold text-gray-900">{user?.name}</h2>
+                  {user?.email_verified && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+                      <MailCheck size={15} /> Email Verified
+                    </span>
+                  )}
                   {(user?.trusted_seller === true || user?.trusted_seller === 1 || user?.trusted_seller === '1') && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
                       <BadgeCheck size={15} /> Trusted Seller
