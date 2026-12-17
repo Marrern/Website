@@ -339,6 +339,19 @@ const Messages = () => {
     }
   };
 
+  const withdrawOffer = async (offerId) => {
+    if (workflowLoading) return;
+    setWorkflowLoading(true);
+    try {
+      await api.delete(`/messages/offers/${offerId}`);
+      await refreshWorkflow();
+      await loadConversations();
+      toast.success('Offer withdrawn.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not withdraw this offer.');
+    } finally { setWorkflowLoading(false); }
+  };
+
   const respondToOffer = async (offerId, action) => {
     setWorkflowLoading(true);
     try {
