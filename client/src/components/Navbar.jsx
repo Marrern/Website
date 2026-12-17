@@ -63,11 +63,8 @@ const Navbar = ({ user }) => {
     <nav className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center gap-3">
-          <Link to="/" onClick={closeMenus} className="flex shrink-0 items-center gap-2 text-xl font-bold text-maltablue">
-            <span className="flex items-center justify-center rounded-lg bg-maltagold p-2">
-              <span className="font-black text-maltablue">S</span>
-            </span>
-            <span>Suq</span>
+          <Link to="/" onClick={closeMenus} aria-label="SUQ home" className="flex shrink-0 items-center">
+            <img src="/suq-logo.webp" alt="SUQ" className="h-10 w-auto max-w-[148px] object-contain sm:h-11 sm:max-w-[168px]" />
           </Link>
 
           <form onSubmit={handleSearch} className="relative mx-auto hidden w-full max-w-sm flex-1 md:block">
