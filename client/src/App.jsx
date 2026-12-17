@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
+import MobileBottomNav from './components/MobileBottomNav';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
@@ -48,7 +49,7 @@ function App() {
   return (
     <div className={isMessagesPage ? "h-dvh overflow-hidden flex flex-col" : "min-h-screen flex flex-col"}>
       <Navbar user={user} />
-      <main className={isMessagesPage ? 'flex-1 min-h-0 w-full overflow-hidden' : 'flex-1 container mx-auto px-4 py-6'}>
+      <main className={isMessagesPage ? 'flex-1 min-h-0 w-full overflow-hidden' : 'flex-1 container mx-auto px-4 py-6 pb-24 md:pb-6'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -75,6 +76,7 @@ function App() {
         </Routes>
       </main>
       {!isMessagesPage && <Footer />}
+      <MobileBottomNav />
     </div>
   );
 }
