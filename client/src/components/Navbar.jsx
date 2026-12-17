@@ -143,7 +143,6 @@ const Navbar = ({ user }) => {
 
         {menuOpen && (
           <div className="absolute left-1/2 top-full z-50 mt-2 w-[min(94vw,760px)] -translate-x-1/2 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl animate-slide-down sm:p-5">
-     </form>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <section className="sm:col-span-1">
