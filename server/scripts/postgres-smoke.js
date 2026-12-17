@@ -58,6 +58,31 @@ async function main() {
     });
     assert.equal((await Message.findById(messageId)).content, 'PostgreSQL message smoke test');
 
+    const attachmentMessageId = randomUUID();
+    const attachmentData = 'data:image/png;base64,aGVsbG8=';
+    await Message.create({
+      id: attachmentMessageId,
+      listing_id: listingId,
+      sender_id: buyerId,
+      receiver_id: sellerId,
+      content: '',
+      attachment_url: attachmentData,
+    });
+    assert.equal((await Message.findById(attachmentMessageId)).attachment_url, attachmentData);
+
+    const sellerConversations = await Message.findConversationsByUser(sellerId);
+    assert.equal(Number(sellerConversations.find((item) => item.listing_id === listingId)?.unread_count), 2);
+    const incrementalMessages = await Message.findMessagesAfter(listingId, sellerId, buyerId, messageId);
+    assert.ok(incrementalMessages.some((item) => item.id === attachmentMessageId));
+
+    const presenceTimestamp = Date.now();
+    await db.prepare('INSERT INTO message_presence(user_id,last_seen) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen')
+      .run(sellerId, presenceTimestamp);
+    assert.equal(Number((await db.prepare('SELECT last_seen FROM message_presence WHERE user_id=?').get(sellerId)).last_seen), presenceTimestamp);
+    await db.prepare('INSERT INTO message_typing(conversation_id,user_id,expires_at) VALUES(?,?,?) ON CONFLICT(conversation_id,user_id) DO UPDATE SET expires_at=excluded.expires_at')
+      .run(conversation.id, buyerId, presenceTimestamp + 6000);
+    assert.equal(Number((await db.prepare('SELECT expires_at FROM message_typing WHERE conversation_id=? AND user_id=?').get(conversation.id, buyerId)).expires_at), presenceTimestamp + 6000);
+
     await Favorite.add(buyerId, listingId);
     assert.equal((await Favorite.findByUser(buyerId)).some((item) => item.id === listingId), true);
 
