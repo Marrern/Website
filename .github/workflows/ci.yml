@@ -41,11 +41,12 @@ jobs:
       - name: Audit client dependencies
         run: npm audit --audit-level=moderate --prefix client
 
-      - name: Run server tests
-        run: npm test --prefix server
-
+      # Build independently so frontend errors are visible even if server tests fail.
       - name: Build React application
         run: npm run build --prefix client
+
+      - name: Run server tests
+        run: npm test --prefix server
 
   verify-postgres:
     runs-on: ubuntu-latest
