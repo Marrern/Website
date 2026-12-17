@@ -37,6 +37,13 @@ const employerJobs = [
 
 // External/imported vacancies expire 30 days after SUQ imports them, regardless
 // of the employer's original posting date. This only applies to this external feed.
+function withImportExpiry(job) {
+  const importedAt = job.importedAt || JOBS_IMPORTED_AT;
+  const importedAtTime = Date.parse(`${importedAt}T00:00:00.000Z`);
+  const expiresAt = new Date(importedAtTime + IMPORTED_JOB_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  return { ...job, isImported: true, importedAt, expiresAt };
+}
+
 function isOpen(job) {
   const importedAt = job.importedAt || JOBS_IMPORTED_AT;
   const importedAtTime = Date.parse(`${importedAt}T00:00:00.000Z`);
@@ -54,6 +61,7 @@ router.get('/', (req, res) => {
     .filter(isOpen)
     .filter((job) => !req.query.category || req.query.category === 'jobs' || job.categorySlug === req.query.category)
     .filter((job) => !search || [job.title, job.company, job.location, job.description].join(' ').toLowerCase().includes(search))
+    .map(withImportExpiry)
     .sort((a, b) => {
       const aDate = a.datePosted || a.closingDate || '';
       const bDate = b.datePosted || b.closingDate || '';
@@ -78,7 +86,7 @@ router.get('/', (req, res) => {
 router.get('/:id', (req, res) => {
   const job = employerJobs.find((item) => item.id === req.params.id && isOpen(item));
   if (!job) return res.status(404).json({ message: 'Job vacancy not found or no longer available.' });
-  res.json({ job, checkedAt: JOBS_CHECKED_AT });
+  res.json({ job: withImportExpiry(job), checkedAt: JOBS_CHECKED_AT });
 });
 
 router.getCategoryCounts = () => employerJobs.filter(isOpen).reduce((counts, job) => {
