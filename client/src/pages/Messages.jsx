@@ -40,6 +40,7 @@ const Messages = () => {
   const [isOtherOnline, setIsOtherOnline] = useState(false);
   const typingTimeoutRef = useRef(null);
   const lastMessageIdRef = useRef(null);
+  const sendingMessageRef = useRef(false);
   const [offerAmount, setOfferAmount] = useState('');
   const [offers, setOffers] = useState([]);
   const [sale, setSale] = useState(null);
@@ -383,47 +384,57 @@ const Messages = () => {
   };
 
   const sendMessage = async (event) => {
-    event.preventDefault();
-    if ((!input.trim() && !attachmentFile) || !activeConversation) return;
+    event?.preventDefault();
+    if (sendingMessageRef.current) return;
+
+    const conversation = activeConversation;
+    const messageContent = input.trim();
+    const file = attachmentFile;
+    if ((!messageContent && !file) || !conversation) return;
+
+    sendingMessageRef.current = true;
     setLoading(true);
     try {
       let attachmentUrl = null;
-      if (attachmentFile) {
+      if (file) {
         const upload = await api.post('/messages/attachments', {
-          listing_id: activeConversation.listing_id,
-          receiver_id: activeConversation.other_user_id,
-          image: await fileToDataUrl(attachmentFile),
+          listing_id: conversation.listing_id,
+          receiver_id: conversation.other_user_id,
+          image: await fileToDataUrl(file),
         });
         attachmentUrl = upload.data.attachment_url;
       }
+
       const response = await api.post('/messages', {
-        listing_id: activeConversation.listing_id,
-        receiver_id: activeConversation.other_user_id,
-        content: input.trim(),
+        listing_id: conversation.listing_id,
+        receiver_id: conversation.other_user_id,
+        content: messageContent,
         attachment_url: attachmentUrl,
       });
       const newMessage = response.data.message || {
         id: Date.now().toString(),
-        content: input.trim(),
+        content: messageContent,
         attachment_url: attachmentUrl,
         sender_id: user.id,
         created_at: new Date().toISOString(),
         sender_name: user.name,
       };
+
       setMessages((currentMessages) => [...currentMessages, newMessage]);
       lastMessageIdRef.current = newMessage.id;
       setInput('');
       setAttachmentFile(null);
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       api.post('/messages/typing', {
-        listing_id: activeConversation.listing_id,
-        other_user_id: activeConversation.other_user_id,
+        listing_id: conversation.listing_id,
+        other_user_id: conversation.other_user_id,
         is_typing: false,
       }).catch(() => {});
-      loadConversations();
+      loadConversations().catch(() => toast.error(t('messages.failed_conversations')));
     } catch (error) {
       toast.error(error.response?.data?.message || t('messages.failed_send'));
     } finally {
+      sendingMessageRef.current = false;
       setLoading(false);
     }
   };
@@ -830,7 +841,7 @@ const Messages = () => {
                 <button type="button" onClick={() => setAttachmentFile(null)} aria-label={t('messages.remove_image')} className="rounded-full p-1 text-gray-500 hover:bg-gray-200"><X size={16} /></button>
               </div>
             )}
-            <form onSubmit={sendMessage} className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
@@ -846,20 +857,27 @@ const Messages = () => {
                 type="text"
                 value={input}
                 onChange={(event) => handleMessageInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    sendMessage();
+                  }
+                }}
                 placeholder={t('messages.type')}
                 aria-label={t('messages.type')}
                 className="input flex-1 py-2"
                 disabled={loading}
               />
               <button
-                type="submit"
+                type="button"
+                onClick={sendMessage}
                 disabled={loading || (!input.trim() && !attachmentFile)}
                 aria-label={t('messages.send')}
                 className="btn-primary px-6 py-2"
               >
                 <Send size={18} />
               </button>
-            </form>
+            </div>
           </div>
         </section>
       ) : (
