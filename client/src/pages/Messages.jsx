@@ -34,6 +34,9 @@ const Messages = () => {
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  // Keep the latest draft synchronously available to the send handler. This avoids
+  // relying on a React render having completed before a fast mobile tap.
+  const inputDraftRef = useRef('');
   const [attachmentFile, setAttachmentFile] = useState(null);
   const [attachmentPreview, setAttachmentPreview] = useState('');
   const [isOtherTyping, setIsOtherTyping] = useState(false);
@@ -207,6 +210,7 @@ const Messages = () => {
   }, [activeConversation, loadConversationData, loadConversations, t]);
 
   const handleMessageInput = (value) => {
+    inputDraftRef.current = value;
     setInput(value);
     if (!activeConversation) return;
     api.post('/messages/typing', {
@@ -388,7 +392,7 @@ const Messages = () => {
     if (sendingMessageRef.current) return;
 
     const conversation = activeConversation;
-    const messageContent = input.trim();
+    const messageContent = inputDraftRef.current.trim();
     const file = attachmentFile;
     if ((!messageContent && !file) || !conversation) return;
 
@@ -422,6 +426,7 @@ const Messages = () => {
 
       setMessages((currentMessages) => [...currentMessages, newMessage]);
       lastMessageIdRef.current = newMessage.id;
+      inputDraftRef.current = '';
       setInput('');
       setAttachmentFile(null);
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
@@ -750,7 +755,7 @@ const Messages = () => {
                       <button
                         key={message}
                         type="button"
-                        onClick={() => setInput(t(message))}
+                        onClick={() => { const suggestedMessage = t(message); inputDraftRef.current = suggestedMessage; setInput(suggestedMessage); }}
                         disabled={loading}
                         className="rounded-full border border-gray-200 bg-white px-3 py-2 text-left text-xs text-gray-700 transition-colors hover:border-maltablue hover:bg-maltablue/5 disabled:opacity-50"
                       >
