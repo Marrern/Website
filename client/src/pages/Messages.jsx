@@ -728,7 +728,20 @@ const Messages = () => {
                     {t('messages.offer_value', { amount: formatCurrency(sale.offer_amount) })}
                   </p>
                 </div>
-                {sale.status === 'awaiting_confirmation' ? (
+                {sale.status === 'completed' ? (
+                  <ReviewForm
+                    t={t}
+                    sale={sale}
+                    reviews={reviews}
+                    userId={user.id}
+                    rating={reviewRating}
+                    onRatingChange={setReviewRating}
+                    comment={reviewComment}
+                    onCommentChange={setReviewComment}
+                    onSubmit={publishReview}
+                    loading={workflowLoading}
+                  />
+                ) : (
                   <>
                     <p className="text-sm text-gray-700">{t('messages.waiting_confirmation')}</p>
                     <div className="flex flex-wrap gap-2 text-xs">
@@ -743,26 +756,13 @@ const Messages = () => {
                       <button
                         type="button"
                         onClick={confirmPurchase}
-                        disabled={workflowLoading}
+                        disabled={workflowLoading || sale.status !== 'awaiting_confirmation'}
                         className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                       >
                         {t('messages.confirm_purchase')}
                       </button>
                     )}
                   </>
-                ) : (
-                  <ReviewForm
-                    t={t}
-                    sale={sale}
-                    reviews={reviews}
-                    userId={user.id}
-                    rating={reviewRating}
-                    onRatingChange={setReviewRating}
-                    comment={reviewComment}
-                    onCommentChange={setReviewComment}
-                    onSubmit={publishReview}
-                    loading={workflowLoading}
-                  />
                 )}
               </section>
             )}
