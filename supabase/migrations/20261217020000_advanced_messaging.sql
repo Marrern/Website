@@ -16,3 +16,11 @@ CREATE TABLE IF NOT EXISTS message_typing (
 
 CREATE INDEX IF NOT EXISTS idx_message_typing_expiry
   ON message_typing(expires_at);
+
+-- These ephemeral states are only accessed through the authenticated Express API.
+ALTER TABLE message_presence ENABLE ROW LEVEL SECURITY;
+ALTER TABLE message_typing ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON message_presence FROM anon, authenticated;
+REVOKE ALL ON message_typing FROM anon, authenticated;
+GRANT ALL ON message_presence TO service_role;
+GRANT ALL ON message_typing TO service_role;
