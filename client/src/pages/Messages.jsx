@@ -523,35 +523,52 @@ const Messages = () => {
                     : ''
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
-                    {conversation.other_user_avatar ? (
-                      <img
-                        src={conversation.other_user_avatar}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <User size={20} className="text-gray-500" />
-                    )}
-                    {Number(conversation.other_user_last_seen) > Date.now() - 120000 && (
-                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" aria-label={t('messages.online')} />
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-gray-900">
-                      {conversation.other_user_name || t('messages.user')}
+                <span className="flex flex-col gap-2.5">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200 ring-1 ring-gray-200">
+                      {conversation.other_user_avatar ? (
+                        <img
+                          src={conversation.other_user_avatar}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <User size={20} className="text-gray-500" />
+                      )}
+                      {Number(conversation.other_user_last_seen) > Date.now() - 120000 && (
+                        <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" aria-label={t('messages.online')} />
+                      )}
                     </span>
-                    <span className="block truncate text-xs text-gray-500">{conversation.listing_title}</span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-xs text-gray-400">{formatDate(new Date(conversation.created_at))}</span>
-                    {Number(conversation.unread_count) > 0 && (
-                      <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white" aria-label={t('messages.unread_count', { count: conversation.unread_count })}>
-                        {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-gray-900">
+                        {conversation.other_user_name || t('messages.user')}
                       </span>
-                    )}
+                      <span className="mt-0.5 block text-[11px] font-medium text-gray-400">{t('messages.title')}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="text-[11px] text-gray-400">{formatDate(new Date(conversation.created_at))}</span>
+                      {Number(conversation.unread_count) > 0 && (
+                        <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white" aria-label={t('messages.unread_count', { count: conversation.unread_count })}>
+                          {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 items-center gap-3 rounded-lg border border-gray-100 bg-gray-50 p-2">
+                    <img
+                      src={getConversationListingImage(conversation.listing_images) || '/images/listings/listing-placeholder.svg'}
+                      alt=""
+                      loading="lazy"
+                      className="h-12 w-12 shrink-0 rounded-md bg-white object-cover"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-maltablue">{t('messages.listing_context')}</span>
+                      <span className="mt-0.5 block truncate text-sm font-semibold leading-snug text-gray-900">
+                        {conversation.listing_title || t('messages.view_listing')}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-gray-400" aria-hidden="true">›</span>
                   </span>
                 </span>
               </button>
