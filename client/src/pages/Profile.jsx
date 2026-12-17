@@ -32,7 +32,10 @@ const Profile = () => {
   const { user, favorites, logout, updateUser } = useAuth();
   const [editing, setEditing] = useState(false);
   const [listings, setListings] = useState([]);
-  const [savedSearches, setSavedSearches] = useState([]);\n  const [blockedUsers, setBlockedUsers] = useState([]);\n  const [blockedUsersLoading, setBlockedUsersLoading] = useState(true);\n  const [unblockingUserId, setUnblockingUserId] = useState(null);
+  const [savedSearches, setSavedSearches] = useState([]);
+  const [blockedUsers, setBlockedUsers] = useState([]);
+  const [blockedUsersLoading, setBlockedUsersLoading] = useState(true);
+  const [unblockingUserId, setUnblockingUserId] = useState(null);
   const [reviewProfile, setReviewProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [salesStats, setSalesStats] = useState({ total_sales: 0, total_revenue: 0, total_purchases: 0, total_spent: 0 });
