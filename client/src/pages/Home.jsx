@@ -127,7 +127,8 @@ const Home = () => {
       </section>
       <section aria-labelledby="safety-heading" className="rounded-3xl border border-gray-200 bg-white p-6 sm:p-8"><div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-4"><ShieldCheck className="mt-1 shrink-0 text-suqteal" size={30} /><div><h2 id="safety-heading" className="text-2xl font-semibold text-gray-900">{t('home.safety_title')}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">{t('home.safety_text')}</p></div></div><Link to="/about" className="inline-flex w-full justify-center text-center items-center gap-2 font-semibold text-maltablue hover:underline sm:w-auto sm:shrink-0">{t('home.safety_link')} <ArrowRight size={17} /></Link></div></section>
       {!user && <section className="flex flex-col gap-5 rounded-2xl border border-gray-200 bg-white px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8"><div><h2 className="text-xl font-semibold text-gray-900">{t('home.sell_title')}</h2><p className="mt-1 text-sm text-gray-600">{t('home.sell_description')}</p></div><Link to="/create-listing" className="btn-primary inline-flex items-center gap-2 self-start sm:self-auto">{t('nav.post_ad')} <ArrowRight size={18} /></Link></section>}
-    </div>
+      </div>
+    </>
   );
 };
 
