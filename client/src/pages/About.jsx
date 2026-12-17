@@ -49,7 +49,7 @@ const About = () => {
   }, []);
 
   const pageTitle = 'About Suq | Malta\'s Trusted Classifieds Marketplace';
-  const pageDescription = 'Discover why Suq is Malta\'s #1 local marketplace. Verified sellers, smart listings, local-first design.';
+  const pageDescription = 'Discover why Suq is Malta\'s #1 local marketplace. Email-verified accounts, smart listings, local-first design.';
 
   const stats = [
     { value: '8', label: 'Categories', icon: Layers, color: 'text-maltablue', delay: 0 },
@@ -65,15 +65,6 @@ const About = () => {
       subtitle: 'Real accountability',
       visual: (
         <div className="space-y-3">
-          <div className="flex items-center gap-3 px-4 py-3 bg-green-50 rounded-xl border border-green-100">
-            <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center">
-              <CheckCircle size={16} className="text-white" />
-            </div>
-            <div>
-              <p className="font-medium text-gray-900 text-sm">Phone Verified (+356)</p>
-              <p className="text-xs text-gray-500">Maltese numbers only</p>
-            </div>
-          </div>
           <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 rounded-xl border border-blue-100">
             <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center">
               <Star size={16} className="text-white" />
@@ -199,7 +190,6 @@ const About = () => {
   ];
 
   const comparison = [
-    { feature: 'Maltese Phone Verification (+356)', suq: true, others: false },
     { feature: 'Village-Level Search (68 localities)', suq: true, others: false },
     { feature: '500+ Structured Attributes', suq: true, others: false },
     { feature: 'Rent vs Buy Split for Property', suq: true, others: false },
@@ -257,7 +247,6 @@ const About = () => {
               {/* Trust badges */}
               <div className="flex flex-wrap items-center justify-center gap-6 text-white/80 text-sm">
                 <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '500ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Free listings — no hidden fees</span></div>
-                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '550ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Phone verified sellers (+356)</span></div>
                 <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '600ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Full Maltese language support</span></div>
                 <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '650ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>Zero third-party trackers</span></div>
               </div>
