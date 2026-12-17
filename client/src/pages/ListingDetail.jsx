@@ -10,6 +10,7 @@ import { Helmet } from 'react-helmet-async';
 import FavoriteButton from '../components/FavoriteButton';
 import ShareButton from '../components/ShareButton';
 import { getAttributeLabel, formatVehicleValue } from '../utils/formatAttribute';
+import { LISTING_FALLBACK_IMAGE } from '../utils/listingImage';
 
 const ListingDetail = () => {
   const { t, categoryName, formatCurrency, formatNumber, formatDate } = useLanguage();
@@ -58,7 +59,7 @@ const ListingDetail = () => {
   }
 
   const isOwner = user && listing.seller_id === user.id;
-  const fallbackImage = '/images/listings/listing-placeholder.svg';
+  const fallbackImage = LISTING_FALLBACK_IMAGE;
   const mainImage = listing.images && listing.images.length > 0 ? listing.images[0] : fallbackImage;
   const handleImageError = (event) => {
     event.currentTarget.onerror = null;
