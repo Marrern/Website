@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, Ban, CalendarDays, Flag, MapPin, Star, X } from 'lucide-react';
+import { BadgeCheck, Ban, CalendarDays, Flag, MailCheck, MapPin, Star, X } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import UserReviews from '../components/UserReviews';
@@ -137,6 +137,11 @@ const PublicProfile = () => {
           <div className="flex-1 pb-1">
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-gray-900">{user.name}</h1>
+              {user.email_verified && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800" title="Email Verified">
+                  <MailCheck size={15} /> Email Verified
+                </span>
+              )}
               {isTrustedSeller && (
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"
