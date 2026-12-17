@@ -49,7 +49,7 @@ function App() {
   return (
     <div className={isMessagesPage ? "h-dvh overflow-hidden flex flex-col" : "min-h-screen flex flex-col"}>
       <Navbar user={user} />
-      <main className={isMessagesPage ? 'flex-1 min-h-0 w-full overflow-hidden' : 'flex-1 container mx-auto px-4 py-6 pb-24 md:pb-6'}>
+      <main className={isMessagesPage ? 'messages-layout flex-1 min-h-0 w-full overflow-hidden' : 'flex-1 container mx-auto px-4 py-6 pb-24 md:pb-6'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />

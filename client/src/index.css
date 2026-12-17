@@ -61,3 +61,103 @@
     transform: translateY(0);
   }
 }
+
+/* SUQ mobile design system: shared sizing and rhythm across every route. */
+@layer components {
+  .btn {
+    @apply min-h-11;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-outline {
+    @apply min-h-11 rounded-xl px-5 py-2.5;
+  }
+
+  .btn-nav {
+    @apply min-h-10 rounded-xl px-4 py-2;
+  }
+
+  .input {
+    @apply min-h-11 rounded-xl px-4 py-2.5;
+  }
+
+  .card {
+    @apply rounded-2xl;
+  }
+
+  .empty-state {
+    @apply flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white px-5 py-10 text-center;
+  }
+
+  .empty-state-icon {
+    @apply mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-400;
+  }
+
+  .section-stack {
+    @apply space-y-6;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Route content shares the same mobile page gutter and vertical rhythm. */
+  main:not(.messages-layout) {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  main:not(.messages-layout) > * {
+    min-width: 0;
+  }
+
+  main:not(.messages-layout) h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+
+  main:not(.messages-layout) h2 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  main:not(.messages-layout) h3 {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 650;
+  }
+
+  main:not(.messages-layout) section + section {
+    margin-top: 1.5rem;
+  }
+
+  main:not(.messages-layout) .card,
+  main:not(.messages-layout) [class*="rounded-3xl"][class*="border"],
+  main:not(.messages-layout) [class*="rounded-2xl"][class*="border"] {
+    border-radius: 1rem;
+  }
+
+  main:not(.messages-layout) button:not([aria-label="Close"]):not(.icon-button) {
+    min-height: 2.75rem;
+  }
+
+  main:not(.messages-layout) input:not([type="checkbox"]):not([type="radio"]),
+  main:not(.messages-layout) select,
+  main:not(.messages-layout) textarea {
+    border-radius: 0.75rem;
+  }
+}
+
+/* Shared skeleton surface and animation timing. */
+.skeleton,
+[class*="animate-pulse"] {
+  animation-duration: 1.5s;
+  border-radius: 0.625rem;
+}
+
+[role="status"][aria-label^="Loading"] {
+  width: 100%;
+}
