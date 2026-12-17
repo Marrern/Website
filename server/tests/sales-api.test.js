@@ -762,13 +762,13 @@ test('authenticated chat API enforces the full sale and review sequence', async 
   });
   assert.equal(replacementOffer.status, 201);
 
-  const unauthorizedAccept = await request(`/messages/offers/${offerResponse.body.offer.id}/respond`, buyerToken, {
+  const unauthorizedAccept = await request(`/messages/offers/${replacementOffer.body.offer.id}/respond`, buyerToken, {
     method: 'PUT',
     body: JSON.stringify({ action: 'accept' }),
   });
   assert.equal(unauthorizedAccept.status, 403);
 
-  const acceptResponse = await request(`/messages/offers/${offerResponse.body.offer.id}/respond`, sellerToken, {
+  const acceptResponse = await request(`/messages/offers/${replacementOffer.body.offer.id}/respond`, sellerToken, {
     method: 'PUT',
     body: JSON.stringify({ action: 'accept' }),
   });
