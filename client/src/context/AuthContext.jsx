@@ -44,6 +44,23 @@ export const AuthProvider = ({ children }) => {
     loadFavorites();
   }, [loadFavorites]);
 
+  // Keep the user's marketplace presence fresh while they are signed in.
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const heartbeat = () => {
+      if (document.visibilityState === 'visible') {
+        api.post('/messages/presence').catch(() => {});
+      }
+    };
+    heartbeat();
+    const intervalId = window.setInterval(heartbeat, 30000);
+    document.addEventListener('visibilitychange', heartbeat);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', heartbeat);
+    };
+  }, [user?.id]);
+
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
