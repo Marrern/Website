@@ -8,6 +8,7 @@ import { ArrowLeft, Filter, MapPin, Search } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
+import { Helmet } from 'react-helmet-async';
 
 const PAGE_LIMIT = 20;
 const DISTANCE_OPTIONS = [5, 10, 25, 50, 100];
@@ -445,7 +446,8 @@ const SearchPage = () => {
           </button>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 };
 
