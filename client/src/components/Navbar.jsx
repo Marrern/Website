@@ -68,7 +68,7 @@ const Navbar = ({ user }) => {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
-      <div className="container mx-auto px-4">
+      <div className="container relative mx-auto px-4">
         <div className="flex h-16 items-center gap-3">
           <Link to="/" onClick={closeMenus} aria-label="SUQ home" className="flex shrink-0 items-center">
             <img src="/suq-logo.svg" alt="SUQ" className="h-10 w-auto max-w-[148px] object-contain sm:h-11 sm:max-w-[168px]" />
@@ -142,7 +142,7 @@ const Navbar = ({ user }) => {
         </div>
 
         {menuOpen && (
-          <div className="absolute right-4 top-full z-50 mt-2 w-[min(94vw,760px)] rounded-2xl border border-gray-200 bg-white p-4 shadow-xl animate-slide-down sm:p-5">
+          <div className="absolute left-1/2 top-full z-50 mt-2 w-[min(94vw,760px)] -translate-x-1/2 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl animate-slide-down sm:p-5">
             <form onSubmit={handleSearch} className="relative mb-4">
               <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
               <input
