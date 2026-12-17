@@ -389,7 +389,7 @@ router.post('/:id/block', authMiddleware, auditLogMiddleware, async (req, res) =
   if (req.params.id === req.user.id) return res.status(400).json({ message: 'You cannot block yourself.' });
   const target = await User.findByIdAsync(req.params.id);
   if (!target) return res.status(404).json({ message: 'User not found.' });
-  await db.prepare('INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?) ON CONFLICT (blocker_id, blocked_id) DO NOTHING').run(req.user.id, req.params.id);
+  await db.prepare('INSERT INTO user_blocks (id, blocker_id, blocked_id) VALUES (?, ?, ?) ON CONFLICT (blocker_id, blocked_id) DO NOTHING').run(require('uuid').v4(), req.user.id, req.params.id);
   res.json({ blocked: true, userId: req.params.id });
 });
 
