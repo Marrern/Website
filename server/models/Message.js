@@ -10,6 +10,7 @@ class Message {
         sender_id TEXT NOT NULL,
         receiver_id TEXT NOT NULL,
         content TEXT NOT NULL,
+        attachment_url TEXT,
         is_read INTEGER DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (listing_id) REFERENCES listings(id),
@@ -69,12 +70,12 @@ class Message {
   }
 
   static create(messageData) {
-    const { id, listing_id, sender_id, receiver_id, content } = messageData;
+    const { id, listing_id, sender_id, receiver_id, content, attachment_url = null } = messageData;
     const stmt = db.prepare(`
-      INSERT INTO messages (id, listing_id, sender_id, receiver_id, content)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO messages (id, listing_id, sender_id, receiver_id, content, attachment_url)
+      VALUES (?, ?, ?, ?, ?, ?)
     `);
-    stmt.run(id, listing_id, sender_id, receiver_id, content);
+    stmt.run(id, listing_id, sender_id, receiver_id, content, attachment_url);
     return this.findById(id);
   }
 
@@ -132,11 +133,16 @@ class Message {
              CASE WHEN c.buyer_id = ? THEN seller.name ELSE buyer.name END as other_user_name,
              CASE WHEN c.buyer_id = ? THEN seller.avatar ELSE buyer.avatar END as other_user_avatar,
              COALESCE(latest.created_at, c.created_at) as created_at,
-             latest.content as last_message
+             latest.content as last_message,
+             (SELECT COUNT(*) FROM messages unread WHERE unread.listing_id = c.listing_id
+               AND unread.sender_id = CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END
+               AND unread.receiver_id = ? AND unread.is_read = 0) as unread_count,
+             presence.last_seen as other_user_last_seen
       FROM conversations c
       JOIN listings l ON l.id = c.listing_id
       JOIN users buyer ON buyer.id = c.buyer_id
       JOIN users seller ON seller.id = c.seller_id
+      LEFT JOIN message_presence presence ON presence.user_id = CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END
       LEFT JOIN messages latest ON latest.id = (
         SELECT m.id FROM messages m
         WHERE m.listing_id = c.listing_id
@@ -147,7 +153,7 @@ class Message {
       )
       WHERE c.buyer_id = ? OR c.seller_id = ?
       ORDER BY COALESCE(latest.created_at, c.created_at) DESC
-    `).all(userId, userId, userId, userId, userId);
+    `).all(userId, userId, userId, userId, userId, userId, userId);
   }
 
   static markAsRead(messageId, userId) {
