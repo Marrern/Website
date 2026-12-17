@@ -6,6 +6,7 @@ import JobFeedSection from '../components/JobFeedSection';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import { ChevronLeft, Plus } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { Helmet } from 'react-helmet-async';
 
 const CategoryListings = () => {
   const { t, categoryName, categoryDescription } = useLanguage();
