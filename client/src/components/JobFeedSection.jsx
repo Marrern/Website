@@ -3,6 +3,13 @@ import { Briefcase, Building2, CalendarDays, ExternalLink, MapPin, Search } from
 import api from '../services/api';
 import { Link } from 'react-router-dom';
 
+const getExpiryLabel = (expiresAt) => {
+  if (!expiresAt) return '';
+  const remaining = new Date(expiresAt).getTime() - Date.now();
+  const days = Math.max(0, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
+  return days === 0 ? 'Expires today' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`;
+};
+
 const formatDate = (value) => {
   if (!value) return '';
   const date = new Date(value);
@@ -103,6 +110,7 @@ const JobFeedSection = ({ categorySlug = 'jobs' }) => {
                       {job.workplace && <span className="rounded-full bg-gray-100 px-2.5 py-1">{job.workplace}</span>}
                       {job.datePosted && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Posted {formatDate(job.datePosted)}</span>}
                       {job.closingDate && <span className="inline-flex items-center gap-1 px-1 py-1"><CalendarDays size={13} />Closes {formatDate(job.closingDate)}</span>}
+                      {job.isImported && job.expiresAt && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-800"><CalendarDays size={13} />{getExpiryLabel(job.expiresAt)}</span>}
                     </div>
                   )}
                   {job.description && <p className="mt-4 line-clamp-4 whitespace-pre-line text-sm leading-6 text-gray-600">{job.description}</p>}
