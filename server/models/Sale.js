@@ -171,6 +171,10 @@ class Sale {
         INSERT INTO sales (id, offer_id, listing_id, buyer_id, seller_id)
         VALUES (?, ?, ?, ?, ?)
       `).run(saleId, offer.id, offer.listing_id, offer.buyer_id, offer.seller_id);
+      // Reserve immediately when the seller accepts. The transaction ensures
+      // the offer, sale, and listing state cannot get out of sync.
+      db.sync.prepare("UPDATE listings SET status = 'reserved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'")
+        .run(offer.listing_id);
       return {
         offer: db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId),
         sale: db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId),
