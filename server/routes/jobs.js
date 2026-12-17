@@ -5,6 +5,10 @@ const router = express.Router();
 // the employers' public careers pages; applications always open on the employer site.
 // Refresh this list when checking the sources, and remove vacancies after their deadline.
 const JOBS_CHECKED_AT = '2026-12-16';
+// Import timestamp for the current curated employer-feed batch. New imported jobs
+// should carry their own importedAt date; user-created marketplace listings do not use this feed.
+const JOBS_IMPORTED_AT = '2026-12-17';
+const IMPORTED_JOB_RETENTION_DAYS = 30;
 
 const employerJobs = [
   // Debono Group
@@ -31,8 +35,15 @@ const employerJobs = [
   { id: 'emcs-research-interviewers', categorySlug: 'part-time-jobs', title: 'Research Interviewers', company: 'EMCS', location: 'Mriehel, Malta', employmentType: 'Flexible / short-term', description: 'Flexible, short-term opportunity to work as a research interviewer on a project.', applyUrl: 'https://www.emcs.com.mt/careers/research-interviewers/', sourceUrl: 'https://www.emcs.com.mt/careers/', source: 'EMCS' },
 ];
 
+// External/imported vacancies expire 30 days after SUQ imports them, regardless
+// of the employer's original posting date. This only applies to this external feed.
 function isOpen(job) {
-  return !job.closingDate || job.closingDate >= new Date().toISOString().slice(0, 10);
+  const importedAt = job.importedAt || JOBS_IMPORTED_AT;
+  const importedAtTime = Date.parse(`${importedAt}T00:00:00.000Z`);
+  const importExpiryTime = importedAtTime + IMPORTED_JOB_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  const withinImportWindow = Number.isFinite(importedAtTime) && Date.now() < importExpiryTime;
+  const beforeEmployerDeadline = !job.closingDate || job.closingDate >= new Date().toISOString().slice(0, 10);
+  return withinImportWindow && beforeEmployerDeadline;
 }
 
 router.get('/', (req, res) => {
