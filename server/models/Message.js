@@ -32,6 +32,17 @@ class Message {
       )
     `).run();
     db.sync.prepare(`
+      CREATE TABLE IF NOT EXISTS user_blocks (
+        id TEXT PRIMARY KEY,
+        blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (blocker_id, blocked_id),
+        CHECK (blocker_id <> blocked_id)
+      )
+    `).run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id)').run();
+    db.sync.prepare(`
       INSERT OR IGNORE INTO conversations (id, listing_id, buyer_id, seller_id, created_at)
       SELECT MIN(m.id), m.listing_id,
              CASE WHEN m.sender_id = l.seller_id THEN m.receiver_id ELSE m.sender_id END,
