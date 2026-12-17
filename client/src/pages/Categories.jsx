@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { ChevronRight, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { Helmet } from 'react-helmet-async';
 import { CategoryGridSkeleton } from '../components/LoadingSkeletons';
 
 const Categories = () => {
@@ -43,7 +44,14 @@ const Categories = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
+      <Helmet>
+        <title>Browse Marketplace Categories in Malta | SUQ Malta</title>
+        <meta name="description" content="Explore property, vehicles, electronics, jobs, home and garden, fashion and local services across Malta and Gozo." />
+        <meta name="robots" content="index,follow" />
+        <link rel="canonical" href="https://suq-demo.onrender.com/categories" />
+      </Helmet>
+      <div className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-12">
         <header className="mb-12 text-center">
           <h1 className="text-3xl font-bold text-gray-900 mb-4">{t('categories.title')}</h1>
@@ -135,7 +143,8 @@ const Categories = () => {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 
