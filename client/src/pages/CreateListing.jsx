@@ -7,6 +7,7 @@ import { ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import { useLanguage } from '../context/LanguageContext';
+import { LISTING_FALLBACK_IMAGE } from '../utils/listingImage';
 
 const CONDITIONS = [
   { value: 'new', label: 'New' },
@@ -165,7 +166,7 @@ const CreateListing = () => {
     try {
       const listingData = {
         ...formData,
-        images,
+        images: images.length > 0 ? images : [LISTING_FALLBACK_IMAGE],
         vehicle_details: isCarListing ? vehicleDetails : null,
         attributes: listingAttributes,
         seller_id: user.id,
