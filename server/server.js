@@ -42,6 +42,25 @@ const PORT = process.env.PORT || 5000;
 const clientBuildPath = path.join(__dirname, '../client/dist');
 const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
+async function initializeMessagingTables() {
+  try {
+    await db.prepare('ALTER TABLE messages ADD COLUMN attachment_url TEXT').run();
+  } catch (error) {
+    if (!/already exists|duplicate column/i.test(error.message || '')) throw error;
+  }
+  await db.prepare(`CREATE TABLE IF NOT EXISTS message_presence (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    last_seen BIGINT NOT NULL
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS message_typing (
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at BIGINT NOT NULL,
+    PRIMARY KEY (conversation_id, user_id)
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)').run();
+}
+
 async function initializeDatabase() {
   if (db.isPostgres) {
     await db.ready();
@@ -57,6 +76,7 @@ async function initializeDatabase() {
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
+    await initializeMessagingTables();
     return;
   }
 
@@ -78,6 +98,7 @@ async function initializeDatabase() {
   AuditLog.createTable();
   Category.ensureDefaults();
   await db.ready();
+  await initializeMessagingTables();
 }
 
 // Middleware
