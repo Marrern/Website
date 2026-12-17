@@ -191,7 +191,13 @@ const SearchPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <>
+      <Helmet>
+        <title>Search Listings in Malta | SUQ Malta</title>
+        <meta name="description" content="Search local listings across Malta and Gozo on SUQ." />
+        <meta name="robots" content="noindex,follow" />
+      </Helmet>
+      <div className="space-y-6">
       <div className="mb-4 flex items-center gap-2">
         <button onClick={() => window.history.back()} className="flex items-center gap-1 text-sm text-maltablue hover:underline">
           <ArrowLeft size={16} /> {t('form.back')}
