@@ -167,7 +167,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { listing_id, receiver_id, content, attachment_url } = req.body;
 
-    if (!listing_id || !receiver_id || (typeof content !== 'string') || (attachment_url !== undefined && typeof attachment_url !== 'string')) {
+    if (!listing_id || !receiver_id || (typeof content !== 'string') || (attachment_url !== undefined && attachment_url !== null && typeof attachment_url !== 'string')) {
       return res.status(400).json({ message: 'listing_id, receiver_id, and content are required' });
     }
 
