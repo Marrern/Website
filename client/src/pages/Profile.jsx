@@ -391,9 +391,9 @@ const Profile = () => {
         </div>
 
         {/* Profile content with avatar overlapping banner */}
-        <div className="relative -mt-16 px-6 pb-8">
+        <div className="relative px-6 pb-8">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-            <div className="relative z-10 shrink-0">
+            <div className="relative z-10 -mt-16 shrink-0">
               <label className="group flex cursor-pointer items-end">
                 {user?.avatar ? (
                   <img
@@ -426,7 +426,7 @@ const Profile = () => {
               </label>
             </div>
 
-            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:pb-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-3 pt-3 sm:pt-4">
               <div className="min-w-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
                   <h2 className="min-w-0 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{user?.name}</h2>
