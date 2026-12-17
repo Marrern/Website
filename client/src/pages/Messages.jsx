@@ -28,6 +28,7 @@ const Messages = () => {
   const [isOtherTyping, setIsOtherTyping] = useState(false);
   const [isOtherOnline, setIsOtherOnline] = useState(false);
   const typingTimeoutRef = useRef(null);
+  const lastMessageIdRef = useRef(null);
   const [offerAmount, setOfferAmount] = useState('');
   const [offers, setOffers] = useState([]);
   const [sale, setSale] = useState(null);
@@ -61,7 +62,9 @@ const Messages = () => {
       const response = await api.get(
         `/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`
       );
-      setMessages(response.data.messages || []);
+      const loadedMessages = response.data.messages || [];
+      setMessages(loadedMessages);
+      lastMessageIdRef.current = loadedMessages[loadedMessages.length - 1]?.id || null;
       setOffers(response.data.offers || []);
       setSale(response.data.sale || null);
       setReviews(response.data.reviews || []);
@@ -111,6 +114,7 @@ const Messages = () => {
     setActiveConversation(conversation);
     setConversationLoading(true);
     setMessages([]);
+    lastMessageIdRef.current = null;
     setOffers([]);
     setSale(null);
     setReviews([]);
@@ -155,7 +159,23 @@ const Messages = () => {
       if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
       requestPending = true;
       try {
-        await loadConversationData(activeConversation);
+        const baseUrl = `/messages/conversation/${activeConversation.listing_id}`;
+        if (lastMessageIdRef.current) {
+          const incremental = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&afterMessageId=${encodeURIComponent(lastMessageIdRef.current)}`);
+          const newMessages = incremental.data.messages || [];
+          if (newMessages.length) {
+            setMessages((currentMessages) => [...currentMessages, ...newMessages]);
+            lastMessageIdRef.current = newMessages[newMessages.length - 1].id;
+          }
+        } else {
+          await loadConversationData(activeConversation);
+        }
+        const workflow = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&workflowOnly=true`);
+        setOffers(workflow.data.offers || []);
+        setSale(workflow.data.sale || null);
+        setReviews(workflow.data.reviews || []);
+        setListingStatus(workflow.data.listing_status || null);
+        setPurchaseInProgress(Boolean(workflow.data.purchase_in_progress));
         await loadConversations();
         errorNotified = false;
       } catch {
@@ -376,6 +396,7 @@ const Messages = () => {
         sender_name: user.name,
       };
       setMessages((currentMessages) => [...currentMessages, newMessage]);
+      lastMessageIdRef.current = newMessage.id;
       setInput('');
       setAttachmentFile(null);
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
