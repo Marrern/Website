@@ -197,6 +197,9 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (!await Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
+    if (attachment_url && !/^https?:\/\/[^/]+\/uploads\/messages\/[A-Za-z0-9-]+\.(?:jpg|png|webp|gif)$/i.test(attachment_url)) {
+      return res.status(400).json({ message: 'Invalid message attachment' });
+    }
     if (!content.trim() && !attachment_url) {
       return res.status(400).json({ message: 'Message content cannot be empty' });
     }
