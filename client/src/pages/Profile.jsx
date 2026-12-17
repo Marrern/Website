@@ -428,15 +428,15 @@ const Profile = () => {
 
             <div className="flex min-w-0 flex-1 flex-col gap-3 pt-3 sm:pt-4">
               <div className="min-w-0">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
-                  <h2 className="min-w-0 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{user?.name}</h2>
+                <h2 className="min-w-0 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{user?.name}</h2>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {user?.email_verified && (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-blue-800">
                       <MailCheck size={15} /> Email Verified
                     </span>
                   )}
                   {(user?.trusted_seller === true || user?.trusted_seller === 1 || user?.trusted_seller === '1') && (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800">
                       <BadgeCheck size={15} /> Trusted Seller
                     </span>
                   )}
