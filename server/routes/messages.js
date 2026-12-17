@@ -1,6 +1,4 @@
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
 const router = express.Router();
 require('../middleware/wrapAsyncRoutes')(router);
 const Message = require('../models/Message');
@@ -91,12 +89,8 @@ router.post('/attachments', authMiddleware, async (req, res) => {
     if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
       return res.status(400).json({ message: 'Images must be 5 MB or smaller.' });
     }
-    const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[match[1]];
-    const filename = require('uuid').v4() + '.' + extension;
-    const directory = path.join(process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(__dirname, '../../uploads'), 'messages');
-    await fs.promises.mkdir(directory, { recursive: true });
-    await fs.promises.writeFile(path.join(directory, filename), buffer, { flag: 'wx' });
-    res.status(201).json({ attachment_url: `/uploads/messages/${filename}` });
+    // Keep attachments in the same persistent database-backed format used by listing photos.
+    res.status(201).json({ attachment_url: `data:${match[1]};base64,${buffer.toString('base64')}` });
   } catch (error) {
     console.error('Message attachment upload failed:', error);
     res.status(500).json({ message: 'Could not upload image' });
@@ -197,7 +191,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (!await Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
-    if (attachment_url && !/^\/uploads\/messages\/[A-Za-z0-9-]+\.(?:jpg|png|webp|gif)$/i.test(attachment_url)) {
+    if (attachment_url && (attachment_url.length > 7000000 || !/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(attachment_url))) {
       return res.status(400).json({ message: 'Invalid message attachment' });
     }
     if (!content.trim() && !attachment_url) {
