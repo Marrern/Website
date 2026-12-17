@@ -444,7 +444,7 @@ const Profile = () => {
                 <p className="mt-1 break-words text-base text-gray-600 sm:text-lg">{user?.bio || t('profile.marketplace_member')}</p>
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700">
+                <span className="inline-flex max-w-full self-start items-center gap-2 rounded-full bg-gray-100 px-3 py-2.5 text-sm font-medium text-gray-700">
                   <CalendarDays size={16} className="shrink-0 text-maltablue" />
                   <span className="min-w-0 break-words">
                     {user?.created_at
