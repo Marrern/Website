@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { MapPin, Eye, ShieldCheck, Briefcase, Star } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import FavoriteButton from './FavoriteButton';
+import ShareButton from './ShareButton';
 import { getAttributeLabel } from '../utils/formatAttribute';
 
 const ListingCard = ({ listing }) => {
@@ -66,6 +67,12 @@ const ListingCard = ({ listing }) => {
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
         <FavoriteButton listing={listing} />
+        <ShareButton
+          title={listing.title}
+          text={` ${listing.title} on SUQ Malta`}
+          url={`https://suq-demo.onrender.com/listings/${encodeURIComponent(listing.id)}`}
+          className="absolute right-2 top-14 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-gray-700 shadow-sm [&>span]:sr-only"
+        />
         {isFeatured && (
           <div className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-amber-400 px-2.5 py-1.5 text-xs font-bold text-amber-950 shadow-sm">
             <Star size={13} fill="currentColor" />
