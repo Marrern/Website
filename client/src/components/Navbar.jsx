@@ -39,7 +39,6 @@ const Navbar = ({ user }) => {
 
   const closeMenus = () => {
     setMenuOpen(false);
-    setCategoriesOpen(false);
     setLanguageOpen(false);
   };
 
@@ -82,44 +81,7 @@ const Navbar = ({ user }) => {
             </button>
           </form>
 
-          <div className="ml-auto hidden items-center gap-1 xl:flex">
-            <Link to="/" onClick={closeMenus} className={linkClass('/')}>{t('nav.home')}</Link>
-            <Link to="/search" onClick={closeMenus} className={linkClass('/search')}>{t('nav.browse')}</Link>
-            <Link to="/categories" onClick={closeMenus} className={linkClass('/categories')}>{t('nav.categories')}</Link>
-            <Link to="/about" onClick={closeMenus} className={linkClass('/about')}>About</Link>
 
-            {user && (
-              <>
-                <Link to="/profile" onClick={closeMenus} className={linkClass('/profile')}>{t('nav.profile')}</Link>
-                <Link to="/my-listings" onClick={closeMenus} className={linkClass('/my-listings')}>{t('nav.my_listings')}</Link>
-                <Link to="/messages" onClick={closeMenus} className={linkClass('/messages')}>
-                  <span className="inline-flex items-center gap-2">{t('nav.messages')}
-                    {unreadMessages > 0 && <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
-                  </span>
-                </Link>
-                <Link to="/favorites" onClick={closeMenus} className={linkClass('/favorites')}>{t('nav.favorites')}</Link>
-              </>
-            )}
-
-            <Link to="/create-listing" onClick={closeMenus} className="btn-nav gap-2">
-              <Plus size={16} /> {t('nav.post_ad')}
-            </Link>
-            {user ? (
-              <button
-                type="button"
-                onClick={() => { logout(); closeMenus(); }}
-                aria-label={t('nav.sign_out')}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-              >
-                <LogOut size={18} />
-              </button>
-            ) : (
-              <>
-                <Link to="/login" onClick={closeMenus} className={linkClass('/login')}>{t('nav.sign_in')}</Link>
-                <Link to="/register" onClick={closeMenus} className={linkClass('/register')}>{t('nav.register')}</Link>
-              </>
-            )}
-          </div>
 
           {user && <UserNotificationBell user={user} />}
           {user?.is_admin && <AdminNotificationBell user={user} />}
@@ -165,15 +127,15 @@ const Navbar = ({ user }) => {
             aria-label={menuOpen ? t('nav.close_menu') : t('nav.open_menu')}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(!menuOpen)}
-            className="ml-1 rounded-lg p-2 text-gray-600 hover:bg-gray-100 xl:hidden"
+            className="ml-1 rounded-lg p-2 text-gray-600 hover:bg-gray-100"
           >
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
 
         {menuOpen && (
-          <div className="space-y-3 border-t border-gray-200 py-4 xl:hidden animate-slide-down">
-            <form onSubmit={handleSearch} className="relative md:hidden">
+          <div className="space-y-3 border-t border-gray-200 py-4 animate-slide-down">
+            <form onSubmit={handleSearch} className="relative">
               <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
               <input
                 type="search"
@@ -187,13 +149,13 @@ const Navbar = ({ user }) => {
                 {t('nav.search')}
               </button>
             </form>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               <Link to="/create-listing" onClick={closeMenus} className="btn-nav gap-2">
                 <Plus size={16} /> {t('nav.post_ad')}
               </Link>
               <Link to="/" onClick={closeMenus} className={linkClass('/')}>{t('nav.home')}</Link>
               <Link to="/search" onClick={closeMenus} className={linkClass('/search')}>{t('nav.browse_listings')}</Link>
-              <Link to="/about" onClick={closeMenus} className={linkClass('/about')}>About</Link>
+              <Link to="/about" onClick={closeMenus} className={linkClass('/about')}>{language === 'mt' ? 'Dwar SUQ' : 'About'}</Link>
               <Link to="/categories" onClick={closeMenus} className={linkClass('/categories')}>{t('nav.categories')}</Link>
               {user ? (
                 <>
