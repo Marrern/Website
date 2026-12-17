@@ -12,10 +12,24 @@ const Navbar = ({ user }) => {
   const [languageOpen, setLanguageOpen] = useState(false);
   const [categories, setCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
   const { language, setLanguage, t, categoryName } = useLanguage();
+
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadMessages(0);
+      return undefined;
+    }
+    const refreshUnread = () => api.get('/messages/unread-count')
+      .then((response) => setUnreadMessages(Number(response.data.count) || 0))
+      .catch(() => {});
+    refreshUnread();
+    const intervalId = window.setInterval(refreshUnread, 20000);
+    return () => window.clearInterval(intervalId);
+  }, [user?.id, location.pathname]);
 
   useEffect(() => {
     api.getCached('/categories')
@@ -81,7 +95,11 @@ const Navbar = ({ user }) => {
               <>
                 <Link to="/profile" onClick={closeMenus} className={linkClass('/profile')}>{t('nav.profile')}</Link>
                 <Link to="/my-listings" onClick={closeMenus} className={linkClass('/my-listings')}>{t('nav.my_listings')}</Link>
-                <Link to="/messages" onClick={closeMenus} className={linkClass('/messages')}>{t('nav.messages')}</Link>
+                <Link to="/messages" onClick={closeMenus} className={linkClass('/messages')}>
+                  <span className="inline-flex items-center gap-2">{t('nav.messages')}
+                    {unreadMessages > 0 && <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
+                  </span>
+                </Link>
                 <Link to="/favorites" onClick={closeMenus} className={linkClass('/favorites')}>{t('nav.favorites')}</Link>
               </>
             )}
@@ -184,7 +202,11 @@ const Navbar = ({ user }) => {
                 <>
                   <Link to="/profile" onClick={closeMenus} className={linkClass('/profile')}>{t('nav.profile')}</Link>
                   <Link to="/my-listings" onClick={closeMenus} className={linkClass('/my-listings')}>{t('nav.my_listings')}</Link>
-                  <Link to="/messages" onClick={closeMenus} className={linkClass('/messages')}>{t('nav.messages')}</Link>
+                  <Link to="/messages" onClick={closeMenus} className={linkClass('/messages')}>
+                    <span className="inline-flex items-center gap-2">{t('nav.messages')}
+                      {unreadMessages > 0 && <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
+                    </span>
+                  </Link>
                   <Link to="/favorites" onClick={closeMenus} className={linkClass('/favorites')}>{t('nav.favorites')}</Link>
                   <button
                     type="button"
