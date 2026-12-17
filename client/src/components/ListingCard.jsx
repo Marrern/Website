@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import FavoriteButton from './FavoriteButton';
 import ShareButton from './ShareButton';
 import { getAttributeLabel } from '../utils/formatAttribute';
+import { LISTING_FALLBACK_IMAGE } from '../utils/listingImage';
 
 const ListingCard = ({ listing }) => {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ const ListingCard = ({ listing }) => {
       openListing();
     }
   };
-  const fallbackImage = '/images/listings/listing-placeholder.svg';
+  const fallbackImage = LISTING_FALLBACK_IMAGE;
   const image = listing.images && listing.images.length > 0 ? listing.images[0] : fallbackImage;
   const handleImageError = (event) => {
     event.currentTarget.onerror = null;
