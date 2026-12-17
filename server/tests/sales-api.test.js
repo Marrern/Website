@@ -680,6 +680,34 @@ test('admins can suspend and restore users; suspended users lose access and list
   assert.equal(visibleAgain.body.pagination.total, 1);
 });
 
+test('authenticated chat API accepts plain text with a null attachment and text with an image', async () => {
+  const plainText = await request('/messages', buyerToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      listing_id: 'listing',
+      receiver_id: 'seller',
+      content: 'Plain text sent from the chat composer',
+      attachment_url: null,
+    }),
+  });
+  assert.equal(plainText.status, 201);
+  assert.equal(plainText.body.message.content, 'Plain text sent from the chat composer');
+  assert.equal(plainText.body.message.attachment_url, null);
+
+  const imageWithText = await request('/messages', buyerToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      listing_id: 'listing',
+      receiver_id: 'seller',
+      content: 'Text sent together with an image',
+      attachment_url: 'data:image/png;base64,aGVsbG8=',
+    }),
+  });
+  assert.equal(imageWithText.status, 201);
+  assert.equal(imageWithText.body.message.content, 'Text sent together with an image');
+  assert.equal(imageWithText.body.message.attachment_url, 'data:image/png;base64,aGVsbG8=');
+});
+
 test('authenticated chat API enforces the full sale and review sequence', async () => {
   const privateContent = 'A private negotiation message';
   const sentMessage = await request('/messages', buyerToken, {
