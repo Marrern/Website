@@ -97,21 +97,27 @@ async function initializeMessagingTables() {
 }
 
 async function initializeDatabase() {
+  console.log('[startup] initializing database', { engine: db.engine, provider: db.provider || 'sqlite' });
   if (db.isPostgres) {
+    console.log('[startup] connecting to PostgreSQL');
     await db.ready();
+    console.log('[startup] PostgreSQL connection ready');
     await db.prepare(`CREATE TABLE IF NOT EXISTS password_reset_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL)`).run();
     const requiredTables = [
       'users','categories','listings','conversations','messages','favorites','offers','sales',
       'reviews','saved_searches','listing_reports','moderation_actions','admin_notifications',
       'user_notifications','audit_logs','moderation_reports','email_verification_tokens','phone_verification_rate_limits','password_reset_tokens',
     ];
+    console.log('[startup] checking required PostgreSQL tables');
     const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
     const present = new Set(rows.map((row) => row.table_name));
     const missing = requiredTables.filter((name) => !present.has(name));
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
+    console.log('[startup] initializing messaging and moderation tables');
     await initializeMessagingTables();
+    console.log('[startup] database initialization complete');
     return;
   }
 
@@ -134,6 +140,7 @@ async function initializeDatabase() {
   Category.ensureDefaults();
   await db.ready();
   await initializeMessagingTables();
+  console.log('[startup] SQLite database initialization complete');
 }
 
 // Middleware
@@ -234,7 +241,9 @@ app.use((err, req, res, next) => {
 });
 
 async function startServer() {
+  console.log('[startup] beginning server initialization');
   await initializeDatabase();
+  console.log('[startup] database ready; starting HTTP listener');
   const runListingLifecycle = async () => {
     try {
       await processListingLifecycle();
@@ -242,12 +251,13 @@ async function startServer() {
       console.error('Failed to process listing lifecycle:', error);
     }
   };
-  await runListingLifecycle();
-  const listingLifecycleTimer = setInterval(runListingLifecycle, 60 * 60 * 1000);
-  listingLifecycleTimer.unref();
   const server = app.listen(PORT, () => {
     console.log(`Suq server running on port ${PORT} using ${db.engine}`);
   });
+  // Lifecycle maintenance must not hold up Render's startup/health check.
+  setImmediate(runListingLifecycle);
+  const listingLifecycleTimer = setInterval(runListingLifecycle, 60 * 60 * 1000);
+  listingLifecycleTimer.unref();
   const shutdown = async () => {
     clearInterval(listingLifecycleTimer);
     server.close(async () => {
