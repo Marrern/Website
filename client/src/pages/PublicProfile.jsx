@@ -159,12 +159,14 @@ const PublicProfile = () => {
           </div>
           <div className="flex flex-wrap items-center gap-3">
           {currentUser?.id && currentUser.id !== user.id && (
-            <button type="button" onClick={toggleBlock} disabled={blockSubmitting} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700 disabled:opacity-50">
-              <Ban size={15} /> {blockSubmitting ? 'Please wait…' : isBlocked ? 'Unblock user' : 'Block user'}
-            </button>
-            <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700">
-              <Flag size={15} /> {t('report.profile_button')}
-            </button>
+            <>
+              <button type="button" onClick={toggleBlock} disabled={blockSubmitting} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700 disabled:opacity-50">
+                <Ban size={15} /> {blockSubmitting ? 'Please wait…' : isBlocked ? 'Unblock user' : 'Block user'}
+              </button>
+              <button type="button" onClick={() => setReportOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:border-red-200 hover:text-red-700">
+                <Flag size={15} /> {t('report.profile_button')}
+              </button>
+            </>
           )}
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
             <Star size={16} className="fill-suqgold text-suqgold" />
