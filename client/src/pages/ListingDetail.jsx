@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -25,6 +25,13 @@ const ListingDetail = () => {
   const [reportReason, setReportReason] = useState('suspected_scam');
   const [reportDetails, setReportDetails] = useState('');
   const [reportSaving, setReportSaving] = useState(false);
+
+  // Each listing detail navigation should start at the top, not retain the previous page's scroll position.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [id]);
 
   useEffect(() => {
     api.get(`/listings/${id}`)
