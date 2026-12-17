@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { Mail, MapPin, Share2, MessageCircle, Eye, Calendar, ChevronLeft, Phone, Flag } from 'lucide-react';
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import { useLanguage } from '../context/LanguageContext';
+import { Helmet } from 'react-helmet-async';
 import FavoriteButton from '../components/FavoriteButton';
 import { getAttributeLabel, formatVehicleValue } from '../utils/formatAttribute';
 
@@ -123,8 +124,43 @@ const ListingDetail = () => {
     }
   };
 
+  const isPublicListing = listing.status === 'active';
+  const listingTitle = `${listing.title} in ${listing.location || 'Malta'} | SUQ Malta`;
+  const listingDescription = (listing.description || `View ${listing.title} for sale on SUQ Malta.`).replace(/\s+/g, ' ').slice(0, 155);
+  const canonicalUrl = `https://suq-demo.onrender.com/listings/${encodeURIComponent(listing.id)}`;
+  const listingSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": listing.title,
+    "description": listingDescription,
+    "image": listing.images?.length ? listing.images : undefined,
+    "sku": String(listing.id),
+    "category": listing.category_name || listing.category_slug,
+    "offers": {
+      "@type": "Offer",
+      "url": canonicalUrl,
+      "priceCurrency": "EUR",
+      "availability": isPublicListing ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      ...(listing.price !== null && listing.price !== undefined ? { "price": Number(listing.price).toFixed(2) } : {})
+    }
+  };
+
   return (
-    <div className="space-y-8">
+    <>
+      <Helmet>
+        <title>{listingTitle}</title>
+        <meta name="description" content={listingDescription} />
+        <meta name="robots" content={isPublicListing ? 'index,follow,max-image-preview:large' : 'noindex,follow'} />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:type" content="product" />
+        <meta property="og:locale" content="en_MT" />
+        <meta property="og:title" content={listingTitle} />
+        <meta property="og:description" content={listingDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+        {listing.images?.[0] && <meta property="og:image" content={listing.images[0]} />}
+        {isPublicListing && <script type="application/ld+json">{JSON.stringify(listingSchema)}</script>}
+      </Helmet>
+      <div className="space-y-8">
       <Link to="/" className="inline-flex items-center gap-2 text-sm text-maltablue hover:underline mb-4">
         <ChevronLeft size={16} /> {t('listing.back_home')}
       </Link>
@@ -407,7 +443,8 @@ const ListingDetail = () => {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 
