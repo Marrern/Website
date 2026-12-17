@@ -59,9 +59,8 @@ async function initializeMessagingTables() {
     PRIMARY KEY (conversation_id, user_id)
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)').run();
-  const blockIdDefault = db.isPostgres ? 'gen_random_uuid()::text' : '(lower(hex(randomblob(16))))';
   await db.prepare(`CREATE TABLE IF NOT EXISTS user_blocks (
-    id TEXT PRIMARY KEY DEFAULT ${blockIdDefault},
+    id TEXT PRIMARY KEY,
     blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
