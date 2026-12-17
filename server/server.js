@@ -70,10 +70,14 @@ async function initializeMessagingTables() {
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id)').run();
   if (db.isPostgres && String(process.env.DATABASE_PROVIDER || '').toLowerCase() === 'supabase') {
-    for (const table of ['message_presence', 'message_typing']) {
-      await db.prepare(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`).run();
-      await db.prepare(`REVOKE ALL ON ${table} FROM anon, authenticated`).run();
-      await db.prepare(`GRANT ALL ON ${table} TO service_role`).run();
+    const roles = await db.prepare(`SELECT COUNT(*) AS count FROM pg_roles
+      WHERE rolname IN ('anon', 'authenticated', 'service_role')`).get();
+    if (Number(roles?.count || 0) === 3) {
+      for (const table of ['message_presence', 'message_typing', 'user_blocks']) {
+        await db.prepare(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`).run();
+        await db.prepare(`REVOKE ALL ON ${table} FROM anon, authenticated`).run();
+        await db.prepare(`GRANT ALL ON ${table} TO service_role`).run();
+      }
     }
   }
 }
