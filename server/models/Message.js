@@ -154,7 +154,7 @@ class Message {
       )
       WHERE c.buyer_id = ? OR c.seller_id = ?
       ORDER BY COALESCE(latest.created_at, c.created_at) DESC
-    `).all(userId, userId, userId, userId, userId, userId, userId);
+    `).all(userId, userId, userId, userId, userId, userId, userId, userId);
   }
 
   static markAsRead(messageId, userId) {
