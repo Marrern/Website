@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /my-listings
+Disallow: /messages
+Disallow: /profile
+Disallow: /favorites
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /create-listing
+Disallow: /edit-listing/
+Disallow: /search
+
+Sitemap: https://suq-demo.onrender.com/sitemap.xml
