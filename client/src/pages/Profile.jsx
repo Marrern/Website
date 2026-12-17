@@ -8,6 +8,7 @@ import UserReviews from '../components/UserReviews';
 import {
   CalendarDays,
   Bookmark,
+  Ban,
   Edit,
   Eye,
   Heart,
