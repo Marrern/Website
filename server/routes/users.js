@@ -242,7 +242,7 @@ router.get('/:id', async (req, res) => {
   try {
     const user = await db.prepare(`
       SELECT id, name, location, location_visible, avatar, banner, bio,
-             phone, phone_visible, email, email_visible, trusted_seller,
+             phone, phone_visible, email, email_visible, email_verified, trusted_seller,
              created_at, is_suspended
       FROM users
       WHERE id = ?
@@ -250,7 +250,20 @@ router.get('/:id', async (req, res) => {
     if (!user || user.is_suspended) {
       return res.status(404).json({ message: 'User not found' });
     }
-    const ratingSummary = await Sale.getReviewsForUser(user.id);
+    const [ratingSummary, sellerStats] = await Promise.all([
+      Sale.getReviewsForUser(user.id),
+      db.prepare(`
+        SELECT COUNT(*) AS completed_sales
+        FROM sales
+        WHERE seller_id = ? AND status = 'completed'
+      `).get(user.id),
+    ]);
+    const accountAgeDays = Math.floor((Date.now() - new Date(user.created_at).getTime()) / 86400000);
+    const automaticallyTrusted = !user.is_suspended
+      && Number(sellerStats.completed_sales || 0) >= 5
+      && Number(ratingSummary.count || 0) >= 5
+      && Number(ratingSummary.average || 0) >= 4.8
+      && accountAgeDays >= 30;
     res.json({
       user: {
         id: user.id,
@@ -261,7 +274,8 @@ router.get('/:id', async (req, res) => {
         bio: user.bio,
         phone: user.phone_visible ? user.phone : null,
         email: user.email_visible ? user.email : null,
-        trusted_seller: user.trusted_seller === true || Number(user.trusted_seller) === 1,
+        email_verified: user.email_verified === true || Number(user.email_verified) === 1,
+        trusted_seller: automaticallyTrusted || (user.trusted_seller === true || Number(user.trusted_seller) === 1),
         created_at: user.created_at,
         rating: ratingSummary.average,
         review_count: ratingSummary.count,
