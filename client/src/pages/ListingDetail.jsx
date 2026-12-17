@@ -3,11 +3,12 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { Mail, MapPin, Share2, MessageCircle, Eye, Calendar, ChevronLeft, Phone, Flag } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Eye, Calendar, ChevronLeft, Phone, Flag } from 'lucide-react';
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
 import FavoriteButton from '../components/FavoriteButton';
+import ShareButton from '../components/ShareButton';
 import { getAttributeLabel, formatVehicleValue } from '../utils/formatAttribute';
 
 const ListingDetail = () => {
@@ -175,6 +176,12 @@ const ListingDetail = () => {
           className="w-full h-[400px] object-cover rounded-xl bg-gray-200"
         />
         <FavoriteButton listing={listing} />
+        <ShareButton
+          title={listing.title}
+          text={`${listing.title} on SUQ Malta`}
+          url={canonicalUrl}
+          className="absolute right-16 top-3 z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-semibold text-gray-800 shadow-md"
+        />
         {listing.images && listing.images.length > 1 && (
           <div className="absolute bottom-4 left-4 flex gap-2">
             {listing.images.slice(0, 4).map((img, i) => (
@@ -346,17 +353,12 @@ const ListingDetail = () => {
                 >
                   <MessageCircle size={20} /> {contactingSeller ? t('listing.opening_chat') : t('listing.contact')}
                 </button>
-                <button
-                  onClick={() => {
-                    if (navigator.clipboard) {
-                      navigator.clipboard.writeText(window.location.href);
-                      toast.success(t('listing.link_copied'));
-                    }
-                  }}
+                <ShareButton
+                  title={listing.title}
+                  text={`${listing.title} on SUQ Malta`}
+                  url={canonicalUrl}
                   className="btn-secondary w-full py-3 flex items-center justify-center gap-2"
-                >
-                  <Share2 size={18} /> {t('listing.share')}
-                </button>
+                />
               </div>
             )}
             {listing.status === 'active' && !isOwner && (
