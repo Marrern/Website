@@ -322,7 +322,8 @@ function createSqliteAdapter(filename) {
   const database = new Database(filename);
   database.pragma('journal_mode = WAL');
   database.pragma('foreign_keys = ON');
-  database.function('regexp_replace', (value, pattern, replacement, flags = '') => {
+  database.function('regexp_replace', { varargs: true }, (...args) => {
+    const [value, pattern, replacement, flags = ''] = args;
     if (value === null || value === undefined) return null;
     return String(value).replace(new RegExp(pattern, String(flags).replace(/[^gimsuy]/g, '')), replacement);
   });
