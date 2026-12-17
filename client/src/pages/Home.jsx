@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Helmet } from 'react-helmet-async';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
 import ListingCard from '../components/ListingCard';
@@ -75,7 +76,28 @@ const Home = () => {
   const propertyCount = categoryCounts.property || 0;
 
   return (
-    <div className="space-y-12 pb-10">
+    <>
+      <Helmet>
+        <title>SUQ Malta | Buy, Sell &amp; Find Local Services Across Malta</title>
+        <meta name="description" content="Buy and sell across Malta with SUQ. Browse property, cars, jobs, electronics, furniture and local services in towns and villages across Malta and Gozo." />
+        <meta name="robots" content="index,follow,max-image-preview:large" />
+        <link rel="canonical" href="https://suq-demo.onrender.com/" />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="en_MT" />
+        <meta property="og:site_name" content="SUQ Malta" />
+        <meta property="og:title" content="SUQ Malta | Buy, Sell &amp; Find Local Services Across Malta" />
+        <meta property="og:description" content="Your local marketplace in Malta. Discover listings, jobs, property, vehicles and services." />
+        <meta property="og:url" content="https://suq-demo.onrender.com/" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <script type="application/ld+json">{JSON.stringify({
+          "@context":"https://schema.org",
+          "@graph":[
+            {"@type":"Organization","@id":"https://suq-demo.onrender.com/#organization","name":"SUQ Malta","url":"https://suq-demo.onrender.com/","description":"A local online marketplace for buying and selling across Malta and Gozo."},
+            {"@type":"WebSite","@id":"https://suq-demo.onrender.com/#website","name":"SUQ Malta","url":"https://suq-demo.onrender.com/","inLanguage":["en","mt"],"publisher":{"@id":"https://suq-demo.onrender.com/#organization"},"potentialAction":{"@type":"SearchAction","target":"https://suq-demo.onrender.com/search?q={search_term_string}","query-input":"required name=search_term_string"}}
+          ]
+        })}</script>
+      </Helmet>
+      <div className="space-y-12 pb-10">
       <section aria-label={t('home.search_title')} className="rounded-3xl bg-gradient-to-br from-[#eef5f1] via-[#fbfaf6] to-[#f8f0db] p-5 sm:p-8">
         <h1 className="mb-4 text-2xl font-semibold text-suqteal sm:text-3xl">{t('home.search_title')}</h1>
         <form onSubmit={(event) => { event.preventDefault(); navigate('/search?q=' + encodeURIComponent(searchQuery.trim())); }} className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-sm sm:flex-row">
