@@ -392,9 +392,9 @@ const Profile = () => {
 
         {/* Profile content with avatar overlapping banner */}
         <div className="relative -mt-16 px-6 pb-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div className="relative z-10">
-              <label className="cursor-pointer group flex items-end">
+          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+            <div className="relative z-10 shrink-0">
+              <label className="group flex cursor-pointer items-end">
                 {user?.avatar ? (
                   <img
                     src={user.avatar}
@@ -418,36 +418,39 @@ const Profile = () => {
                   type="button"
                   onClick={() => document.getElementById('avatar-upload').click()}
                   disabled={avatarUploading}
-                  className="ml-2 mb-1 rounded-full bg-white p-2.5 text-maltablue shadow-xl hover:bg-gray-100 disabled:opacity-50 transition-all duration-200 hover:scale-110"
+                  className="mb-1 ml-2 rounded-full bg-white p-2.5 text-maltablue shadow-xl transition-all duration-200 hover:scale-110 hover:bg-gray-100 disabled:opacity-50"
                   aria-label="Change profile picture"
                 >
                   <Camera size={18} />
                 </button>
               </label>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6 flex-1 sm:ml-10">
+
+            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:pb-1">
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-3xl font-bold text-gray-900">{user?.name}</h2>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
+                  <h2 className="min-w-0 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{user?.name}</h2>
                   {user?.email_verified && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
                       <MailCheck size={15} /> Email Verified
                     </span>
                   )}
                   {(user?.trusted_seller === true || user?.trusted_seller === 1 || user?.trusted_seller === '1') && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
                       <BadgeCheck size={15} /> Trusted Seller
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-lg text-gray-600">{user?.bio || t('profile.marketplace_member')}</p>
+                <p className="mt-1 break-words text-base text-gray-600 sm:text-lg">{user?.bio || t('profile.marketplace_member')}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700">
-                  <CalendarDays size={16} className="text-maltablue" />
-                  {user?.created_at
-                    ? t('profile.member_since', { date: formatDate(new Date(user.created_at), { year: 'numeric', month: 'long' }) })
-                    : t('profile.member')}
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700">
+                  <CalendarDays size={16} className="shrink-0 text-maltablue" />
+                  <span className="min-w-0 break-words">
+                    {user?.created_at
+                      ? t('profile.member_since', { date: formatDate(new Date(user.created_at), { year: 'numeric', month: 'long' }) })
+                      : t('profile.member')}
+                  </span>
                 </span>
               </div>
             </div>
