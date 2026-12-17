@@ -502,7 +502,7 @@ const Messages = () => {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2 pb-28 md:pb-2">
           {conversationsLoading ? (
             <ConversationListSkeleton />
           ) : filteredConversations.length === 0 ? (
