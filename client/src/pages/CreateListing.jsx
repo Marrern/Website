@@ -338,14 +338,47 @@ const CreateListing = () => {
                       onChange={(event) => setListingAttributes({ ...listingAttributes, [field.name]: event.target.value })}
                     >
                       <option value="">{t('form.choose_value', { value: t(`attribute.${field.name}`, {}, field.label).toLowerCase() })}</option>
-                      {field.options.map((option) => (
+                      {(field.options || []).map((option) => (
                         <option key={option.value} value={option.value}>{t(`option.${option.value}`, {}, option.label)}</option>
                       ))}
                     </select>
+                  ) : field.type === 'boolean' || field.type === 'checkbox' ? (
+                    <label htmlFor={`listing-attribute-${field.name}`} className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
+                      <input
+                        id={`listing-attribute-${field.name}`}
+                        type="checkbox"
+                        checked={Boolean(listingAttributes[field.name])}
+                        onChange={(event) => setListingAttributes({ ...listingAttributes, [field.name]: event.target.checked })}
+                        className="h-4 w-4 rounded border-gray-300 text-maltablue focus:ring-maltablue"
+                      />
+                      <span>{t('option.yes', {}, 'Yes')}</span>
+                    </label>
+                  ) : field.type === 'multiselect' ? (
+                    <div className="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 bg-white p-3 sm:grid-cols-2">
+                      {(field.options || []).map((option) => {
+                        const selected = Array.isArray(listingAttributes[field.name]) ? listingAttributes[field.name] : [];
+                        return (
+                          <label key={option.value} className="flex items-center gap-2 text-sm text-gray-700">
+                            <input
+                              type="checkbox"
+                              checked={selected.includes(option.value)}
+                              onChange={(event) => setListingAttributes({
+                                ...listingAttributes,
+                                [field.name]: event.target.checked
+                                  ? [...selected, option.value]
+                                  : selected.filter((item) => item !== option.value),
+                              })}
+                              className="h-4 w-4 rounded border-gray-300 text-maltablue focus:ring-maltablue"
+                            />
+                            <span>{t(`option.${option.value}`, {}, option.label)}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <input
                       id={`listing-attribute-${field.name}`}
-                      type={field.type}
+                      type={field.type || 'text'}
                       min={field.min}
                       max={field.max || (field.name === 'year' ? new Date().getFullYear() + 1 : undefined)}
                       step={field.step}
