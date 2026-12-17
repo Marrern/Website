@@ -143,7 +143,6 @@ class Message {
       JOIN users buyer ON buyer.id = c.buyer_id
       JOIN users seller ON seller.id = c.seller_id
       LEFT JOIN message_presence presence ON presence.user_id = CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END
-      LEFT JOIN message_presence presence ON presence.user_id = CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END
       LEFT JOIN messages latest ON latest.id = (
         SELECT m.id FROM messages m
         WHERE m.listing_id = c.listing_id
