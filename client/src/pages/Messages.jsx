@@ -124,8 +124,9 @@ const Messages = () => {
         console.error('loadConversationData from state failed:', err);
         toast.error(t('messages.failed_messages'));
       })
+      .then(() => loadConversations())
       .finally(() => setConversationLoading(false));
-  }, [location.state, user?.id, loadConversationData]);
+  }, [location.state, user?.id, loadConversationData, loadConversations]);
 
   const selectConversation = useCallback((conversation) => {
     console.log('selectConversation called with:', conversation);
