@@ -38,7 +38,7 @@ after(() => {
   delete process.env.DATABASE_PATH;
 });
 
-test('offers require seller acceptance, mutual completion, and seller-first reviews', () => {
+test('offers require seller acceptance, mutual completion, and seller-first reviews', async () => {
   db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('buyer', 'Buyer');
   db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('seller', 'Seller');
   db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing', 'Lamp', 'seller');
