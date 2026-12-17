@@ -141,8 +141,9 @@ const Messages = () => {
         console.error('loadConversationData failed:', err);
         toast.error(t('messages.failed_messages'));
       })
+      .then(() => loadConversations())
       .finally(() => setConversationLoading(false));
-  }, [loadConversationData, t]);
+  }, [loadConversationData, loadConversations, t]);
 
   useEffect(() => {
     if (!activeConversation) return;
@@ -155,6 +156,7 @@ const Messages = () => {
       requestPending = true;
       try {
         await loadConversationData(activeConversation);
+        await loadConversations();
         errorNotified = false;
       } catch {
         if (!errorNotified) {
@@ -166,7 +168,7 @@ const Messages = () => {
       }
     }, 15000);
     return () => window.clearInterval(intervalId);
-  }, [activeConversation, loadConversationData, t]);
+  }, [activeConversation, loadConversationData, loadConversations, t]);
 
   const handleMessageInput = (value) => {
     setInput(value);
@@ -457,7 +459,7 @@ const Messages = () => {
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
+                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
                     {conversation.other_user_avatar ? (
                       <img
                         src={conversation.other_user_avatar}
@@ -467,6 +469,9 @@ const Messages = () => {
                       />
                     ) : (
                       <User size={20} className="text-gray-500" />
+                    )}
+                    {Number(conversation.other_user_last_seen) > Date.now() - 120000 && (
+                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" aria-label="Online" />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
