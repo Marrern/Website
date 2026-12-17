@@ -103,14 +103,34 @@ router.get('/reports', adminOnly, async (req, res) => {
     return res.status(400).json({ message: 'Choose a valid report status.' });
   }
   try {
-    const [listingReports, userAndMessageReports] = await Promise.all([
+    const [listingReports, userAndMessageReports, automaticFlags] = await Promise.all([
       ListingReport.findAll(status),
       ModerationReport.findAll(status),
+      db.prepare(`
+        SELECT f.id, f.listing_id, f.seller_id, f.risk_type, f.risk_score,
+               f.details, f.status, f.created_at, l.title AS listing_title,
+               u.name AS seller_name
+        FROM listing_risk_flags f
+        LEFT JOIN listings l ON l.id = f.listing_id
+        LEFT JOIN users u ON u.id = f.seller_id
+        WHERE f.status = ?
+        ORDER BY f.created_at DESC
+        LIMIT 200
+      `).all(status),
     ]);
     const reports = [
       ...listingReports.map((report) => ({ ...report, report_type: 'listing' })),
       ...userAndMessageReports,
-    ].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 200);
+      ...automaticFlags.map((flag) => ({
+        ...flag,
+        report_type: 'auto_listing_risk',
+        reason: flag.risk_type,
+        details: (() => {
+          try { return typeof flag.details === 'string' ? JSON.parse(flag.details) : flag.details; }
+          catch { return {}; }
+        })(),
+      })),
+    ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 200);
     return res.json({ reports });
   } catch (error) {
     console.error(error);
@@ -195,6 +215,51 @@ router.patch('/moderation-reports/:id', adminOnly, async (req, res) => {
     return res.json({ report });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ message: error.message });
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.patch('/listing-risk-flags/:id', adminOnly, async (req, res) => {
+  const { action, note } = req.body || {};
+  if (!['dismiss', 'remove_listing', 'suspend_seller'].includes(action)) {
+    return res.status(400).json({ message: 'Choose a valid moderation action.' });
+  }
+  if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) {
+    return res.status(400).json({ message: 'Moderator notes must be 500 characters or fewer.' });
+  }
+  try {
+    const flag = await db.prepare("SELECT * FROM listing_risk_flags WHERE id = ? AND status = 'pending'").get(req.params.id);
+    if (!flag) return res.status(409).json({ message: 'This automatic flag has already been reviewed.' });
+    if (action === 'remove_listing') {
+      const listing = await Listing.findById(flag.listing_id);
+      if (!listing) return res.status(404).json({ message: 'Listing not found.' });
+      if (listing.status === 'active' && !await Listing.setModerationStatus(listing.id, 'removed')) {
+        return res.status(409).json({ message: 'The listing could not be removed.' });
+      }
+      if (listing.status === 'sold') return res.status(409).json({ message: 'Sold listings cannot be removed.' });
+    }
+    if (action === 'suspend_seller') {
+      const seller = await User.findById(flag.seller_id);
+      if (!seller || seller.is_admin || seller.id === req.user.id) {
+        return res.status(403).json({ message: 'This seller cannot be suspended.' });
+      }
+      if (!seller.is_suspended && !await User.setSuspended(seller.id, true, note?.trim() || 'Suspended after automatic listing risk review.')) {
+        return res.status(500).json({ message: 'The account could not be suspended.' });
+      }
+    }
+    const nextStatus = action === 'dismiss' ? 'dismissed' : 'actioned';
+    const result = await db.prepare("UPDATE listing_risk_flags SET status = ?, reviewed_at = now() WHERE id = ? AND status = 'pending'").run(nextStatus, req.params.id);
+    if (!result.changes) return res.status(409).json({ message: 'This automatic flag has already been reviewed.' });
+    await ModerationAction.create({
+      adminId: req.user.id,
+      action: action === 'dismiss' ? 'dismiss_automatic_listing_flag' : action,
+      targetType: 'listing',
+      targetId: flag.listing_id,
+      reason: note?.trim() || `Automatic risk flag: ${flag.risk_type} (score ${flag.risk_score}).`,
+    });
+    return res.json({ flag: { id: flag.id, status: nextStatus } });
+  } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
   }
