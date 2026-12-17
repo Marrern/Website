@@ -71,7 +71,7 @@ router.post('/phone-verification/start', authMiddleware, auditLogMiddleware, asy
 router.post('/phone-verification/confirm', authMiddleware, auditLogMiddleware, async (req, res) => {
   const phone = normalizePhone(req.body?.phone);
   const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-  if (!phone || !/^\\d{4,8}$/.test(code)) {
+  if (!phone || !/^\d{4,8}$/.test(code)) {
     return res.status(400).json({ message: 'Enter a valid phone number and verification code.' });
   }
 
