@@ -214,6 +214,11 @@ const ListingDetail = () => {
               {t('listing.sold')}
             </span>
           )}
+          {listing.status === 'reserved' && (
+            <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">
+              {t('listing.reserved')}
+            </span>
+          )}
           <div className="flex items-center gap-4 mb-2">
             <div className="flex flex-col items-start">
               <span className="text-3xl font-bold text-maltablue">
