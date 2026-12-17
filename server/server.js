@@ -69,7 +69,7 @@ async function initializeMessagingTables() {
     CHECK (blocker_id <> blocked_id)
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id)').run();
-  const riskIdDefault = db.isPostgres ? 'gen_random_uuid()::text' : "lower(hex(randomblob(16)))";
+  const riskIdDefault = db.isPostgres ? 'gen_random_uuid()::text' : "(lower(hex(randomblob(16))))";
   const riskDetailsType = db.isPostgres ? 'JSONB' : 'TEXT';
   await db.prepare(`CREATE TABLE IF NOT EXISTS listing_risk_flags (
     id TEXT PRIMARY KEY DEFAULT ${riskIdDefault},
