@@ -58,8 +58,27 @@ const CategoryListings = () => {
     setPagination((current) => ({ ...current, page: 1 }));
   };
 
+  const categoryLabel = category ? categoryName(category.slug, category.name) : 'Local listings';
+  const pageTitle = category ? `${categoryLabel} in Malta | SUQ Malta` : 'Browse Local Listings in Malta | SUQ Malta';
+  const pageDescription = category
+    ? `Browse ${categoryLabel.toLowerCase()} for sale and discover local listings across Malta and Gozo on SUQ.`
+    : 'Browse local marketplace listings across Malta and Gozo on SUQ.';
+  const canonicalUrl = `https://suq-demo.onrender.com/category/${slug}`;
+
   return (
-    <div className="space-y-8">
+    <>
+      <Helmet>
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <meta name="robots" content={filters.minPrice || filters.maxPrice || filters.location || pagination.page > 1 || sort !== 'newest' ? 'noindex,follow' : 'index,follow'} />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="en_MT" />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+      </Helmet>
+      <div className="space-y-8">
       <header className="space-y-4">
         <div className="flex items-center gap-3">
           <Link to={parentCategory ? `/category/${parentCategory.slug}` : '/'} className="flex items-center gap-1 text-sm text-maltablue hover:underline">
@@ -216,7 +235,8 @@ const CategoryListings = () => {
           </button>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 };
 
