@@ -1,10 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title">
-  <title id="title">Photo not available</title>
-  <rect width="1200" height="800" fill="#f1f5f9"/>
-  <g fill="none" stroke="#94a3b8" stroke-linecap="round" stroke-linejoin="round" stroke-width="24">
-    <rect x="440" y="250" width="320" height="230" rx="28"/>
-    <circle cx="600" cy="365" r="72"/>
-    <path d="M470 250l38-54h90l38 54"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Listing photo placeholder</title>
+  <desc id="desc">A calm, neutral abstract illustration for listings without photos.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f5f4"/>
+      <stop offset="1" stop-color="#e8edf0"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#f8fafb" stop-opacity=".72"/>
+    </linearGradient>
+    <linearGradient id="hills" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d5dfe2"/>
+      <stop offset="1" stop-color="#c5d1d8"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="800" fill="url(#background)"/>
+  <circle cx="1010" cy="120" r="180" fill="#ffffff" opacity=".34"/>
+  <circle cx="170" cy="700" r="230" fill="#dce4e5" opacity=".38"/>
+  <ellipse cx="600" cy="680" rx="300" ry="38" fill="#8799a6" opacity=".13" filter="url(#shadow)"/>
+  <g transform="translate(330 155)">
+    <rect x="18" y="24" width="510" height="420" rx="34" fill="#aebbc4" opacity=".16"/>
+    <rect x="0" y="0" width="510" height="420" rx="34" fill="url(#panel)" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="365" cy="126" r="47" fill="#d8e1e3"/>
+    <path d="M58 330l126-139c12-13 31-13 43 0l76 84 54-57c12-13 31-13 43 0l52 57v67H58z" fill="#d7e1e3"/>
+    <path d="M58 330l156-103 91 75 78-49 69 77H58z" fill="url(#hills)"/>
+    <path d="M58 330c76-32 137-34 201-10 73 27 133 20 193-10v57H58z" fill="#c6d3d8" opacity=".72"/>
+    <circle cx="365" cy="126" r="22" fill="#e9eeee"/>
+    <path d="M58 365h394" stroke="#d8e0e3" stroke-width="3" stroke-linecap="round"/>
   </g>
-  <text x="600" y="570" fill="#64748b" font-family="Arial, sans-serif" font-size="38" text-anchor="middle">Photo not available</text>
+  <g fill="#aebbc4" opacity=".75">
+    <circle cx="230" cy="190" r="5"/><circle cx="260" cy="190" r="5"/><circle cx="290" cy="190" r="5"/>
+    <circle cx="930" cy="610" r="5"/><circle cx="960" cy="610" r="5"/><circle cx="990" cy="610" r="5"/>
+  </g>
+  <path d="M575 650c22-13 48-13 70 0" fill="none" stroke="#d71920" stroke-width="5" stroke-linecap="round" opacity=".65"/>
 </svg>
