@@ -42,6 +42,60 @@ const PORT = process.env.PORT || 5000;
 const clientBuildPath = path.join(__dirname, '../client/dist');
 const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
+async function initializeMessagingTables() {
+  try {
+    await db.prepare('ALTER TABLE messages ADD COLUMN attachment_url TEXT').run();
+  } catch (error) {
+    if (!/already exists|duplicate column/i.test(error.message || '')) throw error;
+  }
+  await db.prepare(`CREATE TABLE IF NOT EXISTS message_presence (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    last_seen BIGINT NOT NULL
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS message_typing (
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at BIGINT NOT NULL,
+    PRIMARY KEY (conversation_id, user_id)
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)').run();
+  const blockCreatedAtType = db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME';
+  await db.prepare(`CREATE TABLE IF NOT EXISTS user_blocks (
+    id TEXT PRIMARY KEY,
+    blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at ${blockCreatedAtType} DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (blocker_id, blocked_id),
+    CHECK (blocker_id <> blocked_id)
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id)').run();
+  const riskIdDefault = db.isPostgres ? 'gen_random_uuid()::text' : "(lower(hex(randomblob(16))))";
+  const riskDetailsType = db.isPostgres ? 'JSONB' : 'TEXT';
+  await db.prepare(`CREATE TABLE IF NOT EXISTS listing_risk_flags (
+    id TEXT PRIMARY KEY DEFAULT ${riskIdDefault},
+    listing_id TEXT NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+    seller_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    risk_type TEXT NOT NULL CHECK (risk_type IN ('duplicate', 'suspicious_content')),
+    risk_score INTEGER NOT NULL DEFAULT 0 CHECK (risk_score BETWEEN 0 AND 100),
+    details ${riskDetailsType} NOT NULL DEFAULT '${db.isPostgres ? '{}' : '{}'}',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed', 'dismissed', 'actioned')),
+    created_at ${db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME'} DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (listing_id, risk_type)
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS listing_risk_flags_status_idx ON listing_risk_flags(status, created_at DESC)').run();
+  if (db.isPostgres && String(process.env.DATABASE_PROVIDER || '').toLowerCase() === 'supabase') {
+    const roles = await db.prepare(`SELECT COUNT(*) AS count FROM pg_roles
+      WHERE rolname IN ('anon', 'authenticated', 'service_role')`).get();
+    if (Number(roles?.count || 0) === 3) {
+      for (const table of ['message_presence', 'message_typing', 'user_blocks']) {
+        await db.prepare(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`).run();
+        await db.prepare(`REVOKE ALL ON ${table} FROM anon, authenticated`).run();
+        await db.prepare(`GRANT ALL ON ${table} TO service_role`).run();
+      }
+    }
+  }
+}
+
 async function initializeDatabase() {
   if (db.isPostgres) {
     await db.ready();
@@ -57,6 +111,7 @@ async function initializeDatabase() {
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
+    await initializeMessagingTables();
     return;
   }
 
@@ -78,6 +133,7 @@ async function initializeDatabase() {
   AuditLog.createTable();
   Category.ensureDefaults();
   await db.ready();
+  await initializeMessagingTables();
 }
 
 // Middleware

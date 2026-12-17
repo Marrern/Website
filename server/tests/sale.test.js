@@ -38,7 +38,7 @@ after(() => {
   delete process.env.DATABASE_PATH;
 });
 
-test('offers require seller acceptance, mutual completion, and seller-first reviews', () => {
+test('offers require seller acceptance, mutual completion, and seller-first reviews', async () => {
   db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('buyer', 'Buyer');
   db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('seller', 'Seller');
   db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing', 'Lamp', 'seller');
@@ -84,7 +84,7 @@ test('offers require seller acceptance, mutual completion, and seller-first revi
   );
   Sale.createReview({ saleId: accepted.sale.id, reviewerId: 'buyer', rating: 4, comment: 'Smooth sale' });
 
-  const sellerRatings = Sale.getReviewsForUser('seller');
+  const sellerRatings = await Sale.getReviewsForUser('seller');
   assert.equal(sellerRatings.average, 4);
   assert.equal(sellerRatings.count, 1);
   assert.deepEqual({
@@ -98,7 +98,7 @@ test('offers require seller acceptance, mutual completion, and seller-first revi
     reviewer_id: 'buyer',
     listing_title: 'Lamp',
   });
-  const buyerRatings = Sale.getReviewsForUser('buyer');
+  const buyerRatings = await Sale.getReviewsForUser('buyer');
   assert.equal(buyerRatings.average, 5);
   assert.equal(buyerRatings.count, 1);
 });

@@ -3,7 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { Ban, ChevronLeft, Flag, MessageCircle, Search, Send, Star, User, X } from 'lucide-react';
+import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send, Star, User, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 
@@ -23,6 +23,12 @@ const Messages = () => {
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const [attachmentPreview, setAttachmentPreview] = useState('');
+  const [isOtherTyping, setIsOtherTyping] = useState(false);
+  const [isOtherOnline, setIsOtherOnline] = useState(false);
+  const typingTimeoutRef = useRef(null);
+  const lastMessageIdRef = useRef(null);
   const [offerAmount, setOfferAmount] = useState('');
   const [offers, setOffers] = useState([]);
   const [sale, setSale] = useState(null);
@@ -56,7 +62,9 @@ const Messages = () => {
       const response = await api.get(
         `/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`
       );
-      setMessages(response.data.messages || []);
+      const loadedMessages = response.data.messages || [];
+      setMessages(loadedMessages);
+      lastMessageIdRef.current = loadedMessages[loadedMessages.length - 1]?.id || null;
       setOffers(response.data.offers || []);
       setSale(response.data.sale || null);
       setReviews(response.data.reviews || []);
@@ -71,6 +79,16 @@ const Messages = () => {
   useEffect(() => {
     loadConversations();
   }, [loadConversations]);
+
+  useEffect(() => {
+    if (!attachmentFile) {
+      setAttachmentPreview('');
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(attachmentFile);
+    setAttachmentPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [attachmentFile]);
 
   const stateProcessedRef = useRef(false);
 
@@ -96,6 +114,7 @@ const Messages = () => {
     setActiveConversation(conversation);
     setConversationLoading(true);
     setMessages([]);
+    lastMessageIdRef.current = null;
     setOffers([]);
     setSale(null);
     setReviews([]);
@@ -105,8 +124,9 @@ const Messages = () => {
         console.error('loadConversationData from state failed:', err);
         toast.error(t('messages.failed_messages'));
       })
+      .then(() => loadConversations())
       .finally(() => setConversationLoading(false));
-  }, [location.state, user?.id, loadConversationData]);
+  }, [location.state, user?.id, loadConversationData, loadConversations]);
 
   const selectConversation = useCallback((conversation) => {
     console.log('selectConversation called with:', conversation);
@@ -126,8 +146,9 @@ const Messages = () => {
         console.error('loadConversationData failed:', err);
         toast.error(t('messages.failed_messages'));
       })
+      .then(() => loadConversations())
       .finally(() => setConversationLoading(false));
-  }, [loadConversationData, t]);
+  }, [loadConversationData, loadConversations, t]);
 
   useEffect(() => {
     if (!activeConversation) return;
@@ -139,7 +160,27 @@ const Messages = () => {
       if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
       requestPending = true;
       try {
-        await loadConversationData(activeConversation);
+        const baseUrl = `/messages/conversation/${activeConversation.listing_id}`;
+        if (lastMessageIdRef.current) {
+          const incremental = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&afterMessageId=${encodeURIComponent(lastMessageIdRef.current)}`);
+          const newMessages = incremental.data.messages || [];
+          if (newMessages.length) {
+            setMessages((currentMessages) => {
+              const existingIds = new Set(currentMessages.map((message) => message.id));
+              return [...currentMessages, ...newMessages.filter((message) => !existingIds.has(message.id))];
+            });
+            lastMessageIdRef.current = newMessages[newMessages.length - 1].id;
+          }
+        } else {
+          await loadConversationData(activeConversation);
+        }
+        const workflow = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&workflowOnly=true`);
+        setOffers(workflow.data.offers || []);
+        setSale(workflow.data.sale || null);
+        setReviews(workflow.data.reviews || []);
+        setListingStatus(workflow.data.listing_status || null);
+        setPurchaseInProgress(Boolean(workflow.data.purchase_in_progress));
+        await loadConversations();
         errorNotified = false;
       } catch {
         if (!errorNotified) {
@@ -151,7 +192,90 @@ const Messages = () => {
       }
     }, 15000);
     return () => window.clearInterval(intervalId);
-  }, [activeConversation, loadConversationData, t]);
+  }, [activeConversation, loadConversationData, loadConversations, t]);
+
+  const handleMessageInput = (value) => {
+    setInput(value);
+    if (!activeConversation) return;
+    api.post('/messages/typing', {
+      listing_id: activeConversation.listing_id,
+      other_user_id: activeConversation.other_user_id,
+      is_typing: Boolean(value.trim()),
+    }).catch(() => {});
+    if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+    if (value.trim()) {
+      typingTimeoutRef.current = window.setTimeout(() => {
+        api.post('/messages/typing', {
+          listing_id: activeConversation.listing_id,
+          other_user_id: activeConversation.other_user_id,
+          is_typing: false,
+        }).catch(() => {});
+      }, 1400);
+    }
+  };
+
+  const handleAttachmentChange = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      toast.error(t('messages.image_invalid_type'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error(t('messages.image_too_large'));
+      return;
+    }
+    setAttachmentFile(file);
+  };
+
+  const fileToDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  useEffect(() => {
+    if (!activeConversation) {
+      setIsOtherTyping(false);
+      setIsOtherOnline(false);
+      return undefined;
+    }
+    let cancelled = false;
+    const refreshLiveStatus = async () => {
+      try {
+        const [typing, presence] = await Promise.all([
+          api.get('/messages/typing', { params: {
+            listing_id: activeConversation.listing_id,
+            other_user_id: activeConversation.other_user_id,
+          } }),
+          api.get(`/messages/presence/${encodeURIComponent(activeConversation.other_user_id)}`),
+        ]);
+        if (!cancelled) {
+          setIsOtherTyping(Boolean(typing.data.is_typing));
+          setIsOtherOnline(Boolean(presence.data.is_online));
+        }
+      } catch {
+        if (!cancelled) {
+          setIsOtherTyping(false);
+          setIsOtherOnline(false);
+        }
+      }
+    };
+    refreshLiveStatus();
+    const intervalId = window.setInterval(refreshLiveStatus, 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+      api.post('/messages/typing', {
+        listing_id: activeConversation.listing_id,
+        other_user_id: activeConversation.other_user_id,
+        is_typing: false,
+      }).catch(() => {});
+    };
+  }, [activeConversation]);
 
   const refreshWorkflow = useCallback(() => {
     if (activeConversation) loadConversationData(activeConversation);
@@ -249,26 +373,45 @@ const Messages = () => {
 
   const sendMessage = async (event) => {
     event.preventDefault();
-    if (!input.trim() || !activeConversation) return;
+    if ((!input.trim() && !attachmentFile) || !activeConversation) return;
     setLoading(true);
     try {
-      await api.post('/messages', {
+      let attachmentUrl = null;
+      if (attachmentFile) {
+        const upload = await api.post('/messages/attachments', {
+          listing_id: activeConversation.listing_id,
+          receiver_id: activeConversation.other_user_id,
+          image: await fileToDataUrl(attachmentFile),
+        });
+        attachmentUrl = upload.data.attachment_url;
+      }
+      const response = await api.post('/messages', {
         listing_id: activeConversation.listing_id,
         receiver_id: activeConversation.other_user_id,
-        content: input,
+        content: input.trim(),
+        attachment_url: attachmentUrl,
       });
-      const newMessage = {
+      const newMessage = response.data.message || {
         id: Date.now().toString(),
-        content: input,
+        content: input.trim(),
+        attachment_url: attachmentUrl,
         sender_id: user.id,
         created_at: new Date().toISOString(),
         sender_name: user.name,
       };
       setMessages((currentMessages) => [...currentMessages, newMessage]);
+      lastMessageIdRef.current = newMessage.id;
       setInput('');
+      setAttachmentFile(null);
+      if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+      api.post('/messages/typing', {
+        listing_id: activeConversation.listing_id,
+        other_user_id: activeConversation.other_user_id,
+        is_typing: false,
+      }).catch(() => {});
       loadConversations();
     } catch (error) {
-      toast.error(t('messages.failed_send'));
+      toast.error(error.response?.data?.message || t('messages.failed_send'));
     } finally {
       setLoading(false);
     }
@@ -341,7 +484,7 @@ const Messages = () => {
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
+                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
                     {conversation.other_user_avatar ? (
                       <img
                         src={conversation.other_user_avatar}
@@ -352,6 +495,9 @@ const Messages = () => {
                     ) : (
                       <User size={20} className="text-gray-500" />
                     )}
+                    {Number(conversation.other_user_last_seen) > Date.now() - 120000 && (
+                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" aria-label={t('messages.online')} />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-gray-900">
@@ -359,8 +505,13 @@ const Messages = () => {
                     </span>
                     <span className="block truncate text-xs text-gray-500">{conversation.listing_title}</span>
                   </span>
-                  <span className="text-xs text-gray-400">
-                    {formatDate(new Date(conversation.created_at))}
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-xs text-gray-400">{formatDate(new Date(conversation.created_at))}</span>
+                    {Number(conversation.unread_count) > 0 && (
+                      <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white" aria-label={t('messages.unread_count', { count: conversation.unread_count })}>
+                        {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
+                      </span>
+                    )}
                   </span>
                 </span>
               </button>
@@ -428,6 +579,10 @@ const Messages = () => {
                   {activeConversation.other_user_name}
                 </Link>
                 <p className="block truncate text-xs text-gray-500">{activeConversation.listing_title}</p>
+                <p className={`mt-0.5 flex items-center gap-1 text-[11px] ${isOtherOnline ? 'text-emerald-600' : 'text-gray-400'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${isOtherOnline ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                  {isOtherOnline ? t('messages.online') : t('messages.offline')}
+                </p>
               </div>
             </div>
             <button type="button" onClick={blockConversationUser} disabled={blockSubmitting} title="Block user" aria-label="Block user" className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:border-red-200 hover:text-red-700 disabled:opacity-50">
@@ -577,9 +732,16 @@ const Messages = () => {
                       ? 'rounded-tr-none bg-maltablue text-white'
                       : 'rounded-tl-none bg-gray-100 text-gray-900'
                   }`}>
-                    <p className="text-sm">
-                      {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
-                    </p>
+                    {message.attachment_url && (
+                      <a href={message.attachment_url} target="_blank" rel="noreferrer" className="mb-2 block">
+                        <img src={message.attachment_url} alt={t('messages.image_attachment_alt')} loading="lazy" className="max-h-64 max-w-full rounded-lg object-contain" />
+                      </a>
+                    )}
+                    {message.content && (
+                      <p className="whitespace-pre-wrap text-sm">
+                        {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
+                      </p>
+                    )}
                     <span className="mt-1 block text-[10px] opacity-60">
                       {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
                     </span>
@@ -601,6 +763,9 @@ const Messages = () => {
           </div>
 
           <div className="border-t border-gray-200 bg-white p-3">
+            {isOtherTyping && (
+              <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} {t('messages.typing')}</p>
+            )}
             {user.id === activeConversation.buyer_id
               && !sale
               && !purchaseInProgress
@@ -630,11 +795,29 @@ const Messages = () => {
                   </button>
                 </form>
             )}
-            <form onSubmit={sendMessage} className="flex items-center gap-3">
+            {attachmentPreview && (
+              <div className="mb-2 flex items-center gap-3 rounded-lg bg-gray-50 p-2">
+                <img src={attachmentPreview} alt={t('messages.image_preview')} className="h-14 w-14 rounded-md object-cover" />
+                <span className="min-w-0 flex-1 truncate text-xs text-gray-600">{attachmentFile?.name}</span>
+                <button type="button" onClick={() => setAttachmentFile(null)} aria-label={t('messages.remove_image')} className="rounded-full p-1 text-gray-500 hover:bg-gray-200"><X size={16} /></button>
+              </div>
+            )}
+            <form onSubmit={sendMessage} className="flex items-center gap-2">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                id="message-image-upload"
+                onChange={handleAttachmentChange}
+                disabled={loading}
+              />
+              <label htmlFor="message-image-upload" title={t('messages.attach_image')} className={`cursor-pointer rounded-lg border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
+                <ImageIcon size={19} />
+              </label>
               <input
                 type="text"
                 value={input}
-                onChange={(event) => setInput(event.target.value)}
+                onChange={(event) => handleMessageInput(event.target.value)}
                 placeholder={t('messages.type')}
                 aria-label={t('messages.type')}
                 className="input flex-1 py-2"
@@ -642,7 +825,7 @@ const Messages = () => {
               />
               <button
                 type="submit"
-                disabled={loading || !input.trim()}
+                disabled={loading || (!input.trim() && !attachmentFile)}
                 aria-label={t('messages.send')}
                 className="btn-primary px-6 py-2"
               >

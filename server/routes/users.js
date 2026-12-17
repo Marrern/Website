@@ -11,6 +11,83 @@ const SavedSearch = require('../models/SavedSearch');
 const UserNotification = require('../models/UserNotification');
 const { authMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
+
+const {
+  PhoneVerificationError,
+  normalizePhone,
+  sendVerificationCode,
+  verifyPhoneCode,
+} = require('../services/smsVerification');
+
+function phoneVerificationErrorResponse(error, res) {
+  if (!(error instanceof PhoneVerificationError)) throw error;
+  const status = {
+    SMS_NOT_CONFIGURED: 503,
+    SMS_UNAVAILABLE: 503,
+    SMS_RATE_LIMITED: 429,
+    SMS_REJECTED: 400,
+  }[error.code] || 503;
+  return res.status(status).json({
+    message: status === 429
+      ? 'Too many verification attempts. Please try again later.'
+      : status === 400
+        ? 'The phone number or verification code was rejected.'
+        : 'Phone verification is temporarily unavailable.',
+  });
+}
+
+router.post('/phone-verification/start', authMiddleware, auditLogMiddleware, async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  if (!phone) return res.status(400).json({ message: 'Enter a valid phone number in international format.' });
+
+  const previous = await db.prepare('SELECT sent_at FROM phone_verification_rate_limits WHERE user_id = ?').get(req.user.id);
+  const retryAfter = previous
+    ? Math.max(0, Number(previous.sent_at) + 60 - Math.floor(Date.now() / 1000))
+    : 0;
+  if (retryAfter > 0) {
+    return res.status(429).json({ message: 'Please wait before requesting another code.', retryAfter });
+  }
+
+  try {
+    await sendVerificationCode(phone);
+    await db.prepare(`
+      INSERT INTO phone_verification_rate_limits (user_id, sent_at)
+      VALUES (?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET sent_at = excluded.sent_at
+    `).run(req.user.id, Math.floor(Date.now() / 1000));
+    await db.prepare(`
+      UPDATE users
+      SET phone = ?, is_verified = CASE WHEN COALESCE(phone, '') = ? THEN is_verified ELSE 0 END,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(phone, phone, req.user.id);
+    return res.json({ message: 'Verification code sent.', phone });
+  } catch (error) {
+    if (error instanceof PhoneVerificationError) return phoneVerificationErrorResponse(error, res);
+    throw error;
+  }
+});
+
+router.post('/phone-verification/confirm', authMiddleware, auditLogMiddleware, async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+  if (!phone || !/^\d{4,8}$/.test(code)) {
+    return res.status(400).json({ message: 'Enter a valid phone number and verification code.' });
+  }
+
+  try {
+    const approved = await verifyPhoneCode(phone, code);
+    if (!approved) return res.status(400).json({ message: 'The verification code is invalid or expired.' });
+    await db.prepare('UPDATE users SET phone = ?, is_verified = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+      .run(phone, req.user.id);
+    const user = await User.findByIdAsync(req.user.id);
+    return res.json({ message: 'Phone number verified.', user });
+  } catch (error) {
+    if (error instanceof PhoneVerificationError) return phoneVerificationErrorResponse(error, res);
+    throw error;
+  }
+});
+
 function normalizeSavedSearchFilters(input) {
   const allowedFields = new Set([
     'q', 'category', 'subcategory', 'location', 'island', 'radius',
@@ -389,7 +466,7 @@ router.post('/:id/block', authMiddleware, auditLogMiddleware, async (req, res) =
   if (req.params.id === req.user.id) return res.status(400).json({ message: 'You cannot block yourself.' });
   const target = await User.findByIdAsync(req.params.id);
   if (!target) return res.status(404).json({ message: 'User not found.' });
-  await db.prepare('INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?) ON CONFLICT (blocker_id, blocked_id) DO NOTHING').run(req.user.id, req.params.id);
+  await db.prepare('INSERT INTO user_blocks (id, blocker_id, blocked_id) VALUES (?, ?, ?) ON CONFLICT (blocker_id, blocked_id) DO NOTHING').run(require('uuid').v4(), req.user.id, req.params.id);
   res.json({ blocked: true, userId: req.params.id });
 });
 

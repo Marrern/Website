@@ -278,9 +278,15 @@ class User {
       }
     }
     if (fields.length === 0) return null;
+    if (phoneChanged) fields.push('is_verified = 0');
     values.push(id);
     const stmt = db.prepare(`UPDATE users SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`);
     stmt.run(...values);
+    return this.findById(id);
+  }
+
+  static markPhoneVerified(id, phone) {
+    db.sync.prepare('UPDATE users SET phone = ?, is_verified = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(phone, id);
     return this.findById(id);
   }
 
