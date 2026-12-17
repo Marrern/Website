@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
-import { Globe2, Menu, Plus, Search, X, ChevronDown, Home, Compass, LayoutGrid, Info, UserRound, ClipboardList, MessageCircle, Heart, LogIn, UserPlus } from 'lucide-react';
+import { Globe2, Menu, Plus, Search, X, ChevronDown, Home, Compass, LayoutGrid, Info, UserRound, ClipboardList, MessageCircle, Heart, LogIn, LogOut, UserPlus } from 'lucide-react';
 import AdminNotificationBell from './AdminNotificationBell';
 import UserNotificationBell from './UserNotificationBell';
 
