@@ -611,10 +611,10 @@ const Messages = () => {
                   <User size={20} className="text-gray-500" />
                 )}
               </div>
-              <div className="min-w-0">
+              <div className="flex min-w-0 flex-col justify-center gap-0.5">
                 <Link
                   to={`/users/${activeConversation.other_user_id}`}
-                  className="block truncate text-sm font-bold text-gray-900 hover:text-maltablue transition-colors"
+                  className="block truncate text-sm font-bold leading-tight text-gray-900 transition-colors"
                 >
                   {activeConversation.other_user_name}
                 </Link>
@@ -630,7 +630,7 @@ const Messages = () => {
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain touch-pan-y p-4">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-4 md:space-y-4">
             <Link
               to={`/listings/${activeConversation.listing_id}`}
               className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-maltablue/40 hover:bg-maltablue/5"
@@ -661,6 +661,13 @@ const Messages = () => {
                         {t(`messages.offer_${offer.status}`)}
                       </span>
                     </div>
+                    {offer.status === 'pending' && user.id === activeConversation.buyer_id && !sale && !purchaseInProgress && (
+                      <div className="mt-3">
+                        <button type="button" onClick={() => withdrawOffer(offer.id)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                          Withdraw offer
+                        </button>
+                      </div>
+                    )}
                     {offer.status === 'pending'
                       && user.id === activeConversation.seller_id
                       && !sale && !purchaseInProgress && (
@@ -784,10 +791,10 @@ const Messages = () => {
                   key={message.id}
                   className={`flex items-end gap-2 ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div className={`max-w-[80%] rounded-xl p-3 ${
+                  <div className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[76%] ${
                     message.sender_id === user.id
-                      ? 'rounded-tr-none bg-maltablue text-white'
-                      : 'rounded-tl-none bg-gray-100 text-gray-900'
+                      ? 'rounded-tr-md bg-maltablue text-white'
+                      : 'rounded-tl-md bg-gray-100 text-gray-900'
                   }`}>
                     {message.attachment_url && (
                       <a href={message.attachment_url} target="_blank" rel="noreferrer" className="mb-2 block">
@@ -819,7 +826,7 @@ const Messages = () => {
             )}
           </div>
 
-          <div className="border-t border-gray-200 bg-white p-3">
+          <div className="sticky bottom-0 z-20 shrink-0 border-t border-gray-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(15,23,42,0.04)]">
             {isOtherTyping && (
               <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} {t('messages.typing')}</p>
             )}
