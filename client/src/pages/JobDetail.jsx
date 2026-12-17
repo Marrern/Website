@@ -9,6 +9,12 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? 'Not specified by employer' : date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 };
 const missing = (value) => value === undefined || value === null || value === '' ? 'Not specified by employer' : value;
+const getExpiryLabel = (expiresAt) => {
+  if (!expiresAt) return '';
+  const remaining = new Date(expiresAt).getTime() - Date.now();
+  const days = Math.max(0, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
+  return days === 0 ? 'Expires today' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`;
+};
 
 const JobDetail = () => {
   const { id } = useParams();
@@ -39,6 +45,7 @@ const JobDetail = () => {
     { label: 'Location', value: missing(job.location), icon: MapPin },
     { label: 'Date posted', value: formatDate(job.datePosted), icon: CalendarDays },
     { label: 'Application deadline', value: formatDate(job.closingDate), icon: CalendarDays },
+    ...(job.isImported && job.expiresAt ? [{ label: 'SUQ listing expiry', value: getExpiryLabel(job.expiresAt), icon: CalendarDays }] : []),
   ];
 
   return (
