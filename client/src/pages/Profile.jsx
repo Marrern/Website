@@ -392,7 +392,7 @@ const Profile = () => {
 
         {/* Profile content with avatar overlapping banner */}
         <div className="relative px-6 pb-8">
-          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:gap-6">
             <div className="relative z-10 -mt-16 shrink-0">
               <label className="group flex cursor-pointer items-end">
                 {user?.avatar ? (
@@ -426,7 +426,7 @@ const Profile = () => {
               </label>
             </div>
 
-            <div className="flex min-w-0 flex-1 flex-col gap-3 pt-3 sm:pt-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-3 pt-1 sm:pt-4">
               <div className="min-w-0">
                 <h2 className="min-w-0 break-words text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{user?.name}</h2>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -441,7 +441,7 @@ const Profile = () => {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 break-words text-base text-gray-600 sm:text-lg">{user?.bio || t('profile.marketplace_member')}</p>
+                <p className="mt-3 break-words text-base leading-relaxed text-gray-600 sm:text-lg">{user?.bio || t('profile.marketplace_member')}</p>
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="inline-flex max-w-full self-start items-center gap-2 rounded-full bg-gray-100 px-3 py-2.5 text-sm font-medium text-gray-700">
