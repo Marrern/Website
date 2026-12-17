@@ -221,11 +221,26 @@ app.get('/sitemap.xml', async (req, res, next) => {
   }
 });
 
-app.use(express.static(clientBuildPath));
+app.use(express.static(clientBuildPath, {
+  setHeaders: (res, filePath) => {
+    // Always revalidate the SPA entry point so deployments do not leave browsers
+    // running an older JavaScript bundle after a new release.
+    if (path.basename(filePath) === 'index.html') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  },
+}));
 
 app.get('*', (req, res, next) => {
   if (req.path === '/api' || req.path.startsWith('/api/')) return next();
-  if (fs.existsSync(clientIndexPath)) return res.sendFile(clientIndexPath);
+  if (fs.existsSync(clientIndexPath)) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    return res.sendFile(clientIndexPath);
+  }
   return next();
 });
 
