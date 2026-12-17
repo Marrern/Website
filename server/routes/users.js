@@ -354,8 +354,21 @@ router.get('/:id/listings', async (req, res) => {
 
 router.get('/:id/blocked', authMiddleware, async (req, res) => {
   if (req.params.id !== req.user.id) return res.status(403).json({ message: 'Not authorized.' });
-  const rows = await db.prepare('SELECT blocked_id FROM user_blocks WHERE blocker_id = ?').all(req.user.id);
-  res.json({ blockedUserIds: rows.map((row) => row.blocked_id) });
+  const rows = await db.prepare(`
+    SELECT u.id, u.name, u.avatar, u.location, u.location_visible, ub.created_at AS blocked_at
+    FROM user_blocks ub
+    INNER JOIN users u ON u.id = ub.blocked_id
+    WHERE ub.blocker_id = ?
+    ORDER BY ub.created_at DESC
+  `).all(req.user.id);
+  const blockedUsers = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    avatar: row.avatar,
+    location: row.location_visible ? row.location : null,
+    blocked_at: row.blocked_at,
+  }));
+  res.json({ blockedUserIds: blockedUsers.map((row) => row.id), blockedUsers });
 });
 
 router.post('/:id/block', authMiddleware, auditLogMiddleware, async (req, res) => {
