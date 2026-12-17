@@ -58,6 +58,8 @@ test('offers require seller acceptance, mutual completion, and seller-first revi
   assert.equal(accepted.offer.status, 'accepted');
   assert.equal(accepted.sale.status, 'awaiting_confirmation');
   assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('listing').status, 'reserved');
+  db.sync.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
+    .run('other-conversation', 'listing', 'other', 'seller');
   assert.throws(() => Sale.createOffer({ listingId: 'listing', buyerId: 'other', sellerId: 'seller', amount: 20 }), { status: 409 });
 
   const firstConfirmation = Sale.confirmPurchase(accepted.sale.id, 'seller');
