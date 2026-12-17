@@ -69,6 +69,20 @@ async function initializeMessagingTables() {
     CHECK (blocker_id <> blocked_id)
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON user_blocks(blocked_id)').run();
+  const riskIdDefault = db.isPostgres ? 'gen_random_uuid()::text' : "lower(hex(randomblob(16)))";
+  const riskDetailsType = db.isPostgres ? 'JSONB' : 'TEXT';
+  await db.prepare(`CREATE TABLE IF NOT EXISTS listing_risk_flags (
+    id TEXT PRIMARY KEY DEFAULT ${riskIdDefault},
+    listing_id TEXT NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+    seller_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    risk_type TEXT NOT NULL CHECK (risk_type IN ('duplicate', 'suspicious_content')),
+    risk_score INTEGER NOT NULL DEFAULT 0 CHECK (risk_score BETWEEN 0 AND 100),
+    details ${riskDetailsType} NOT NULL DEFAULT '${db.isPostgres ? '{}' : '{}'}',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed', 'dismissed', 'actioned')),
+    created_at ${db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME'} DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (listing_id, risk_type)
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS listing_risk_flags_status_idx ON listing_risk_flags(status, created_at DESC)').run();
   if (db.isPostgres && String(process.env.DATABASE_PROVIDER || '').toLowerCase() === 'supabase') {
     const roles = await db.prepare(`SELECT COUNT(*) AS count FROM pg_roles
       WHERE rolname IN ('anon', 'authenticated', 'service_role')`).get();
