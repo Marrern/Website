@@ -199,8 +199,8 @@ const About = () => {
               { cat: 'Electronics', attrs: 'Brand, Model, Condition, Storage, RAM, Color, Warranty, Accessories' },
             ].map((item) => (
               <div key={item.cat} className="px-4 py-3 bg-gray-50 rounded-xl border border-gray-100">
-                <p className="font-semibold text-gray-900 text-sm">{item.cat}</p>
-                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.attrs}</p>
+                <p className="font-semibold text-gray-900 text-sm">{tr(item.cat)}</p>
+                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{tr(item.attrs)}</p>
               </div>
             ))}
           </div>
@@ -373,7 +373,7 @@ const About = () => {
         <section className="py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white to-emerald-50/50">
           <div className="mx-auto max-w-6xl">
             <header className="mx-auto mb-12 max-w-3xl text-center">
-              <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-maltablue/10 px-4 py-2 text-sm font-semibold text-maltablue"><ShieldCheck size={16} /> The Suq Trust System</span>
+              <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-maltablue/10 px-4 py-2 text-sm font-semibold text-maltablue"><ShieldCheck size={16} /> {tr("The Suq Trust System","Is-Sistema ta’ Fiduċja ta’ Suq")}</span>
               <h2 className="mb-4 text-3xl font-bold text-gray-900 lg:text-4xl">{tr('Two badges. Two different meanings.','Żewġ badges. Żewġ tifsiriet differenti.')}</h2>
               <p className="text-lg leading-relaxed text-gray-600">{tr('Email verification confirms account ownership. Trusted Seller recognises people who consistently complete great transactions on Suq.','Il-verifika tal-email tikkonferma l-aċċess għall-kont. Il-badge Bejjiegħ Fdat tirrikonoxxi lil min iwettaq tranżazzjonijiet tajbin b’mod konsistenti fuq Suq.')}</p>
             </header>
