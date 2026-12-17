@@ -112,6 +112,52 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// Public XML sitemap: include only canonical, public Malta marketplace pages.
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const [categories, listings] = await Promise.all([
+      db.prepare(`
+        SELECT c.slug, MAX(l.updated_at) AS last_modified
+        FROM categories c
+        JOIN listings l ON l.category_id = c.id
+        JOIN users u ON u.id = l.seller_id
+        WHERE l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
+        GROUP BY c.slug
+        ORDER BY c.slug
+      `).all(),
+      db.prepare(`
+        SELECT l.id, l.updated_at
+        FROM listings l
+        JOIN users u ON u.id = l.seller_id
+        WHERE l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
+        ORDER BY l.updated_at DESC
+        LIMIT 50000
+      `).all(),
+    ]);
+    const urls = [
+      { loc: 'https://suq-demo.onrender.com/', priority: '1.0' },
+      { loc: 'https://suq-demo.onrender.com/categories', priority: '0.8' },
+      { loc: 'https://suq-demo.onrender.com/about', priority: '0.5' },
+      ...categories.map((category) => ({
+        loc: `https://suq-demo.onrender.com/category/${encodeURIComponent(category.slug)}`,
+        lastmod: category.last_modified,
+        priority: '0.7',
+      })),
+      ...listings.map((listing) => ({
+        loc: `https://suq-demo.onrender.com/listings/${encodeURIComponent(listing.id)}`,
+        lastmod: listing.updated_at,
+        priority: '0.6',
+      })),
+    ];
+    const xmlEscape = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    const body = urls.map((url) => `<url><loc>${xmlEscape(url.loc)}</loc>${url.lastmod ? `<lastmod>${new Date(url.lastmod).toISOString()}</lastmod>` : ''}<priority>${url.priority}</priority></url>`).join('');
+    res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`);
+  } catch (error) {
+    console.error('Failed to generate sitemap:', error);
+    next(error);
+  }
+});
+
 app.use(express.static(clientBuildPath));
 
 app.get('*', (req, res, next) => {
