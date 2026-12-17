@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
-import { Globe2, Menu, Plus, Search, X, ChevronDown, Home, Compass, LayoutGrid, Info, UserRound, ClipboardList, MessageCircle, Heart, LogIn, LogOut, UserPlus } from 'lucide-react';
+import { Globe2, Menu, Plus, Search, X, ChevronDown, Home, Compass, LayoutGrid, Info, UserRound, ClipboardList, MessageCircle, Heart, LogIn, UserPlus } from 'lucide-react';
 import AdminNotificationBell from './AdminNotificationBell';
 import UserNotificationBell from './UserNotificationBell';
 
@@ -184,7 +184,7 @@ const Navbar = ({ user }) => {
                   <>
                     <MenuLink to="/profile" icon={UserRound} label={t('nav.profile')} active={isActive('/profile')} onClick={closeMenus} />
                     <button type="button" onClick={() => { logout(); closeMenus(); }} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50">
-                      <LogOut size={17} /> {t('nav.sign_out')}
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg> {t('nav.sign_out')}
                     </button>
                   </>
                 ) : (
