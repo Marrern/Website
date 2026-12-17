@@ -219,11 +219,11 @@ const Messages = () => {
     event.target.value = '';
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-      toast.error('Choose a JPG, PNG, WEBP or GIF image.');
+      toast.error(t('messages.image_invalid_type'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Images must be 5 MB or smaller.');
+      toast.error(t('messages.image_too_large'));
       return;
     }
     setAttachmentFile(file);
@@ -496,7 +496,7 @@ const Messages = () => {
                       <User size={20} className="text-gray-500" />
                     )}
                     {Number(conversation.other_user_last_seen) > Date.now() - 120000 && (
-                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" aria-label="Online" />
+                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" aria-label={t('messages.online')} />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -508,7 +508,7 @@ const Messages = () => {
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="text-xs text-gray-400">{formatDate(new Date(conversation.created_at))}</span>
                     {Number(conversation.unread_count) > 0 && (
-                      <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white" aria-label={`${conversation.unread_count} unread messages`}>
+                      <span className="min-w-5 rounded-full bg-maltablue px-1.5 py-0.5 text-center text-[10px] font-bold text-white" aria-label={t('messages.unread_count', { count: conversation.unread_count })}>
                         {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
                       </span>
                     )}
@@ -581,7 +581,7 @@ const Messages = () => {
                 <p className="block truncate text-xs text-gray-500">{activeConversation.listing_title}</p>
                 <p className={`mt-0.5 flex items-center gap-1 text-[11px] ${isOtherOnline ? 'text-emerald-600' : 'text-gray-400'}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${isOtherOnline ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                  {isOtherOnline ? 'Online' : 'Offline'}
+                  {isOtherOnline ? t('messages.online') : t('messages.offline')}
                 </p>
               </div>
             </div>
@@ -734,7 +734,7 @@ const Messages = () => {
                   }`}>
                     {message.attachment_url && (
                       <a href={message.attachment_url} target="_blank" rel="noreferrer" className="mb-2 block">
-                        <img src={message.attachment_url} alt="Chat attachment" loading="lazy" className="max-h-64 max-w-full rounded-lg object-contain" />
+                        <img src={message.attachment_url} alt={t('messages.image_attachment_alt')} loading="lazy" className="max-h-64 max-w-full rounded-lg object-contain" />
                       </a>
                     )}
                     {message.content && (
@@ -764,7 +764,7 @@ const Messages = () => {
 
           <div className="border-t border-gray-200 bg-white p-3">
             {isOtherTyping && (
-              <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} is typing…</p>
+              <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} {t('messages.typing')}</p>
             )}
             {user.id === activeConversation.buyer_id
               && !sale
@@ -797,9 +797,9 @@ const Messages = () => {
             )}
             {attachmentPreview && (
               <div className="mb-2 flex items-center gap-3 rounded-lg bg-gray-50 p-2">
-                <img src={attachmentPreview} alt="Image preview" className="h-14 w-14 rounded-md object-cover" />
+                <img src={attachmentPreview} alt={t('messages.image_preview')} className="h-14 w-14 rounded-md object-cover" />
                 <span className="min-w-0 flex-1 truncate text-xs text-gray-600">{attachmentFile?.name}</span>
-                <button type="button" onClick={() => setAttachmentFile(null)} aria-label="Remove image" className="rounded-full p-1 text-gray-500 hover:bg-gray-200"><X size={16} /></button>
+                <button type="button" onClick={() => setAttachmentFile(null)} aria-label={t('messages.remove_image')} className="rounded-full p-1 text-gray-500 hover:bg-gray-200"><X size={16} /></button>
               </div>
             )}
             <form onSubmit={sendMessage} className="flex items-center gap-2">
@@ -811,7 +811,7 @@ const Messages = () => {
                 onChange={handleAttachmentChange}
                 disabled={loading}
               />
-              <label htmlFor="message-image-upload" title="Attach image" className={`cursor-pointer rounded-lg border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
+              <label htmlFor="message-image-upload" title={t('messages.attach_image')} className={`cursor-pointer rounded-lg border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
                 <ImageIcon size={19} />
               </label>
               <input
