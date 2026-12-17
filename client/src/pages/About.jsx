@@ -68,6 +68,50 @@ const About = () => {
     '8 Categories, 75+ Subcategories':'8 Kategoriji, aktar minn 75 Subkategorija','Purpose-built fields for every category — no generic descriptions.':'Oqsma mfassla għal kull kategorija — mhux deskrizzjonijiet ġeneriċi.',
     'Built for Malta, by people who know Malta':'Mibni għal Malta minn nies li jafu lil Malta','Ready to Trade the Smart Way?':'Lest/a biex tinnegozja b’mod aktar intelliġenti?','Free to list. Free to browse. Built for Malta. No catch.':'Tista’ tippubblika u tfittex b’xejn. Mibni għal Malta. Bla kundizzjonijiet.','Post Your First Ad Free':'Ippubblika l-Ewwel Reklam Tiegħek B’xejn','Explore Categories':'Esplora l-Kategoriji','Questions?':'Għandek mistoqsijiet?','Contact us':'Ikkuntattjana','real humans reply within hours.':'nwieġbu fi ftit sigħat.','From Valletta to Victoria — designed for how people actually buy and sell here.':'Mill-Belt Valletta sal-Belt Victoria — iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.','Terms':'Termini','Privacy':'Privatezza','Safety':'Sigurtà','Contact':'Kuntatt','© 2024 Suq. All rights reserved.':'© 2024 Suq. Id-drittijiet kollha riżervati.'
   };
+  Object.assign(aboutMt, {
+    "The Marketplace": "Is-Suq",
+    "Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.": "Bejjiegħa verifikati. Tfittxija lokali preċiża. Reklami strutturati. Ebda trackers. B’xejn għal dejjem.",
+    "Post Free Ad": "Ippubblika Reklam B’Xejn",
+    "Level 1": "Livell 1",
+    "Level 2": "Livell 2",
+    "A basic account security check. The member has confirmed they can access the email address linked to their Suq account.": "Verifika bażika tas-sigurtà tal-kont. Il-membru kkonferma li jista’ jaċċessa l-indirizz tal-email marbut mal-kont tiegħu ta’ Suq.",
+    "Open the verification email from Suq and follow the confirmation link. Google sign-ins with a verified email are recognised too.": "Iftaħ l-email ta’ verifika mingħand Suq u segwi l-link ta’ konferma. Aċċess permezz ta’ Google b’email verifikata jiġi rikonoxxut ukoll.",
+    "This badge does not mean Suq has checked a seller's identity, products or transaction history.": "Din il-badge ma tfissirx li Suq ivverifika l-identità, il-prodotti jew l-istorja tat-tranżazzjonijiet tal-bejjiegħ.",
+    "An earned recognition automatically awarded when a seller demonstrates a consistent record of successful transactions.": "Rikonoxximent miksub li jingħata awtomatikament meta bejjiegħ juri rekord konsistenti ta’ tranżazzjonijiet ta’ suċċess.",
+    "At least 5 completed sales on Suq": "Mill-inqas 5 bejgħiet kompluti fuq Suq",
+    "At least 5 buyer reviews, averaging 4.8/5 or higher": "Mill-inqas 5 reviżjonijiet mingħand xerrejja, b’medja ta’ 4.8/5 jew aktar",
+    "Account has been active for at least 30 days": "Il-kont ilu attiv għal mill-inqas 30 jum",
+    "Account is in good standing and not suspended": "Il-kont jinsab f’qagħda tajba u mhux sospiż",
+    "Suq checks these conditions automatically. The badge can be removed if the account no longer meets the standards.": "Suq jiċċekkja dawn il-kundizzjonijiet awtomatikament. Il-badge tista’ titneħħa jekk il-kont ma jibqax jissodisfa dawn l-istandards.",
+    "The journey to becoming a Trusted Seller": "Il-vjaġġ biex issir Bejjiegħ Fdat",
+    "Verify email": "Ivverifika l-email",
+    "Secure your account": "Żgura l-kont tiegħek",
+    "Complete sales": "Imla bejgħiet",
+    "Build a proven history": "Ibni storja ta’ tranżazzjonijiet affidabbli",
+    "Earn Trusted Seller": "Aqla’ l-badge Bejjiegħ Fdat",
+    "Meet every requirement": "Issodisfa kull rekwiżit",
+    "Badges are signals of account and marketplace activity, not a guarantee of any transaction.": "Il-badges juru l-attività tal-kont u tas-suq, iżda mhumiex garanzija għal xi tranżazzjoni.",
+    "Built for Malta, by people who know Malta": "Mibni għal Malta minn nies li jafu lil Malta",
+    "Post Your First Ad Free": "Ippubblika l-ewwel reklam tiegħek b’xejn",
+    "Explore Categories": "Esplora l-kategoriji",
+    "real humans reply within hours.": "nwieġbu fi ftit sigħat.",
+    "Built for Malta, by people who know Malta. From Valletta to Victoria — designed for how people actually buy and sell here.": "Mibni għal Malta minn nies li jafu lil Malta. Mill-Belt Valletta sal-Belt Victoria — iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.",
+    "© 2024 Suq. All rights reserved.": "© 2024 Suq. Id-drittijiet kollha riżervati.",
+    "Property": "Proprjetà",
+    "Cars": "Karozzi",
+    "Jobs": "Impjiegi",
+    "Electronics": "Elettronika",
+    "Bedrooms, Bathrooms, Energy Rating, Rent/Buy, Deposit, Parking, Pets, Furnished": "Kmamar tas-sodda, kmamar tal-banju, klassifikazzjoni tal-enerġija, kiri/xiri, depożitu, parkeġġ, annimali domestiċi, mgħammar",
+    "Mileage, Fuel, Transmission, Year, Service History, Owners, CO2, Euro Standard": "Kilometraġġ, fjuwil, trasmissjoni, sena, storja tas-servizz, sidien, CO2, standard Euro",
+    "Salary, Contract, Remote, Tech Stack, Visa, Shift, Experience, Languages": "Salarju, kuntratt, xogħol remot, teknoloġiji, viża, xift, esperjenza, lingwi",
+    "Brand, Model, Condition, Storage, RAM, Color, Warranty, Accessories": "Marka, mudell, kundizzjoni, ħażna, RAM, kulur, garanzija, aċċessorji",
+    "Distance Filter": "Filtru tad-distanza",
+    "Show listings within 5km of you": "Uri reklami sa 5 km ’il bogħod minnek",
+    "Seller Ratings": "Klassifikazzjonijiet tal-bejjiegħa",
+    "Rate & review after every deal": "Agħti klassifikazzjoni u reviżjoni wara kull tranżazzjoni",
+    "Sales History": "Storja tal-bejgħ",
+    "Transparent completed deals": "Tranżazzjonijiet kompluti b’mod trasparenti",
+  });
   const tr = (english, maltese) => language === 'mt' ? (maltese || aboutMt[english] || english) : english;
   const [mounted, setMounted] = useState(false);
 
@@ -102,8 +146,8 @@ const About = () => {
               <Star size={16} className="text-white" />
             </div>
             <div>
-              <p className="font-medium text-gray-900 text-sm">Seller Ratings</p>
-              <p className="text-xs text-gray-500">Rate & review after every deal</p>
+              <p className="font-medium text-gray-900 text-sm">{tr("Seller Ratings")}</p>
+              <p className="text-xs text-gray-500">{tr("Rate & review after every deal")}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 rounded-xl border border-amber-100">
@@ -111,8 +155,8 @@ const About = () => {
               <Award size={16} className="text-white" />
             </div>
             <div>
-              <p className="font-medium text-gray-900 text-sm">Sales History</p>
-              <p className="text-xs text-gray-500">Transparent completed deals</p>
+              <p className="font-medium text-gray-900 text-sm">{tr("Sales History")}</p>
+              <p className="text-xs text-gray-500">{tr("Transparent completed deals")}</p>
             </div>
           </div>
         </div>
@@ -134,8 +178,8 @@ const About = () => {
           <div className="flex items-center gap-3 px-4 py-3 bg-maltablue/10 rounded-xl border border-maltablue/20">
             <MapPin size={20} className="text-maltablue" />
             <div>
-              <p className="font-medium text-gray-900 text-sm">Distance Filter</p>
-              <p className="text-xs text-gray-500">Show listings within 5km of you</p>
+              <p className="font-medium text-gray-900 text-sm">{tr("Distance Filter")}</p>
+              <p className="text-xs text-gray-500">{tr("Show listings within 5km of you")}</p>
             </div>
           </div>
         </div>
@@ -260,17 +304,12 @@ const About = () => {
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white/90 text-sm font-medium mb-6 animate-fade-in-up animate-float-gentle">
                 <Award size={16} /> {tr('Malta\'s #1 Local Marketplace — Built Different','L-Aqwa Suq Lokali ta’ Malta — Differenti differenti')}
               </div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight leading-tight animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-                The Marketplace
-                <br />
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight leading-tight animate-fade-in-up" style={{ animationDelay: '100ms' }}>{tr("The Marketplace")}<br />
                 <span className="text-white/90">{tr('Malta Deserves','li Jixirqilha Malta')}</span>
               </h1>
-              <p className="text-xl sm:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed mb-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-                Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.
-              </p>
+              <p className="text-xl sm:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed mb-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>{tr("Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.")}</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-                <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-all hover:scale-105 shadow-lg animate-fade-in-up" style={{ animationDelay: '300ms' }}>
-                  Post Free Ad <ArrowRight size={20} />
+                <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-all hover:scale-105 shadow-lg animate-fade-in-up" style={{ animationDelay: '300ms' }}>{tr("Post Free Ad")}<ArrowRight size={20} />
                 </Link>
                 <Link to="/categories" className="inline-flex items-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all hover:scale-105 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
                   {tr('Browse Categories','Fittex fil-Kategoriji')}
@@ -343,39 +382,39 @@ const About = () => {
               <article className="rounded-3xl border border-blue-200 bg-white p-7 shadow-sm">
                 <div className="mb-5 flex items-center gap-3">
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700"><CheckCircle size={30} /></div>
-                  <div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">Level 1</p><h3 className="text-2xl font-bold text-gray-900">{tr('Email Verified','Email Verifikata')}</h3></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tr("Level 1")}</p><h3 className="text-2xl font-bold text-gray-900">{tr('Email Verified','Email Verifikata')}</h3></div>
                 </div>
-                <p className="mb-5 text-gray-600">A basic account security check. The member has confirmed they can access the email address linked to their Suq account.</p>
-                <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950"><strong>{tr('How to get it','Kif tiksebha')}</strong><p className="mt-1">Open the verification email from Suq and follow the confirmation link. Google sign-ins with a verified email are recognised too.</p></div>
-                <p className="mt-4 text-xs text-gray-500">This badge does not mean Suq has checked a seller's identity, products or transaction history.</p>
+                <p className="mb-5 text-gray-600">{tr("A basic account security check. The member has confirmed they can access the email address linked to their Suq account.")}</p>
+                <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950"><strong>{tr('How to get it','Kif tiksebha')}</strong><p className="mt-1">{tr("Open the verification email from Suq and follow the confirmation link. Google sign-ins with a verified email are recognised too.")}</p></div>
+                <p className="mt-4 text-xs text-gray-500">{tr("This badge does not mean Suq has checked a seller's identity, products or transaction history.")}</p>
               </article>
 
               <article className="rounded-3xl border border-emerald-200 bg-white p-7 shadow-sm">
                 <div className="mb-5 flex items-center gap-3">
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><Award size={30} /></div>
-                  <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Level 2</p><h3 className="text-2xl font-bold text-gray-900">{tr('Trusted Seller','Bejjiegħ Fdat')}</h3></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{tr("Level 2")}</p><h3 className="text-2xl font-bold text-gray-900">{tr('Trusted Seller','Bejjiegħ Fdat')}</h3></div>
                 </div>
-                <p className="mb-5 text-gray-600">An earned recognition automatically awarded when a seller demonstrates a consistent record of successful transactions.</p>
+                <p className="mb-5 text-gray-600">{tr("An earned recognition automatically awarded when a seller demonstrates a consistent record of successful transactions.")}</p>
                 <div className="space-y-3">
-                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><CheckCircle size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">At least 5 completed sales on Suq</span></div>
-                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><Star size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">At least 5 buyer reviews, averaging 4.8/5 or higher</span></div>
-                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><Clock size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">Account has been active for at least 30 days</span></div>
-                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><ShieldCheck size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">Account is in good standing and not suspended</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><CheckCircle size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">{tr("At least 5 completed sales on Suq")}</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><Star size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">{tr("At least 5 buyer reviews, averaging 4.8/5 or higher")}</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><Clock size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">{tr("Account has been active for at least 30 days")}</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><ShieldCheck size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">{tr("Account is in good standing and not suspended")}</span></div>
                 </div>
-                <p className="mt-4 text-xs text-gray-500">Suq checks these conditions automatically. The badge can be removed if the account no longer meets the standards.</p>
+                <p className="mt-4 text-xs text-gray-500">{tr("Suq checks these conditions automatically. The badge can be removed if the account no longer meets the standards.")}</p>
               </article>
             </div>
 
             <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-6 text-center">
-              <p className="font-semibold text-gray-900">The journey to becoming a Trusted Seller</p>
+              <p className="font-semibold text-gray-900">{tr("The journey to becoming a Trusted Seller")}</p>
               <div className="mt-5 grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
-                <div className="rounded-xl bg-gray-50 p-4"><MailCheck size={25} className="mx-auto mb-2 text-blue-600" /><p className="text-sm font-semibold text-gray-900">Verify email</p><p className="mt-1 text-xs text-gray-500">Secure your account</p></div>
+                <div className="rounded-xl bg-gray-50 p-4"><MailCheck size={25} className="mx-auto mb-2 text-blue-600" /><p className="text-sm font-semibold text-gray-900">{tr("Verify email")}</p><p className="mt-1 text-xs text-gray-500">{tr("Secure your account")}</p></div>
                 <ArrowRight className="mx-auto hidden text-gray-300 sm:block" />
-                <div className="rounded-xl bg-gray-50 p-4"><ShoppingBag size={25} className="mx-auto mb-2 text-maltablue" /><p className="text-sm font-semibold text-gray-900">Complete sales</p><p className="mt-1 text-xs text-gray-500">Build a proven history</p></div>
+                <div className="rounded-xl bg-gray-50 p-4"><ShoppingBag size={25} className="mx-auto mb-2 text-maltablue" /><p className="text-sm font-semibold text-gray-900">{tr("Complete sales")}</p><p className="mt-1 text-xs text-gray-500">{tr("Build a proven history")}</p></div>
                 <ArrowRight className="mx-auto hidden text-gray-300 sm:block" />
-                <div className="rounded-xl bg-emerald-50 p-4"><Award size={25} className="mx-auto mb-2 text-emerald-600" /><p className="text-sm font-semibold text-emerald-900">Earn Trusted Seller</p><p className="mt-1 text-xs text-emerald-700">Meet every requirement</p></div>
+                <div className="rounded-xl bg-emerald-50 p-4"><Award size={25} className="mx-auto mb-2 text-emerald-600" /><p className="text-sm font-semibold text-emerald-900">{tr("Earn Trusted Seller")}</p><p className="mt-1 text-xs text-emerald-700">{tr("Meet every requirement")}</p></div>
               </div>
-              <p className="mt-4 text-xs text-gray-500">Badges are signals of account and marketplace activity, not a guarantee of any transaction.</p>
+              <p className="mt-4 text-xs text-gray-500">{tr("Badges are signals of account and marketplace activity, not a guarantee of any transaction.")}</p>
             </div>
           </div>
         </section>
@@ -464,17 +503,13 @@ const About = () => {
         <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-maltablue animate-fade-in-up">
           <div className="mx-auto max-w-4xl text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white/90 text-sm font-medium mb-6 animate-float-gentle">
-              <ArrowRight size={14} /> Built for Malta, by people who know Malta
-            </div>
+              <ArrowRight size={14} />{tr("Built for Malta, by people who know Malta")}</div>
             <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">{tr('Ready to Trade the Smart Way?','Lest/a biex tinnegozja b’mod aktar intelliġenti?')}</h2>
             <p className="text-lg text-white/80 mb-10 max-w-2xl mx-auto">{tr('Free to list. Free to browse. Built for Malta. No catch.','Tista’ tippubblika u tfittex b’xejn. Mibni għal Malta. Bla kundizzjonijiet.')}</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-colors shadow-lg hover:scale-105 animate-float-gentle">
-                Post Your First Ad Free <ArrowRight size={20} />
+              <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-colors shadow-lg hover:scale-105 animate-float-gentle">{tr("Post Your First Ad Free")}<ArrowRight size={20} />
               </Link>
-              <Link to="/categories" className="inline-flex items-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all hover:scale-105">
-                Explore Categories
-              </Link>
+              <Link to="/categories" className="inline-flex items-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all hover:scale-105">{tr("Explore Categories")}</Link>
             </div>
             <p className="mt-6 text-sm text-white/60">Questions? <a href="/contact" className="text-white hover:underline font-medium">{tr('Contact us','Ikkuntattjana')}</a> — real humans reply within hours.</p>
           </div>
@@ -483,7 +518,7 @@ const About = () => {
         {/* Footer */}
         <section className="bg-gray-900 text-white py-16 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl text-center">
-            <p className="text-gray-300 text-lg max-w-2xl mx-auto mb-8">Built for Malta, by people who know Malta. From Valletta to Victoria — designed for how people actually buy and sell here.</p>
+            <p className="text-gray-300 text-lg max-w-2xl mx-auto mb-8">{tr("Built for Malta, by people who know Malta. From Valletta to Victoria — designed for how people actually buy and sell here.")}</p>
             <div className="flex flex-wrap justify-center gap-4 mb-8">
               <a href="/terms" className="text-gray-400 hover:text-white transition-colors text-sm">{tr('Terms','Termini')}</a>
               <span className="text-gray-700">·</span>
