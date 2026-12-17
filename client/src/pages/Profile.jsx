@@ -32,7 +32,7 @@ const Profile = () => {
   const { user, favorites, logout, updateUser } = useAuth();
   const [editing, setEditing] = useState(false);
   const [listings, setListings] = useState([]);
-  const [savedSearches, setSavedSearches] = useState([]);
+  const [savedSearches, setSavedSearches] = useState([]);\n  const [blockedUsers, setBlockedUsers] = useState([]);\n  const [blockedUsersLoading, setBlockedUsersLoading] = useState(true);\n  const [unblockingUserId, setUnblockingUserId] = useState(null);
   const [reviewProfile, setReviewProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [salesStats, setSalesStats] = useState({ total_sales: 0, total_revenue: 0, total_purchases: 0, total_spent: 0 });
@@ -83,6 +83,10 @@ const Profile = () => {
     api.get('/users/saved-searches')
       .then((response) => setSavedSearches(response.data.savedSearches || []))
       .catch(() => toast.error(t('savedSearch.load_failed')));
+    api.get(`/users/${user.id}/blocked`)
+      .then((response) => setBlockedUsers(response.data.blockedUsers || []))
+      .catch(() => toast.error('Could not load blocked users.'))
+      .finally(() => setBlockedUsersLoading(false));
     api.get(`/users/${user.id}/sales-stats`)
       .then((response) => setSalesStats(response.data))
       .catch(() => {})
@@ -120,6 +124,19 @@ const Profile = () => {
       location_visible: user?.location_visible !== 0,
     });
     setEditing(false);
+  };
+
+  const unblockUser = async (blockedUser) => {
+    setUnblockingUserId(blockedUser.id);
+    try {
+      await api.delete(`/users/${encodeURIComponent(blockedUser.id)}/block`);
+      setBlockedUsers((current) => current.filter((entry) => entry.id !== blockedUser.id));
+      toast.success(`${blockedUser.name} has been unblocked.`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not unblock this user.');
+    } finally {
+      setUnblockingUserId(null);
+    }
   };
 
   const removeSavedSearch = async (id) => {
@@ -580,6 +597,44 @@ const Profile = () => {
             <button type="button" onClick={logout} className="mt-2 w-full rounded-xl border-t border-gray-100 py-3 text-sm font-semibold text-red-600 hover:bg-red-50">
               {t('profile.sign_out')}
             </button>
+          </section>
+          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <h2 className="mb-3 flex items-center gap-2 font-bold text-gray-900">
+              <Ban size={18} className="text-red-600" /> Blocked users
+            </h2>
+            {blockedUsersLoading ? (
+              <div className="h-12 animate-pulse rounded-lg bg-gray-100" />
+            ) : blockedUsers.length === 0 ? (
+              <p className="text-sm text-gray-500">You haven't blocked anyone.</p>
+            ) : (
+              <ul className="space-y-3">
+                {blockedUsers.map((blockedUser) => (
+                  <li key={blockedUser.id} className="flex items-center gap-3">
+                    <Link to={`/users/${blockedUser.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                      {blockedUser.avatar ? (
+                        <img src={blockedUser.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-600">
+                          {blockedUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-gray-900">{blockedUser.name}</span>
+                        {blockedUser.location && <span className="block truncate text-xs text-gray-500">{blockedUser.location}</span>}
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => unblockUser(blockedUser)}
+                      disabled={unblockingUserId === blockedUser.id}
+                      className="shrink-0 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50"
+                    >
+                      {unblockingUserId === blockedUser.id ? 'Please wait…' : 'Unblock'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
           <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-gray-900">
