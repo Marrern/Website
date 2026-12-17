@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const router = express.Router();
 require('../middleware/wrapAsyncRoutes')(router);
 const Message = require('../models/Message');
@@ -18,6 +20,88 @@ function sendWorkflowError(res, error) {
   console.error(error);
   return res.status(500).json({ message: 'Server error' });
 }
+
+
+// Presence heartbeat: a user is online while their last heartbeat is within two minutes.
+router.post('/presence', authMiddleware, async (req, res) => {
+  await db.prepare(`INSERT INTO message_presence (user_id, last_seen) VALUES (?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen`).run(req.user.id, Date.now());
+  res.json({ ok: true, last_seen: Date.now() });
+});
+
+router.get('/presence/:userId', authMiddleware, async (req, res) => {
+  const participant = await db.prepare(`SELECT 1 FROM conversations
+    WHERE (buyer_id = ? AND seller_id = ?) OR (seller_id = ? AND buyer_id = ?) LIMIT 1`)
+    .get(req.user.id, req.params.userId, req.user.id, req.params.userId);
+  if (!participant) return res.status(404).json({ message: 'Conversation not found' });
+  const presence = await db.prepare('SELECT last_seen FROM message_presence WHERE user_id = ?').get(req.params.userId);
+  const lastSeen = Number(presence?.last_seen || 0);
+  res.json({ is_online: lastSeen > Date.now() - 120000, last_seen: lastSeen || null });
+});
+
+router.post('/typing', authMiddleware, async (req, res) => {
+  const { listing_id, other_user_id, is_typing } = req.body || {};
+  if (!listing_id || !other_user_id) return res.status(400).json({ message: 'Conversation details are required' });
+  const listing = await Listing.findById(listing_id);
+  if (!listing) return res.status(404).json({ message: 'Listing not found' });
+  const buyerId = req.user.id === listing.seller_id ? other_user_id : req.user.id;
+  const sellerId = listing.seller_id;
+  if (req.user.id !== buyerId && req.user.id !== sellerId) return res.status(403).json({ message: 'Not a conversation participant' });
+  const conversation = await Message.findConversationByListing(listing_id, buyerId, sellerId);
+  if (!conversation || (other_user_id !== buyerId && other_user_id !== sellerId) || other_user_id === req.user.id) {
+    return res.status(404).json({ message: 'Conversation not found' });
+  }
+  const expiry = is_typing ? Date.now() + 6000 : 0;
+  await db.prepare(`INSERT INTO message_typing (conversation_id, user_id, expires_at) VALUES (?, ?, ?)
+    ON CONFLICT(conversation_id, user_id) DO UPDATE SET expires_at = excluded.expires_at`)
+    .run(conversation.id, req.user.id, expiry);
+  res.json({ ok: true });
+});
+
+router.get('/typing', authMiddleware, async (req, res) => {
+  const { listing_id, other_user_id } = req.query;
+  if (!listing_id || !other_user_id) return res.status(400).json({ message: 'Conversation details are required' });
+  const listing = await Listing.findById(listing_id);
+  if (!listing) return res.status(404).json({ message: 'Listing not found' });
+  const buyerId = req.user.id === listing.seller_id ? other_user_id : req.user.id;
+  const conversation = await Message.findConversationByListing(listing_id, buyerId, listing.seller_id);
+  if (!conversation || other_user_id === req.user.id) return res.status(404).json({ message: 'Conversation not found' });
+  const row = await db.prepare('SELECT expires_at FROM message_typing WHERE conversation_id = ? AND user_id = ?').get(conversation.id, other_user_id);
+  res.json({ is_typing: Number(row?.expires_at || 0) > Date.now() });
+});
+
+// Upload one image to the server's persistent uploads directory. Only image formats are accepted.
+router.post('/attachments', authMiddleware, async (req, res) => {
+  try {
+    const { listing_id, receiver_id, image } = req.body || {};
+    if (!listing_id || !receiver_id || typeof image !== 'string') {
+      return res.status(400).json({ message: 'Conversation and image are required' });
+    }
+    const listing = await Listing.findById(listing_id);
+    if (!listing || receiver_id === req.user.id || (req.user.id !== listing.seller_id && receiver_id !== listing.seller_id)) {
+      return res.status(403).json({ message: 'Invalid conversation' });
+    }
+    const buyerId = req.user.id === listing.seller_id ? receiver_id : req.user.id;
+    if (!await Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+    const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(image);
+    if (!match) return res.status(400).json({ message: 'Choose a JPG, PNG, WEBP or GIF image.' });
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ message: 'Images must be 5 MB or smaller.' });
+    }
+    const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[match[1]];
+    const filename = require('uuid').v4() + '.' + extension;
+    const directory = path.join(process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(__dirname, '../../uploads'), 'messages');
+    await fs.promises.mkdir(directory, { recursive: true });
+    await fs.promises.writeFile(path.join(directory, filename), buffer, { flag: 'wx' });
+    res.status(201).json({ attachment_url: `${req.protocol}://${req.get('host')}/uploads/messages/${filename}` });
+  } catch (error) {
+    console.error('Message attachment upload failed:', error);
+    res.status(500).json({ message: 'Could not upload image' });
+  }
+});
 
 // Create or return the buyer's conversation for a listing.
 router.post('/conversations', authMiddleware, auditLogMiddleware, async (req, res) => {
@@ -87,9 +171,9 @@ router.post('/:messageId/report', authMiddleware, async (req, res) => {
 // Send a message
 router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
-    const { listing_id, receiver_id, content } = req.body;
+    const { listing_id, receiver_id, content, attachment_url } = req.body;
 
-    if (!listing_id || !receiver_id || typeof content !== 'string') {
+    if (!listing_id || !receiver_id || (typeof content !== 'string') || (attachment_url !== undefined && typeof attachment_url !== 'string')) {
       return res.status(400).json({ message: 'listing_id, receiver_id, and content are required' });
     }
 
@@ -113,13 +197,13 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (!await Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
-    if (!content.trim()) {
+    if (!content.trim() && !attachment_url) {
       return res.status(400).json({ message: 'Message content cannot be empty' });
     }
 
     const id = require('uuid').v4();
     const message = await runTransaction(async () => {
-      const created = await Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content });
+      const created = await Message.create({ id, listing_id, sender_id: req.user.id, receiver_id, content: content.trim(), attachment_url: attachment_url || null });
       await UserNotification.create({
         userId: receiver_id,
         type: 'message',
@@ -161,9 +245,11 @@ router.get('/conversation/:listingId', authMiddleware, async (req, res) => {
     }
 
     if (req.query.afterMessageId) {
-      const messages = Message.findMessagesAfter(
+      const messages = await Message.findMessagesAfter(
         listingId, req.user.id, otherUserId, req.query.afterMessageId
       );
+      await db.prepare('UPDATE messages SET is_read = 1 WHERE listing_id = ? AND sender_id = ? AND receiver_id = ? AND is_read = 0')
+        .run(listingId, otherUserId, req.user.id);
       return res.json({ messages });
     }
 
@@ -176,6 +262,8 @@ router.get('/conversation/:listingId', authMiddleware, async (req, res) => {
       Message.findConversation(listingId, req.user.id, otherUserId),
       Sale.conversationState(listingId, buyerId, listing.seller_id),
     ]);
+    await db.prepare('UPDATE messages SET is_read = 1 WHERE listing_id = ? AND sender_id = ? AND receiver_id = ? AND is_read = 0')
+      .run(listingId, otherUserId, req.user.id);
     res.json({ messages, ...workflow });
   } catch (error) {
     console.error(error);
