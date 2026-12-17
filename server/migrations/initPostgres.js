@@ -91,11 +91,24 @@ const statements = [
     sender_id TEXT NOT NULL REFERENCES users(id),
     receiver_id TEXT NOT NULL REFERENCES users(id),
     content TEXT NOT NULL,
+    attachment_url TEXT,
     is_read INTEGER DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
   )`,
   `CREATE INDEX IF NOT EXISTS idx_messages_listing_created ON messages(listing_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_messages_receiver_unread ON messages(receiver_id, is_read)`,
+
+  `CREATE TABLE IF NOT EXISTS message_presence (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    last_seen BIGINT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS message_typing (
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at BIGINT NOT NULL,
+    PRIMARY KEY (conversation_id, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)`,
 
   `CREATE TABLE IF NOT EXISTS favorites (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
