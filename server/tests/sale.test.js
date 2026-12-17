@@ -41,6 +41,7 @@ after(() => {
 test('offers require seller acceptance, mutual completion, and seller-first reviews', async () => {
   db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('buyer', 'Buyer');
   db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('seller', 'Seller');
+  db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('other', 'Other');
   db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing', 'Lamp', 'seller');
   db.sync.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
     .run('conversation', 'listing', 'buyer', 'seller');
