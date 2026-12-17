@@ -2,7 +2,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Award, Building2, Car, Briefcase, Home, Laptop, Wrench, Dumbbell,
+  ArrowRight, Award, MailCheck, ShoppingBag, Building2, Car, Briefcase, Home, Laptop, Wrench, Dumbbell,
   ShieldCheck, MapPin, Zap, Star, Users, Lock, MessageCircle, CheckCircle,
   TrendingUp, Globe, Smartphone, Layers, Tag, BarChart2, Heart, Clock
 } from 'lucide-react';
@@ -302,6 +302,56 @@ const About = () => {
                   </div>
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Seller verification levels */}
+        <section className="py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white to-emerald-50/50">
+          <div className="mx-auto max-w-6xl">
+            <header className="mx-auto mb-12 max-w-3xl text-center">
+              <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-maltablue/10 px-4 py-2 text-sm font-semibold text-maltablue"><ShieldCheck size={16} /> The Suq Trust System</span>
+              <h2 className="mb-4 text-3xl font-bold text-gray-900 lg:text-4xl">Two badges. Two different meanings.</h2>
+              <p className="text-lg leading-relaxed text-gray-600">Email verification confirms account ownership. Trusted Seller recognises people who consistently complete great transactions on Suq.</p>
+            </header>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <article className="rounded-3xl border border-blue-200 bg-white p-7 shadow-sm">
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700"><CheckCircle size={30} /></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">Level 1</p><h3 className="text-2xl font-bold text-gray-900">Email Verified</h3></div>
+                </div>
+                <p className="mb-5 text-gray-600">A basic account security check. The member has confirmed they can access the email address linked to their Suq account.</p>
+                <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950"><strong>How to get it</strong><p className="mt-1">Open the verification email from Suq and follow the confirmation link. Google sign-ins with a verified email are recognised too.</p></div>
+                <p className="mt-4 text-xs text-gray-500">This badge does not mean Suq has checked a seller's identity, products or transaction history.</p>
+              </article>
+
+              <article className="rounded-3xl border border-emerald-200 bg-white p-7 shadow-sm">
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><Award size={30} /></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Level 2</p><h3 className="text-2xl font-bold text-gray-900">Trusted Seller</h3></div>
+                </div>
+                <p className="mb-5 text-gray-600">An earned recognition automatically awarded when a seller demonstrates a consistent record of successful transactions.</p>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><CheckCircle size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">At least 5 completed sales on Suq</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><Star size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">At least 5 buyer reviews, averaging 4.8/5 or higher</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><Clock size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">Account has been active for at least 30 days</span></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3"><ShieldCheck size={19} className="shrink-0 text-emerald-600" /><span className="text-sm font-medium text-gray-800">Account is in good standing and not suspended</span></div>
+                </div>
+                <p className="mt-4 text-xs text-gray-500">Suq checks these conditions automatically. The badge can be removed if the account no longer meets the standards.</p>
+              </article>
+            </div>
+
+            <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-6 text-center">
+              <p className="font-semibold text-gray-900">The journey to becoming a Trusted Seller</p>
+              <div className="mt-5 grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+                <div className="rounded-xl bg-gray-50 p-4"><MailCheck size={25} className="mx-auto mb-2 text-blue-600" /><p className="text-sm font-semibold text-gray-900">Verify email</p><p className="mt-1 text-xs text-gray-500">Secure your account</p></div>
+                <ArrowRight className="mx-auto hidden text-gray-300 sm:block" />
+                <div className="rounded-xl bg-gray-50 p-4"><ShoppingBag size={25} className="mx-auto mb-2 text-maltablue" /><p className="text-sm font-semibold text-gray-900">Complete sales</p><p className="mt-1 text-xs text-gray-500">Build a proven history</p></div>
+                <ArrowRight className="mx-auto hidden text-gray-300 sm:block" />
+                <div className="rounded-xl bg-emerald-50 p-4"><Award size={25} className="mx-auto mb-2 text-emerald-600" /><p className="text-sm font-semibold text-emerald-900">Earn Trusted Seller</p><p className="mt-1 text-xs text-emerald-700">Meet every requirement</p></div>
+              </div>
+              <p className="mt-4 text-xs text-gray-500">Badges are signals of account and marketplace activity, not a guarantee of any transaction.</p>
             </div>
           </div>
         </section>
