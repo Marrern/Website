@@ -24,7 +24,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
           <div>
             <div className="mb-4 inline-flex rounded-lg bg-white px-2 py-1.5">
-              <img src="/suq-logo.webp" alt="SUQ" className="h-10 w-auto max-w-[150px] object-contain" />
+              <img src="/suq-logo.svg" alt="SUQ" className="h-10 w-auto max-w-[150px] object-contain" />
             </div>
             <p className="max-w-xs text-sm text-emerald-50/80">{t('footer.about')}</p>
           </div>
