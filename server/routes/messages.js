@@ -327,6 +327,15 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
   }
 });
 
+router.delete('/offers/:offerId', authMiddleware, auditLogMiddleware, async (req, res) => {
+  try {
+    const result = await Sale.withdrawOffer(req.params.offerId, req.user.id);
+    return res.json(result);
+  } catch (error) {
+    return sendWorkflowError(res, error);
+  }
+});
+
 router.put('/offers/:offerId/respond', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const { action } = req.body;

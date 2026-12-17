@@ -130,6 +130,20 @@ class Sale {
     return create();
   }
 
+  static withdrawOffer(offerId, buyerId) {
+    const withdraw = db.sync.transaction(() => {
+      const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
+      if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
+      if (offer.buyer_id !== buyerId) throw Object.assign(new Error('Only the buyer who made this offer can withdraw it'), { status: 403 });
+      if (offer.status !== 'pending') throw Object.assign(new Error('Only pending offers can be withdrawn'), { status: 409 });
+      const openSale = db.sync.prepare("SELECT id FROM sales WHERE offer_id = ? AND status = 'awaiting_confirmation'").get(offerId);
+      if (openSale) throw Object.assign(new Error('This offer is already part of a purchase'), { status: 409 });
+      db.sync.prepare("DELETE FROM offers WHERE id = ? AND status = 'pending'").run(offerId);
+      return { withdrawn: true, offer_id: offerId };
+    });
+    return withdraw();
+  }
+
   static respondToOffer(offerId, sellerId, action) {
     const respond = db.sync.transaction(() => {
       const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
