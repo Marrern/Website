@@ -88,6 +88,11 @@ const ListingCard = ({ listing }) => {
             ].filter(Boolean).join(' / ')}
           </div>
         )}
+        {listing.status === 'reserved' && (
+          <div className="absolute bottom-2 left-2 rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-bold text-amber-900 shadow-sm">
+            {t('listing.reserved')}
+          </div>
+        )}
         <div className="absolute bottom-2 right-2 rounded-md bg-black/65 px-2 py-1 text-xs font-medium text-white">
           {condition}
         </div>
