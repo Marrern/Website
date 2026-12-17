@@ -669,7 +669,45 @@ router.get('/user/my-listings', authMiddleware, async (req, res) => {
   try {
     const { page, limit } = req.query;
     const listings = await Listing.findBySeller(req.user.id, { page, limit });
-    res.json({ listings });
+    const listingIds = listings.map((listing) => listing.id);
+
+    if (listingIds.length) {
+      const placeholders = listingIds.map(() => '?').join(', ');
+      const [favoriteRows, inquiryRows] = await Promise.all([
+        db.prepare(`
+          SELECT listing_id, COUNT(*) AS favorite_count
+          FROM favorites
+          WHERE listing_id IN (${placeholders})
+          GROUP BY listing_id
+        `).all(...listingIds),
+        db.prepare(`
+          SELECT listing_id, COUNT(*) AS inquiry_count
+          FROM conversations
+          WHERE seller_id = ? AND listing_id IN (${placeholders})
+          GROUP BY listing_id
+        `).all(req.user.id, ...listingIds),
+      ]);
+      const favoritesByListing = new Map(favoriteRows.map((row) => [row.listing_id, Number(row.favorite_count) || 0]));
+      const inquiriesByListing = new Map(inquiryRows.map((row) => [row.listing_id, Number(row.inquiry_count) || 0]));
+      listings.forEach((listing) => {
+        listing.favorite_count = favoritesByListing.get(listing.id) || 0;
+        listing.inquiry_count = inquiriesByListing.get(listing.id) || 0;
+      });
+    } else {
+      listings.forEach((listing) => {
+        listing.favorite_count = 0;
+        listing.inquiry_count = 0;
+      });
+    }
+
+    const overview = {
+      total_listings: listings.length,
+      active_listings: listings.filter((listing) => listing.status === 'active').length,
+      total_views: listings.reduce((sum, listing) => sum + (Number(listing.views) || 0), 0),
+      total_favorites: listings.reduce((sum, listing) => sum + listing.favorite_count, 0),
+      total_inquiries: listings.reduce((sum, listing) => sum + listing.inquiry_count, 0),
+    };
+    res.json({ listings, overview });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
