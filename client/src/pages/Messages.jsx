@@ -164,7 +164,10 @@ const Messages = () => {
           const incremental = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&afterMessageId=${encodeURIComponent(lastMessageIdRef.current)}`);
           const newMessages = incremental.data.messages || [];
           if (newMessages.length) {
-            setMessages((currentMessages) => [...currentMessages, ...newMessages]);
+            setMessages((currentMessages) => {
+              const existingIds = new Set(currentMessages.map((message) => message.id));
+              return [...currentMessages, ...newMessages.filter((message) => !existingIds.has(message.id))];
+            });
             lastMessageIdRef.current = newMessages[newMessages.length - 1].id;
           }
         } else {
