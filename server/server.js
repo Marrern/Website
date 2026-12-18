@@ -219,6 +219,8 @@ async function initializeDatabase() {
     await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ').run();
     await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_reason TEXT').run();
     await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_details TEXT').run();
+    await db.prepare('ALTER TABLE listings ADD COLUMN IF NOT EXISTS sold_at TIMESTAMPTZ').run();
+    await db.prepare("UPDATE listings SET sold_at = COALESCE(updated_at, created_at) WHERE status = 'sold' AND sold_at IS NULL").run();
     // Existing Supabase databases retain the original two-state CHECK constraint.
     // Replace it explicitly so the cancellation workflow can persist status='cancelled'.
     await db.prepare('ALTER TABLE sales DROP CONSTRAINT IF EXISTS sales_status_check').run();
