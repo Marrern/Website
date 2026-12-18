@@ -29,6 +29,15 @@ db.sync.exec(`
     buyer_id TEXT NOT NULL REFERENCES users(id),
     seller_id TEXT NOT NULL REFERENCES users(id)
   );
+  CREATE TABLE user_notifications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    actor_id TEXT,
+    target_type TEXT,
+    target_id TEXT,
+    data TEXT NOT NULL
+  );
 `);
 Sale.createTables();
 
@@ -109,7 +118,6 @@ test('offers require seller acceptance, mutual completion, and seller-first revi
 });
 
 test('declined offers cannot be accepted and only participants can offer', () => {
-  db.sync.prepare('INSERT INTO users (id, name) VALUES (?, ?)').run('other', 'Other');
   db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)').run('listing-2', 'Chair', 'seller');
   db.sync.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
     .run('conversation-2', 'listing-2', 'buyer', 'seller');
@@ -126,4 +134,35 @@ test('declined offers cannot be accepted and only participants can offer', () =>
   });
   assert.equal(Sale.respondToOffer(offer.id, 'seller', 'decline').offer.status, 'declined');
   assert.throws(() => Sale.respondToOffer(offer.id, 'seller', 'accept'), { status: 409 });
+});
+
+
+test('seller counter-offers are saved and can be accepted by the buyer', async () => {
+  db.sync.prepare('INSERT INTO listings (id, title, seller_id) VALUES (?, ?, ?)')
+    .run('listing-counter', 'Desk', 'seller');
+  db.sync.prepare('INSERT INTO conversations (id, listing_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)')
+    .run('conversation-counter', 'listing-counter', 'buyer', 'seller');
+
+  const original = Sale.createOffer({
+    listingId: 'listing-counter',
+    buyerId: 'buyer',
+    sellerId: 'seller',
+    amount: 20,
+  });
+  const counter = await Sale.counterOffer(original.id, 'seller', 25);
+
+  assert.equal(db.sync.prepare('SELECT status FROM offers WHERE id = ?').get(original.id).status, 'declined');
+  assert.equal(counter.status, 'pending');
+  assert.equal(counter.created_by, 'seller');
+  assert.equal(counter.amount, 25);
+
+  const notification = db.sync.prepare('SELECT * FROM user_notifications WHERE user_id = ?').get('buyer');
+  assert.ok(notification);
+  assert.equal(JSON.parse(notification.data).counter_offer, true);
+  assert.equal(JSON.parse(notification.data).amount, 25);
+
+  const accepted = Sale.respondToOffer(counter.id, 'buyer', 'accept');
+  assert.equal(accepted.offer.status, 'accepted');
+  assert.equal(accepted.sale.status, 'awaiting_confirmation');
+  assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('listing-counter').status, 'reserved');
 });
