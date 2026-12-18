@@ -269,13 +269,15 @@ const ListingDetail = () => {
             className="h-full w-full object-contain"
           />
         </button>
-        <FavoriteButton listing={listing} />
-        <ShareButton
-          title={listing.title}
-          text={`${listing.title} on SUQ Malta`}
-          url={canonicalUrl}
-          className="absolute right-16 top-3 z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-semibold text-gray-800 shadow-md"
-        />
+        <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+          <ShareButton
+            title={listing.title}
+            text={`${listing.title} on SUQ Malta`}
+            url={canonicalUrl}
+            className="relative inline-flex h-10 items-center justify-center gap-2 rounded-full bg-white/95 px-4 text-sm font-semibold text-gray-800 shadow-md transition hover:bg-white"
+          />
+          <FavoriteButton listing={listing} className="relative right-auto top-auto z-auto h-10 w-10 shrink-0" />
+        </div>
         {listing.images && listing.images.length > 1 && (
           <div className="absolute bottom-4 left-4 flex gap-2">
             {listing.images.slice(0, 4).map((img, i) => (
