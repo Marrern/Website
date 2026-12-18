@@ -49,6 +49,9 @@ const Messages = () => {
   const [counterOfferAmount, setCounterOfferAmount] = useState('');
   const [offers, setOffers] = useState([]);
   const [sale, setSale] = useState(null);
+  const [showSaleCancellation, setShowSaleCancellation] = useState(false);
+  const [saleCancellationReason, setSaleCancellationReason] = useState('');
+  const [saleCancellationDetails, setSaleCancellationDetails] = useState('');
   const [reviews, setReviews] = useState([]);
   const [listingStatus, setListingStatus] = useState(null);
   const [purchaseInProgress, setPurchaseInProgress] = useState(false);
@@ -425,6 +428,29 @@ const Messages = () => {
       await loadConversations();
     } catch (error) {
       toast.error(error.response?.data?.message || t('messages.confirm_failed'));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
+  const cancelPurchase = async (event) => {
+    event.preventDefault();
+    if (!sale || !saleCancellationReason) return;
+    if (!window.confirm(t('messages.cancel_sale_confirm'))) return;
+    setWorkflowLoading(true);
+    try {
+      await api.put(`/messages/sales/${sale.id}/cancel`, {
+        reason: saleCancellationReason,
+        details: saleCancellationDetails,
+      });
+      setShowSaleCancellation(false);
+      setSaleCancellationReason('');
+      setSaleCancellationDetails('');
+      await refreshWorkflow();
+      await loadConversations();
+      toast.success(t('messages.sale_cancelled'));
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('messages.cancel_sale_failed'));
     } finally {
       setWorkflowLoading(false);
     }
@@ -861,6 +887,64 @@ const Messages = () => {
                       >
                         {t('messages.confirm_purchase')}
                       </button>
+                    )}
+                    {sale.status === 'awaiting_confirmation' && (
+                      <div className="space-y-2">
+                        {!showSaleCancellation ? (
+                          <button
+                            type="button"
+                            onClick={() => setShowSaleCancellation(true)}
+                            disabled={workflowLoading}
+                            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                          >
+                            {t('messages.cancel_sale')}
+                          </button>
+                        ) : (
+                          <form onSubmit={cancelPurchase} className="space-y-3 rounded-lg border border-red-200 bg-white p-3">
+                            <label className="block text-sm font-medium text-gray-800" htmlFor="sale-cancellation-reason">
+                              {t('messages.cancel_sale_reason')}
+                            </label>
+                            <select
+                              id="sale-cancellation-reason"
+                              required
+                              value={saleCancellationReason}
+                              onChange={(event) => setSaleCancellationReason(event.target.value)}
+                              className="input w-full"
+                              disabled={workflowLoading}
+                            >
+                              <option value="">{t('messages.choose_cancel_reason')}</option>
+                              <option value="buyer_no_show">{t('messages.cancel_reason_buyer_no_show')}</option>
+                              <option value="seller_no_show">{t('messages.cancel_reason_seller_no_show')}</option>
+                              <option value="buyer_cancelled">{t('messages.cancel_reason_buyer_changed_mind')}</option>
+                              <option value="seller_cancelled">{t('messages.cancel_reason_seller_changed_mind')}</option>
+                              <option value="item_unavailable">{t('messages.cancel_reason_item_unavailable')}</option>
+                              <option value="item_damaged">{t('messages.cancel_reason_item_damaged')}</option>
+                              <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
+                              <option value="other">{t('messages.cancel_reason_other')}</option>
+                            </select>
+                            {saleCancellationReason === 'other' && (
+                              <textarea
+                                value={saleCancellationDetails}
+                                onChange={(event) => setSaleCancellationDetails(event.target.value)}
+                                maxLength={500}
+                                required
+                                rows={3}
+                                placeholder={t('messages.cancel_reason_details')}
+                                className="input w-full"
+                                disabled={workflowLoading}
+                              />
+                            )}
+                            <div className="flex flex-wrap gap-2">
+                              <button type="submit" disabled={workflowLoading || !saleCancellationReason || (saleCancellationReason === 'other' && !saleCancellationDetails.trim())} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                                {t('messages.confirm_cancel_sale')}
+                              </button>
+                              <button type="button" onClick={() => { setShowSaleCancellation(false); setSaleCancellationReason(''); setSaleCancellationDetails(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700">
+                                {t('common.cancel')}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
                     )}
                   </>
                 )}
