@@ -100,13 +100,16 @@ function registerPostgresSocial() {
     return { offer: await get('SELECT * FROM offers WHERE id=?',offerId), sale: await get('SELECT * FROM sales WHERE id=?',saleId) };
   });
   Sale.cancelPurchase = (saleId,userId,reason,details='') => db.transaction(async () => {
-    const allowed = ['buyer_no_show','seller_no_show','buyer_cancelled','seller_cancelled','item_unavailable','item_damaged','handover_payment_issue','other'];
-    if (!allowed.includes(reason)) throw fail('Choose a valid cancellation reason',400);
-    if (reason === 'other' && (!details || !details.trim())) throw fail('Please explain the cancellation reason',400);
+    const buyerReasons = ['seller_no_show','seller_cancelled','item_unavailable','item_damaged','handover_payment_issue','other'];
+    const sellerReasons = ['buyer_no_show','buyer_cancelled','handover_payment_issue','other'];
+    if (!buyerReasons.includes(reason) && !sellerReasons.includes(reason)) throw fail('Choose a valid cancellation reason',400);
     if (typeof details !== 'string' || details.trim().length > 500) throw fail('Cancellation details must be 500 characters or fewer',400);
     const sale = await get('SELECT * FROM sales WHERE id=? FOR UPDATE',saleId);
     if (!sale) throw fail('Sale not found',404);
     if (userId !== sale.buyer_id && userId !== sale.seller_id) throw fail('You are not part of this sale',403);
+    const permittedReasons = userId === sale.buyer_id ? buyerReasons : sellerReasons;
+    if (!permittedReasons.includes(reason)) throw fail('This cancellation reason is not available to your role',403);
+    if (reason === 'other' && (!details || !details.trim())) throw fail('Please explain the cancellation reason',400);
     if (sale.status !== 'awaiting_confirmation') throw fail('Only purchases awaiting confirmation can be cancelled',409);
     await run("UPDATE sales SET status='cancelled',cancelled_by=?,cancelled_at=CURRENT_TIMESTAMP,cancellation_reason=?,cancellation_details=? WHERE id=? AND status='awaiting_confirmation'",userId,reason,details.trim(),saleId);
     await run("UPDATE listings SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='reserved'",sale.listing_id);
