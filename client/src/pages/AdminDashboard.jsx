@@ -232,7 +232,7 @@ const AdminDashboard = () => {
   const getAuditSeverity = (entry) => {
     const action = String(entry.action || '').toLowerCase();
     if (/(role_changed|grant_admin|revoke_admin|permission|security|account_takeover)/.test(action)) return 'critical';
-    if (/(suspend|remove_listing|delete|ban|revoke_trusted|report_actioned|admin\\.user_updated|admin\\.listing_status_changed)/.test(action)) return 'high';
+    if (/(suspend|remove_listing|delete|ban|revoke_trusted|report_actioned|admin\.user_updated|admin\.listing_status_changed)/.test(action)) return 'high';
     if (/(report|listing\.|profile\.|admin\.|offer\.|sale\.|conversation\.)/.test(action)) return 'medium';
     return 'low';
   };
