@@ -20,6 +20,7 @@ const CATEGORIES = [
   { name: 'Services', slug: 'services', icon: '🔧', image: '/images/listings/services.jpg' },
   { name: 'Pets & Accessories', slug: 'pets-accessories', icon: '🐾', image: 'https://images.pexels.com/photos/16395147/pexels-photo-16395147.jpeg?auto=compress&cs=tinysrgb&w=320&h=320&fit=crop' },
   { name: 'Hobbies & Sports', slug: 'hobbies-sports', icon: '⚽', image: '/images/listings/hobbies.jpg' },
+  { name: 'Baby & Kids', slug: 'baby-kids', icon: '🧸', image: 'https://images.pexels.com/photos/3662667/pexels-photo-3662667.jpeg?auto=compress&cs=tinysrgb&w=320&h=320&fit=crop' },
 ];
 
 const Home = () => {
