@@ -138,7 +138,7 @@ const Home = () => {
             limit: 8,
             latitude: nearbyCoordinates.latitude,
             longitude: nearbyCoordinates.longitude,
-            radius: 25,
+            radius: 5,
           } });
         } else if (user?.location) {
           try {
@@ -146,7 +146,7 @@ const Home = () => {
               sort: 'distance',
               limit: 8,
               location: user.location,
-              radius: 25,
+              radius: 5,
             } });
           } catch (error) {
             if (error.response?.status !== 400) throw error;
