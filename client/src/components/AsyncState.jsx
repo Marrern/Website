@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { AlertCircle, Inbox, RefreshCw, Search, WifiOff } from 'lucide-react';
+import { AlertCircle, Inbox, RefreshCw, WifiOff } from 'lucide-react';
 
 export function EmptyState({
   icon: Icon = Inbox,
@@ -61,3 +60,5 @@ export function InlineLoadError({ message = 'Something went wrong.', onRetry }) 
     </div>
   );
 }
+
+export function NotificationsSkeleton({ count = 5 }) { return <div role="status" aria-label="Loading notifications" className="space-y-3">{Array.from({ length: count }, (_, i) => <div key={i} className="flex gap-3 rounded-2xl border border-gray-100 p-4"><div className="h-10 w-10 animate-pulse rounded-full bg-gray-100"/><div className="flex-1 space-y-2"><div className="h-4 w-3/5 animate-pulse rounded bg-gray-100"/><div className="h-3 w-full animate-pulse rounded bg-gray-100"/><div className="h-3 w-1/4 animate-pulse rounded bg-gray-100"/></div></div>)}</div>; }
