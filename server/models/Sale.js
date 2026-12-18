@@ -105,7 +105,10 @@ class Sale {
     };
   }
 
-  static createOffer({ listingId, buyerId, sellerId, amount }) {
+  static createOffer({ listingId, buyerId, sellerId, amount, createdBy = buyerId }) {
+    if (createdBy !== buyerId && createdBy !== sellerId) {
+      throw Object.assign(new Error('Invalid offer creator'), { status: 403 });
+    }
     const create = db.sync.transaction(() => {
       const listing = db.sync.prepare('SELECT seller_id, status FROM listings WHERE id = ?').get(listingId);
       if (!listing) throw Object.assign(new Error('Listing not found'), { status: 404 });
@@ -133,7 +136,7 @@ class Sale {
       db.sync.prepare(`
         INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(id, listingId, buyerId, sellerId, amount, buyerId, eventTimestamp(), eventTimestamp());
+      `).run(id, listingId, buyerId, sellerId, amount, createdBy, eventTimestamp(), eventTimestamp());
       return db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(id);
     });
     return create();
@@ -194,7 +197,7 @@ class Sale {
     const withdraw = db.sync.transaction(() => {
       const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
       if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
-      if (offer.buyer_id !== buyerId || (offer.created_by || offer.buyer_id) !== buyerId) throw Object.assign(new Error('Only the buyer can withdraw their own offer'), { status: 403 });
+      if ((offer.created_by || offer.buyer_id) !== buyerId) throw Object.assign(new Error('Only the person who created this offer can withdraw it'), { status: 403 });
       if (offer.status !== 'pending') throw Object.assign(new Error('Only pending offers can be withdrawn'), { status: 409 });
       const openSale = db.sync.prepare("SELECT id FROM sales WHERE offer_id = ? AND status = 'awaiting_confirmation'").get(offerId);
       if (openSale) throw Object.assign(new Error('This offer is already part of a purchase'), { status: 409 });
