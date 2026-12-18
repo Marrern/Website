@@ -7,6 +7,7 @@ import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import CategoryCard from '../components/CategoryCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
+import { EmptyState, ErrorState } from '../components/AsyncState';
 import { ArrowRight, Search, ShieldCheck, MessageCircle, Users, Sparkles, Eye, MapPin, LocateFixed } from 'lucide-react';
 
 const RECENTLY_VIEWED_KEY = 'suq_recently_viewed';
@@ -33,7 +34,7 @@ const uniqueListings = (items) => {
   });
 };
 
-const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, emptyText, to = '/search', t, action, notice }) => (
+const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, emptyText, to = '/search', t, action, notice, error = false }) => (
   <section aria-labelledby={id} className="min-w-0">
     <div className="mb-4 flex items-end justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
@@ -50,7 +51,7 @@ const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, empty
       <div className="flex gap-3 overflow-hidden pb-2">
         {[0, 1, 2].map((item) => <div key={item} className="h-[330px] w-[245px] shrink-0 animate-pulse rounded-2xl bg-gray-100" />)}
       </div>
-    ) : listings.length ? (
+    ) : error ? (<ErrorState title="Could not load this section" description="Please try again in a moment." onRetry={() => window.location.reload()} />) : listings.length ? (
       <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-3 [scrollbar-width:thin]">
         {listings.map((listing) => <div key={listing.id} className="w-[245px] shrink-0 snap-start sm:w-[260px]"><ListingCard listing={listing} /></div>)}
       </div>
@@ -316,7 +317,7 @@ const Home = () => {
           icon={MapPin}
           listings={popularVisible}
           loading={popularLoading}
-          emptyText={popularLoadError ? t('home.popular_load_error') : (nearbyCoordinates || user?.location ? t('home.popular_near_empty') : t('home.popular_empty'))}
+          emptyText={(nearbyCoordinates || user?.location ? t('home.popular_near_empty') : t('home.popular_empty'))} error={popularLoadError}
           action={{ label: nearbyCoordinates ? t('home.refresh_location') : t('home.use_location'), onClick: requestNearbyLocation, disabled: popularLoading }}
           notice={nearbyError}
           to="/search?sort=popular"
@@ -330,7 +331,7 @@ const Home = () => {
 
         <section aria-labelledby="recent-heading">
           <div className="mb-5 flex items-end justify-between gap-4"><div><p className="mb-1 text-sm font-medium text-gray-500">{t('home.recent_subtitle')}</p><h2 id="recent-heading" className="text-2xl font-semibold tracking-tight text-gray-900">{t('home.recent_title')}</h2></div><Link to="/search" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-maltablue hover:underline">{t('home.see_all')} <ArrowRight size={16} /></Link></div>
-          {loading ? <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" /> : loadError ? <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.load_error')}</p> : listings.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div> : <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.empty')}</p>}
+          {loading ? <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" /> : loadError ? <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.load_error')} </p> : listings.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div> : <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.empty')}</p>}
         </section>
 
         <section aria-labelledby="featured-heading">
