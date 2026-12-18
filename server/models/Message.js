@@ -109,16 +109,22 @@ class Message {
   }
 
   static findConversation(listingId, userId1, userId2, { page = 1, limit = 50 } = {}) {
+    // Fetch the newest page first, then display that page chronologically.
+    // This avoids making active chats load from the beginning of long histories.
     return db.sync.prepare(`
-      SELECT m.*, u.name as sender_name
-      FROM messages m
-      JOIN users u ON m.sender_id = u.id
-      WHERE m.listing_id = ? AND (
-        (m.sender_id = ? AND m.receiver_id = ?) OR
-        (m.sender_id = ? AND m.receiver_id = ?)
-      )
-      ORDER BY m.created_at ASC
-      LIMIT ? OFFSET ?
+      SELECT page_messages.*, sender.name as sender_name
+      FROM (
+        SELECT *
+        FROM messages
+        WHERE listing_id = ? AND (
+          (sender_id = ? AND receiver_id = ?) OR
+          (sender_id = ? AND receiver_id = ?)
+        )
+        ORDER BY created_at DESC, id DESC
+        LIMIT ? OFFSET ?
+      ) page_messages
+      JOIN users sender ON page_messages.sender_id = sender.id
+      ORDER BY page_messages.created_at ASC, page_messages.id ASC
     `).all(listingId, userId1, userId2, userId2, userId1, parseInt(limit), (parseInt(page) - 1) * parseInt(limit));
   }
 
