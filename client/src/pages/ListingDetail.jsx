@@ -432,10 +432,10 @@ const ListingDetail = () => {
             <div className="pt-6 border-t border-gray-100">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('listing.details')}</p>
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between text-gray-600">
-                  <span>{t('listing.category')}</span>
+                <div className="flex items-start justify-between gap-4 text-gray-600">
+                  <span className="shrink-0 whitespace-nowrap">{t('listing.category')}</span>
                   {listing.category_slug ? (
-                    <Link to={`/category/${listing.category_slug}`} className="font-medium text-maltablue hover:underline">
+                    <Link to={`/category/${listing.category_slug}`} className="min-w-0 text-right font-medium text-maltablue hover:underline">
                       {[
                         listing.parent_category_slug && categoryName(listing.parent_category_slug, listing.parent_category_name),
                         listing.category_slug && categoryName(listing.category_slug, listing.category_name),
