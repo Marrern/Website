@@ -237,8 +237,8 @@ const SearchPage = () => {
     };
     appliedFilterChips.push({ key: 'sort', label: sortLabels[appliedFilters.sort] || appliedFilters.sort });
   }
-  if (appliedFilters.minPrice) appliedFilterChips.push({ key: 'minPrice', label: `From €${appliedFilters.minPrice}` });
-  if (appliedFilters.maxPrice) appliedFilterChips.push({ key: 'maxPrice', label: `Up to €${appliedFilters.maxPrice}` });
+  if (appliedFilters.minPrice) appliedFilterChips.push({ key: 'minPrice', label: t('search.from_price', { price: appliedFilters.minPrice }) });
+  if (appliedFilters.maxPrice) appliedFilterChips.push({ key: 'maxPrice', label: t('search.to_price', { price: appliedFilters.maxPrice }) });
 
   return (
     <>
