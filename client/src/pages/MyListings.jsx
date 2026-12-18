@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { PageCardSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 
 const MetricCard = ({ icon: Icon, label, value, helper }) => (
   <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -31,6 +32,7 @@ const MyListings = () => {
   const [listings, setListings] = useState([]);
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const loadListings = () => api.get('/listings/user/my-listings')
     .then((res) => {
@@ -40,7 +42,7 @@ const MyListings = () => {
 
   useEffect(() => {
     loadListings()
-      .catch(() => toast.error(t('myListings.load_failed')))
+      .catch(() => { setLoadError(true); toast.error(t('myListings.load_failed')); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -138,7 +140,7 @@ const MyListings = () => {
         <span className="text-sm text-gray-500">{listings.length} listings</span>
       </div>
 
-      {listings.length === 0 ? (
+      {loadError ? (<ErrorState title="Your listings could not load" description={t('myListings.load_failed')} onRetry={() => { setLoading(true); setLoadError(false); loadListings().catch(() => setLoadError(true)).finally(() => setLoading(false)); }} />) : listings.length === 0 ? (
         <div className="py-16 text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
             <List size={32} className="text-gray-400" />
