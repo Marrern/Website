@@ -955,7 +955,7 @@ const Messages = () => {
                                 {t('messages.confirm_cancel_sale')}
                               </button>
                               <button type="button" onClick={() => { setShowSaleCancellation(false); setSaleCancellationReason(''); setSaleCancellationDetails(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700">
-                                {t('common.cancel')}
+                                {t('messages.cancel_sale_close')}
                               </button>
                             </div>
                           </form>
