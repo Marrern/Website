@@ -68,15 +68,28 @@ class AuditLog {
     `).all(limit);
   }
 
-  static saveReview({ auditLogId, status, notes, reviewerId }) {
-    const existing = db.sync.prepare('SELECT id FROM audit_log_reviews WHERE audit_log_id = ?').get(auditLogId);
-    if (!existing) {
-      db.sync.prepare("INSERT INTO audit_log_reviews (id, audit_log_id, status, assigned_to, notes, reviewed_by, reviewed_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? = 'resolved' THEN CURRENT_TIMESTAMP ELSE NULL END, CURRENT_TIMESTAMP)").run(uuidv4(), auditLogId, status, status === 'open' ? null : reviewerId, notes || null, status === 'resolved' ? reviewerId : null, status);
-    } else {
-      db.sync.prepare("UPDATE audit_log_reviews SET status = ?, assigned_to = CASE WHEN ? = 'open' THEN NULL ELSE ? END, notes = ?, reviewed_by = CASE WHEN ? = 'resolved' THEN ? ELSE reviewed_by END, reviewed_at = CASE WHEN ? = 'resolved' THEN CURRENT_TIMESTAMP WHEN ? = 'open' THEN NULL ELSE reviewed_at END, updated_at = CURRENT_TIMESTAMP WHERE audit_log_id = ?").run(status, status, reviewerId, notes || null, status, reviewerId, status, status, auditLogId);
-    }
-    return db.sync.prepare('SELECT r.status AS review_status, r.notes AS review_notes, r.assigned_to, assigned.name AS assigned_to_name, r.reviewed_by, reviewer.name AS reviewed_by_name, r.reviewed_at FROM audit_log_reviews r LEFT JOIN users assigned ON assigned.id = r.assigned_to LEFT JOIN users reviewer ON reviewer.id = r.reviewed_by WHERE r.audit_log_id = ?').get(auditLogId);
+  static async saveReview({ auditLogId, status, notes, reviewerId }) {
+    await db.prepare(`
+      INSERT INTO audit_log_reviews (id, audit_log_id, status, assigned_to, notes, reviewed_by, reviewed_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? = 'resolved' THEN CURRENT_TIMESTAMP ELSE NULL END, CURRENT_TIMESTAMP)
+      ON CONFLICT (audit_log_id) DO UPDATE SET
+        status = excluded.status,
+        assigned_to = CASE WHEN excluded.status = 'open' THEN NULL ELSE excluded.assigned_to END,
+        notes = excluded.notes,
+        reviewed_by = CASE WHEN excluded.status = 'resolved' THEN excluded.reviewed_by ELSE audit_log_reviews.reviewed_by END,
+        reviewed_at = CASE WHEN excluded.status = 'resolved' THEN CURRENT_TIMESTAMP WHEN excluded.status = 'open' THEN NULL ELSE audit_log_reviews.reviewed_at END,
+        updated_at = CURRENT_TIMESTAMP
+    `).run(uuidv4(), auditLogId, status, status === 'open' ? null : reviewerId, notes || null, status === 'resolved' ? reviewerId : null, status);
+    return db.prepare(`
+      SELECT r.status AS review_status, r.notes AS review_notes, r.assigned_to,
+             assigned.name AS assigned_to_name, r.reviewed_by, reviewer.name AS reviewed_by_name, r.reviewed_at
+      FROM audit_log_reviews r
+      LEFT JOIN users assigned ON assigned.id = r.assigned_to
+      LEFT JOIN users reviewer ON reviewer.id = r.reviewed_by
+      WHERE r.audit_log_id = ?
+    `).get(auditLogId);
   }
+
   static findById(id) {
     return db.sync.prepare('SELECT * FROM audit_logs WHERE id = ?').get(id);
   }
