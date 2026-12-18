@@ -352,15 +352,20 @@ async function getSellerResponseMetrics(sellerId) {
     ) / 1000)
     .filter((seconds) => Number.isFinite(seconds) && seconds >= 0);
 
-  return {
-    response_time_seconds: responseDurations.length >= 3
-      ? Math.round(responseDurations.reduce((total, seconds) => total + seconds, 0) / responseDurations.length)
-      : null,
-    response_rate: inquiries.length >= 3
-      ? Math.round((responded.length / inquiries.length) * 100)
-      : null,
-    response_sample_size: inquiries.length,
-  };
+  const averageResponseSeconds = responseDurations.length >= 3
+    ? responseDurations.reduce((total, seconds) => total + seconds, 0) / responseDurations.length
+    : null;
+
+  // Expose only a broad response-speed label publicly, never the underlying time.
+  const response_speed = averageResponseSeconds === null
+    ? null
+    : averageResponseSeconds <= 60 * 60
+      ? 'fast'
+      : averageResponseSeconds <= 240 * 60
+        ? 'average'
+        : 'slow';
+
+  return { response_speed };
 }
 
 router.get('/:id', async (req, res) => {
@@ -405,9 +410,8 @@ router.get('/:id', async (req, res) => {
         created_at: user.created_at,
         rating: ratingSummary.average,
         review_count: ratingSummary.count,
-        response_time_seconds: responseMetrics.response_time_seconds,
-        response_rate: responseMetrics.response_rate,
-        response_sample_size: responseMetrics.response_sample_size,
+        response_speed: responseMetrics.response_speed,
+        completed_sales: Number(sellerStats.completed_sales || 0),
       },
       reviews: ratingSummary.reviews,
     });
