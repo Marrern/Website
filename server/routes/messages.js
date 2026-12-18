@@ -497,6 +497,37 @@ router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, async 
   }
 });
 
+// Hide a conversation from the current user's inbox without deleting shared messages.
+router.delete('/conversations/:type/:conversationId', authMiddleware, auditLogMiddleware, async (req, res) => {
+  const { type, conversationId } = req.params;
+  if (!['listing', 'admin'].includes(type)) return res.status(400).json({ message: 'Invalid conversation type' });
+  try {
+    let participant = false;
+    if (type === 'listing') {
+      const [listingId, otherUserId] = conversationId.split(':');
+      if (!listingId || !otherUserId) return res.status(400).json({ message: 'Invalid conversation' });
+      const listing = await Listing.findById(listingId);
+      participant = Boolean(listing && (
+        (req.user.id === listing.seller_id && otherUserId !== req.user.id) ||
+        (req.user.id !== listing.seller_id && otherUserId === listing.seller_id)
+      ) && await Message.findConversationByListing(
+        listingId, req.user.id === listing.seller_id ? otherUserId : req.user.id, listing.seller_id
+      ));
+    } else {
+      participant = Boolean(await db.prepare('SELECT id FROM admin_conversations WHERE id = ? AND (admin_id = ? OR user_id = ?)').get(conversationId, req.user.id, req.user.id));
+    }
+    if (!participant) return res.status(404).json({ message: 'Conversation not found' });
+    await db.prepare(`INSERT INTO hidden_conversations (user_id, conversation_type, conversation_id, hidden_at)
+      VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(user_id, conversation_type, conversation_id)
+      DO UPDATE SET hidden_at = CURRENT_TIMESTAMP`).run(req.user.id, type, conversationId);
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error('Conversation delete failed:', error);
+    return res.status(500).json({ message: 'Could not delete conversation' });
+  }
+});
+
 // Get all conversations for a user
 router.get('/conversations', authMiddleware, async (req, res) => {
   try {
