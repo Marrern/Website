@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Briefcase, Building2, CalendarDays, Clock3, ExternalLink, GraduationCap, Languages, MapPin, Euro } from 'lucide-react';
 import api from '../services/api';
+import { PageCardSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 
 const formatDate = (value) => {
   if (!value) return 'Not specified by employer';
@@ -31,8 +33,8 @@ const JobDetail = () => {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-maltablue" /></div>;
-  if (!job) return <div className="mx-auto max-w-3xl py-16 text-center"><h1 className="text-2xl font-bold text-gray-900">{error || 'Vacancy not found'}</h1><Link to="/category/jobs" className="mt-5 inline-flex items-center gap-2 text-suqteal hover:underline"><ArrowLeft size={17} /> Back to jobs</Link></div>;
+  if (loading) return <div className="mx-auto max-w-4xl py-4"><PageCardSkeleton count={3} /></div>;
+  if (!job) return <div className="mx-auto max-w-3xl py-12"><ErrorState title="Vacancy unavailable" description={error || 'This vacancy could not be found.'} onRetry={() => window.location.reload()} /><div className="mt-4 text-center"><Link to="/category/jobs" className="inline-flex items-center gap-2 text-suqteal hover:underline"><ArrowLeft size={17} /> Back to jobs</Link></div></div>;
 
   const details = [
     { label: 'Salary / pay', value: job.salary ? job.salary : 'Not disclosed by employer', icon: Euro },
