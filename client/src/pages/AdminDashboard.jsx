@@ -32,6 +32,7 @@ const AdminDashboard = () => {
   const [expandedAuditId, setExpandedAuditId] = useState(null);
   const [auditReviewNotes, setAuditReviewNotes] = useState({});
   const [savingAuditReview, setSavingAuditReview] = useState(null);
+  const [auditQueueView, setAuditQueueView] = useState('queue');
   const [listings, setListings] = useState([]);
   const [users, setUsers] = useState([]);
   const [overview, setOverview] = useState({ pendingReports: 0, activeListings: 0, suspendedUsers: 0, totalListings: 0, removedListings: 0, reviewListings: 0 });
@@ -295,6 +296,9 @@ const AdminDashboard = () => {
       && (auditCategory === 'all' || getAuditCategory(entry) === auditCategory)
       && inPeriod && searchable.includes(auditSearch.trim().toLowerCase());
   });
+  const auditQueueEntries = auditFilteredEntries.filter((entry) => entry.review_status !== 'resolved');
+  const auditDoneEntries = auditFilteredEntries.filter((entry) => entry.review_status === 'resolved');
+  const auditVisibleEntries = auditQueueView === 'done' ? auditDoneEntries : auditQueueEntries;
   const auditRecentEntries = auditEntries.filter((entry) => Date.now() - new Date(entry.created_at).getTime() <= 7 * 86400000);
   const exportAuditCsv = () => {
     const headers = ['Date', 'Severity', 'Category', 'Event', 'Actor', 'Email', 'Action', 'Target type', 'Target ID', 'Review status', 'Review notes'];
@@ -541,10 +545,14 @@ const AdminDashboard = () => {
             <select className="input" value={auditCategory} onChange={(event) => setAuditCategory(event.target.value)}><option value="all">{t('admin.audit_all_categories')}</option>{['security','moderation','users','listings','marketplace'].map((category) => <option key={category} value={category}>{t(`admin.audit_${category}`)}</option>)}</select>
             <select className="input" value={auditPeriod} onChange={(event) => setAuditPeriod(event.target.value)}><option value="1">{t('admin.audit_today')}</option><option value="7">{t('admin.audit_7_days')}</option><option value="30">{t('admin.audit_30_days')}</option><option value="all">{t('admin.audit_all_time')}</option></select>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-gray-500">{t('admin.audit_showing', { count: auditFilteredEntries.length })}</p><button type="button" onClick={exportAuditCsv} disabled={auditFilteredEntries.length === 0} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_export_csv')}</button></div>
-          {auditFilteredEntries.length === 0 ? <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{auditEntries.length ? t('admin.audit_no_matches') : t('admin.no_audit')}</div> :
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-gray-500">{t('admin.audit_showing', { count: auditVisibleEntries.length })}</p><button type="button" onClick={exportAuditCsv} disabled={auditVisibleEntries.length === 0} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_export_csv')}</button></div>
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
+            <button type="button" onClick={() => setAuditQueueView('queue')} aria-pressed={auditQueueView === 'queue'} className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition ${auditQueueView === 'queue' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}>Review queue <span className="ml-1 rounded-full bg-gray-200 px-2 py-0.5 text-xs">{auditQueueEntries.length}</span></button>
+            <button type="button" onClick={() => setAuditQueueView('done')} aria-pressed={auditQueueView === 'done'} className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition ${auditQueueView === 'done' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}>Done reviews <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">{auditDoneEntries.length}</span></button>
+          </div>
+          {auditVisibleEntries.length === 0 ? <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{auditQueueView === 'done' ? 'No completed reviews yet.' : (auditEntries.length ? t('admin.audit_no_matches') : t('admin.no_audit'))}</div> :
             <div className="space-y-3">
-              {auditFilteredEntries.map((entry) => {
+              {auditVisibleEntries.map((entry) => {
                 let details = null; try { details = entry.details ? JSON.parse(entry.details) : null; } catch { details = null; }
                 const level = getAuditSeverity(entry); const category = getAuditCategory(entry); const expanded = expandedAuditId === entry.id;
                 const card = { critical: 'border-l-red-600 bg-red-50/40', high: 'border-l-amber-500 bg-amber-50/30', medium: 'border-l-blue-500 bg-white', low: 'border-l-gray-300 bg-white' };
