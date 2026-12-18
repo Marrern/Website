@@ -177,8 +177,8 @@ const MyListings = () => {
                   {formatCondition(listing.condition)}
                 </div>
                 {listing.status === 'sold' && (
-                  <div className="absolute left-2 top-2 rounded-full bg-emerald-700 px-2 py-1 text-xs font-semibold text-white">
-                    {t('profile.listing_sold')}
+                  <div className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-sm">
+                    <BadgeCheck size={13} /> {t('profile.listing_sold')}
                   </div>
                 )}
                 {['removed', 'unavailable', 'expired'].includes(listing.status) && (
@@ -219,7 +219,13 @@ const MyListings = () => {
 
               <div className="mb-4 flex items-center justify-between text-xs text-gray-500">
                 <span>{formatDate(new Date(listing.created_at))}</span>
-                <span className="capitalize">{listing.status}</span>
+                {listing.status === 'sold' ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold capitalize text-emerald-800">
+                    <BadgeCheck size={12} /> {t('profile.listing_sold')}
+                  </span>
+                ) : (
+                  <span className="capitalize">{listing.status}</span>
+                )}
               </div>
               {listing.expires_at && ['active', 'expired'].includes(listing.status) && (
                 <p className="mb-3 text-xs text-gray-500">
