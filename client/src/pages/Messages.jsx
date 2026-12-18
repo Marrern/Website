@@ -799,7 +799,7 @@ const Messages = () => {
                           <form onSubmit={(event) => submitCounterOffer(event, offer.id)} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-maltablue/20 bg-white p-3">
                             <label className="min-w-36 flex-1 text-xs font-medium text-gray-700">
                               Your counter offer
-                              <input type="number" min="0.01" step="0.01" required value={counterOfferAmount} onChange={(event) => setCounterOfferAmount(event.target.value)} className="input mt-1 py-2" disabled={workflowLoading} />
+                              <input type="number" min="0.01" step="0.01" required value={counterOfferAmount} onChange={(event) => setCounterOfferAmount(event.target.value)} className="input mt-1 py-2 text-base" disabled={workflowLoading} />
                             </label>
                             <button type="submit" disabled={workflowLoading || !counterOfferAmount} className="rounded-lg bg-maltablue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send counter offer</button>
                             <button type="button" onClick={() => { setCounterOfferId(null); setCounterOfferAmount(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700">Cancel</button>
@@ -963,7 +963,7 @@ const Messages = () => {
                       value={offerAmount}
                       onChange={(event) => setOfferAmount(event.target.value)}
                       placeholder={t('messages.offer_amount_placeholder')}
-                      className="input mt-1 py-2"
+                      className="input mt-1 py-2 text-base"
                       disabled={workflowLoading}
                     />
                   </label>
