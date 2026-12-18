@@ -130,9 +130,10 @@ const CreateListing = () => {
   const subcategories = selectedParentCategory?.subcategories || [];
   const selectedSubcategory = subcategories.find((subcategory) => subcategory.id === formData.category_id);
   const isCarListing = selectedSubcategory?.slug === 'cars';
-  const attributeFields = isCarListing
+  const attributeFields = (isCarListing
     ? []
-    : LISTING_ATTRIBUTES[selectedSubcategory?.slug] || LISTING_ATTRIBUTES[selectedParentCategory?.slug] || [];
+    : LISTING_ATTRIBUTES[selectedSubcategory?.slug] || LISTING_ATTRIBUTES[selectedParentCategory?.slug] || [])
+    .filter((field) => field.name !== 'condition');
 
   const handleImageChange = async (event) => {
     const files = Array.from(event.target.files || []);
