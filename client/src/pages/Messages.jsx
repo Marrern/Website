@@ -437,6 +437,7 @@ const Messages = () => {
       try {
         const response = await api.post(`/messages/conversation/${activeConversation.listing_id}/offers`, {
           amount: offerAmount,
+          other_user_id: activeConversation.other_user_id,
         });
         setOffers((currentOffers) => [...currentOffers, response.data.offer]);
         setOfferAmount('');
@@ -992,7 +993,7 @@ const Messages = () => {
                         </div>
                         {offer.status === 'pending' && !sale && !purchaseInProgress && (
                           <>
-                            {user.id === activeConversation.buyer_id && isOfferCreator && (
+                            {isOfferCreator && (
                               <div className="mt-3">
                                 <button type="button" onClick={() => withdrawOffer(offer.id)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
                                   Withdraw offer
@@ -1176,7 +1177,7 @@ const Messages = () => {
                   </label>
                 </>
               )}
-              {user.id === activeConversation.buyer_id
+              {(user.id === activeConversation.buyer_id || user.id === activeConversation.seller_id)
                 && (!sale || sale.status === 'cancelled')
                 && !purchaseInProgress
                 && (listingStatus === 'active' || sale?.status === 'cancelled')
@@ -1219,7 +1220,8 @@ const Messages = () => {
             </div>
           </div>
 
-          {showOfferSheet && user.id === activeConversation.buyer_id
+          {showOfferSheet
+            && (user.id === activeConversation.buyer_id || user.id === activeConversation.seller_id)
             && (!sale || sale.status === 'cancelled')
             && !purchaseInProgress
             && listingStatus === 'active'
