@@ -428,6 +428,7 @@ router.get('/:id', async (req, res) => {
         rating: ratingSummary.average,
         review_count: ratingSummary.count,
         response_speed: responseMetrics.response_speed,
+        average_response_seconds: responseMetrics.average_response_seconds,
         completed_sales: Number(sellerStats.completed_sales || 0),
       },
       reviews: ratingSummary.reviews,
