@@ -6,6 +6,7 @@ import MobileBottomNav from './components/MobileBottomNav';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
+import Contact from './pages/Contact';
 import ListingDetail from './pages/ListingDetail';
 import JobDetail from './pages/JobDetail';
 import CreateListing from './pages/CreateListing';
@@ -60,6 +61,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/listings/:id" element={<ListingDetail />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/create-listing" element={<ProtectedRoute><CreateListing /></ProtectedRoute>} />
