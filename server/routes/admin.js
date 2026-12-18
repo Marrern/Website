@@ -284,7 +284,7 @@ router.patch('/listing-risk-flags/:id', adminOnly, async (req, res) => {
 router.get('/listings', adminOnly, async (req, res) => {
   const status = req.query.status || 'active';
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-  if (!['all', 'active', 'removed', 'sold', 'unavailable', 'expired'].includes(status) || search.length > 100) {
+  if (!['all', 'review', 'active', 'removed', 'sold', 'unavailable', 'expired'].includes(status) || search.length > 100) {
     return res.status(400).json({ message: 'Choose valid listing filters.' });
   }
   try {
