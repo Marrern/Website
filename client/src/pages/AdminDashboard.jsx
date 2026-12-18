@@ -72,7 +72,7 @@ const AdminDashboard = () => {
     const request = tab === 'reports'
       ? api.get('/admin/reports', { params: { status: reportStatus } })
       : tab === 'audit'
-        ? api.get('/admin/audit-log', { params: { limit: 200 } })
+        ? api.get('/admin/audit-log', { params: { limit: 200, _ts: Date.now() }, headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } })
       : tab === 'listings'
         ? api.get('/admin/listings', { params: { status: listingStatus, search } })
         : api.get('/admin/users', { params: { search } });
