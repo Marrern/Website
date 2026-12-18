@@ -342,27 +342,44 @@ const About = () => {
           </div>
         </section>
 
-        {/* Why Suq - Visual Deep Dive */}
-        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-white">
+        {/* Categories - Visual Grid */}
+        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-gray-50">
           <div className="mx-auto max-w-6xl">
-            <header className="text-center max-w-3xl mx-auto mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('Why Suq Beats Every Alternative','Għaliex Suq Huwa Aħjar mill-Alternattivi')}</h2>
-              <p className="text-lg text-gray-600 leading-relaxed">{tr('We studied how Maltese people actually trade   then built for that reality.','Studjajna kif in-nies f’Malta jixtru u jbigħu   u bnejna pjattaforma għal dan.')}</p>
+            <header className="text-center max-w-3xl mx-auto mb-12">
+              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('8 Categories, 75+ Subcategories','8 Kategoriji, aktar minn 75 Subkategorija')}</h2>
+              <p className="text-lg text-gray-600 leading-relaxed">{tr('Purpose-built fields for every category   no generic descriptions.','Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.')}</p>
             </header>
 
-            <div className="space-y-12">
-              {whySuq.map((item, idx) => (
-                <article key={idx} className="bg-gray-50 rounded-3xl p-8 lg:p-12 border border-gray-100 animate-fade-in-up" style={{ animationDelay: `${idx * 150}ms` }}>
-                  <div className="grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-12 items-center">
-                    <div className="text-center lg:text-left">
-                      <div className="w-16 h-16 rounded-2xl bg-maltablue/10 flex items-center justify-center mx-auto lg:mx-0 mb-6 animate-float-gentle">
-                        <item.icon size={32} className="text-maltablue" />
-                      </div>
-                      <h3 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">{tr(item.title)}</h3>
-                      <p className="text-lg text-maltablue font-medium">{tr(item.subtitle)}</p>
-                    </div>
-                    <div>{item.visual}</div>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+              {categories.map((cat, idx) => (
+                <Link key={cat.slug} to={`/category/${cat.slug}`} className="group bg-white rounded-2xl p-5 border border-gray-100 hover:border-transparent hover:shadow-xl transition-all duration-300 text-center animate-fade-in-up" style={{ animationDelay: `${idx * 50}ms` }}>
+                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${cat.color} animate-float-slow`}>
+                    <cat.icon size={28} />
                   </div>
+                  <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-maltablue transition-colors">{tr(cat.name)}</h3>
+                  <p className="text-xs text-gray-500">{tr(cat.sub)}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Why Suq */}
+        <section className="bg-white px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="mx-auto max-w-6xl">
+            <header className="mx-auto mb-10 max-w-3xl text-center">
+              <h2 className="mb-4 text-3xl font-bold text-gray-900 lg:text-4xl">{tr('Why Suq Beats Every Alternative','Għaliex Suq Huwa Aħjar mill-Alternattivi')}</h2>
+              <p className="text-lg leading-relaxed text-gray-600">{tr('We studied how Maltese people actually trade   then built for that reality.','Studjajna kif in-nies f’Malta jixtru u jbigħu   u bnejna pjattaforma għal dan.')}</p>
+            </header>
+            <div className="grid gap-6 md:grid-cols-3">
+              {whySuq.map((item, idx) => (
+                <article key={idx} className="flex flex-col rounded-2xl border border-gray-100 bg-gray-50 p-6 shadow-sm animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
+                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-maltablue/10">
+                    <item.icon size={25} className="text-maltablue" />
+                  </div>
+                  <h3 className="mb-1 text-xl font-bold text-gray-900">{tr(item.title)}</h3>
+                  <p className="mb-5 text-sm font-medium text-maltablue">{tr(item.subtitle)}</p>
+                  <div className="mt-auto">{item.visual}</div>
                 </article>
               ))}
             </div>
@@ -473,28 +490,6 @@ const About = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-        </section>
-
-        {/* Categories - Visual Grid */}
-        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-gray-50">
-          <div className="mx-auto max-w-6xl">
-            <header className="text-center max-w-3xl mx-auto mb-12">
-              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('8 Categories, 75+ Subcategories','8 Kategoriji, aktar minn 75 Subkategorija')}</h2>
-              <p className="text-lg text-gray-600 leading-relaxed">{tr('Purpose-built fields for every category   no generic descriptions.','Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.')}</p>
-            </header>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
-              {categories.map((cat, idx) => (
-                <Link key={cat.slug} to={`/category/${cat.slug}`} className="group bg-white rounded-2xl p-5 border border-gray-100 hover:border-transparent hover:shadow-xl transition-all duration-300 text-center animate-fade-in-up" style={{ animationDelay: `${idx * 50}ms` }}>
-                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${cat.color} animate-float-slow`}>
-                    <cat.icon size={28} />
-                  </div>
-                  <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-maltablue transition-colors">{tr(cat.name)}</h3>
-                  <p className="text-xs text-gray-500">{tr(cat.sub)}</p>
-                </Link>
-              ))}
             </div>
           </div>
         </section>
