@@ -62,10 +62,35 @@ export default function Contact() {
     event.preventDefault();
     setStatus('sending');
     setError('');
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+      website: '',
+      topic: String(topic || 'general').trim().toLowerCase(),
+    };
+
+    if (!payload.name) {
+      setStatus('error');
+      setError(mt ? 'Jekk jogħġbok daħħal ismek.' : 'Please enter your name.');
+      return;
+    }
+    if (!payload.email) {
+      setStatus('error');
+      setError(mt ? 'Jekk jogħġbok daħħal l-indirizz tal-email tiegħek.' : 'Please enter your email address.');
+      return;
+    }
+    if (payload.message.length < 10) {
+      setStatus('error');
+      setError(mt ? 'Jekk jogħġbok ikteb messaġġ ta’ mill-inqas 10 karattri.' : 'Please write at least 10 characters in your message.');
+      return;
+    }
+
     try {
-      await api.post('/contact', { ...form, topic });
+      await api.post('/contact', payload);
       setStatus('success');
       setForm({ name: '', email: '', message: '', website: '' });
+      setTopic('general');
     } catch (requestError) {
       setStatus('error');
       setError(requestError.response?.data?.message || c.error);
@@ -114,7 +139,7 @@ export default function Contact() {
               <div className="border-t border-slate-100 pt-6">
                 <h2 className="text-xl font-bold text-slate-900">{c.yourDetails}</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-slate-700">{c.name}<input required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={update('name')} placeholder={c.placeholderName} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10" /></label>
+                  <label className="block text-sm font-medium text-slate-700">{c.name}<input required minLength={1} maxLength={100} autoComplete="name" value={form.name} onChange={update('name')} placeholder={c.placeholderName} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10" /></label>
                   <label className="block text-sm font-medium text-slate-700">{c.email}<input required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={update('email')} placeholder={c.placeholderEmail} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10" /></label>
                 </div>
                 <label className="mt-4 block text-sm font-medium text-slate-700">{c.message}<textarea required minLength={10} maxLength={5000} rows={5} value={form.message} onChange={update('message')} placeholder={c.placeholderMessage} className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10" /></label>
