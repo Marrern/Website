@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { Mail, MapPin, MessageCircle, Eye, Calendar, ChevronLeft, ChevronRight, Phone, Flag, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Eye, Calendar, CalendarDays, Clock3, BadgeCheck, Star, ArrowRight, ChevronLeft, ChevronRight, Phone, Flag, X, ZoomIn, ZoomOut } from 'lucide-react';
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
@@ -18,6 +18,7 @@ const ListingDetail = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [listing, setListing] = useState(null);
+  const [sellerProfile, setSellerProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [contactingSeller, setContactingSeller] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -55,6 +56,19 @@ const ListingDetail = () => {
         setLoading(false);
       });
   }, [id]);
+
+  useEffect(() => {
+    if (!listing?.seller_id) return undefined;
+    let active = true;
+    api.get(`/users/${encodeURIComponent(listing.seller_id)}`)
+      .then((response) => {
+        if (active) setSellerProfile(response.data || null);
+      })
+      .catch(() => {
+        if (active) setSellerProfile(null);
+      });
+    return () => { active = false; };
+  }, [listing?.seller_id]);
 
   // Keep a small, private on-device history so visitors can return to listings they opened.
   useEffect(() => {
@@ -188,6 +202,20 @@ const ListingDetail = () => {
     } finally {
       setReportSaving(false);
     }
+  };
+
+  const seller = sellerProfile?.user || {};
+  const sellerRating = seller.rating;
+  const sellerReviewCount = Number(seller.review_count || 0);
+  const isSellerVerified = listing.seller_verified === true || Number(listing.seller_verified) === 1;
+  const formatResponseTime = (seconds) => {
+    const minutes = Number(seconds) / 60;
+    if (!Number.isFinite(minutes) || minutes < 0) return t('listing.not_enough_data');
+    if (minutes < 1) return t('listing.response_under_minute');
+    if (minutes < 60) return `${Math.round(minutes)} ${t('listing.minutes_short')}`;
+    const hours = minutes / 60;
+    if (hours < 24) return `${Math.round(hours * 10) / 10} ${t('listing.hours_short')}`;
+    return `${Math.round(hours / 24)} ${t('listing.days_short')}`;
   };
 
   const isPublicListing = listing.status === 'active';
@@ -393,37 +421,6 @@ const ListingDetail = () => {
             <h3 className="font-semibold text-gray-900 mb-3">{t('listing.description')}</h3>
             <p className="text-gray-700 leading-relaxed whitespace-pre-line">{listing.description || t('listing.no_description')}</p>
           </div>
-          <div className="bg-gray-50 rounded-xl p-6">
-            <h3 className="font-semibold text-gray-900 mb-3">{t('listing.seller_info')}</h3>
-            <div className="flex items-center gap-4">
-              <img
-                src={listing.seller_avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + listing.seller_name}
-                alt={t('listing.seller_avatar')}
-                loading="lazy"
-                decoding="async"
-                className="w-12 h-12 rounded-full"
-              />
-              <div>
-                <Link to={`/users/${listing.seller_id}`} className="font-semibold text-gray-900 hover:text-maltablue hover:underline">
-                  {listing.seller_name}
-                </Link>
-                {listing.seller_location && (
-                  <p className="flex items-center gap-1 text-sm text-gray-500"><MapPin size={13} /> {listing.seller_location}</p>
-                )}
-                {listing.seller_phone && (
-                  <a href={`tel:${listing.seller_phone}`} className="mt-1 flex items-center gap-1 text-sm text-maltablue hover:underline"><Phone size={13} /> {listing.seller_phone}</a>
-                )}
-                {listing.seller_email && (
-                  <a href={`mailto:${listing.seller_email}`} className="mt-1 flex items-center gap-1 text-sm text-maltablue hover:underline"><Mail size={13} /> {listing.seller_email}</a>
-                )}
-                {listing.seller_verified && (
-                  <span className="flex items-center gap-1 text-xs text-green-600 mt-1">
-                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full" /> {t('listing.verified')}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
         <div className="lg:col-span-1 space-y-6">
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm sticky top-6">
@@ -440,6 +437,72 @@ const ListingDetail = () => {
                 )}
               </div>
             </div>
+            <section className="mb-5 overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" aria-label={t('listing.seller_info')}>
+              <div className="flex items-center gap-3">
+                <img
+                  src={seller.avatar || listing.seller_avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + listing.seller_name}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-14 w-14 shrink-0 rounded-full object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link to={`/users/${listing.seller_id}`} className="font-semibold text-gray-900 hover:text-maltablue hover:underline">
+                      {seller.name || listing.seller_name}
+                    </Link>
+                    {isSellerVerified && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">
+                        <BadgeCheck size={14} /> {t('listing.verified_seller')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-gray-600">
+                    <span className="inline-flex items-center gap-1">
+                      <Star size={15} className={sellerRating != null ? 'fill-suqgold text-suqgold' : 'text-gray-300'} />
+                      {sellerRating != null ? Number(sellerRating).toFixed(1) : t('listing.no_reviews_yet')}
+                    </span>
+                    {sellerRating != null && (
+                      <span className="text-gray-500">
+                        ({sellerReviewCount === 1 ? t('listing.review_count_one') : t('listing.review_count_other', { count: sellerReviewCount })})
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-3 divide-x divide-gray-100 border-y border-gray-100 py-3">
+                <div className="px-1 text-center">
+                  <CalendarDays size={17} className="mx-auto text-suqteal" />
+                  <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.member_since')}</p>
+                  <p className="mt-1 text-xs font-semibold text-gray-900">
+                    {seller.created_at ? formatDate(new Date(seller.created_at), { year: 'numeric', month: 'short' }) : '—'}
+                  </p>
+                </div>
+                <div className="px-1 text-center">
+                  <Clock3 size={17} className="mx-auto text-suqteal" />
+                  <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.average_response_time')}</p>
+                  <p className="mt-1 text-xs font-semibold text-gray-900">
+                    {seller.response_time_seconds != null ? formatResponseTime(seller.response_time_seconds) : t('listing.not_enough_data')}
+                  </p>
+                </div>
+                <div className="px-1 text-center">
+                  <MessageCircle size={17} className="mx-auto text-suqteal" />
+                  <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.response_rate')}</p>
+                  <p className="mt-1 text-xs font-semibold text-gray-900">
+                    {seller.response_rate != null ? `${Math.round(Number(seller.response_rate))}%` : t('listing.not_enough_data')}
+                  </p>
+                </div>
+              </div>
+              <Link to={`/users/${listing.seller_id}`} className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-3 py-3 text-sm font-semibold text-suqteal transition-colors hover:bg-emerald-100">
+                {t('listing.view_seller_profile')} <ArrowRight size={17} />
+              </Link>
+              {(listing.seller_phone || listing.seller_email) && (
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                  {listing.seller_phone && <a href={`tel:${listing.seller_phone}`} className="inline-flex items-center gap-1 text-maltablue hover:underline"><Phone size={13} /> {listing.seller_phone}</a>}
+                  {listing.seller_email && <a href={`mailto:${listing.seller_email}`} className="inline-flex items-center gap-1 text-maltablue hover:underline"><Mail size={13} /> {listing.seller_email}</a>}
+                </div>
+              )}
+            </section>
             {!user ? (
               <div className="space-y-3">
                 <p className="text-sm text-gray-600 mb-2">{t('listing.login_to_contact')}</p>
