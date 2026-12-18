@@ -45,6 +45,8 @@ const Messages = () => {
   const lastMessageIdRef = useRef(null);
   const sendingMessageRef = useRef(false);
   const [offerAmount, setOfferAmount] = useState('');
+  const [counterOfferId, setCounterOfferId] = useState(null);
+  const [counterOfferAmount, setCounterOfferAmount] = useState('');
   const [offers, setOffers] = useState([]);
   const [sale, setSale] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -381,6 +383,24 @@ const Messages = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not withdraw this offer.');
     } finally { setWorkflowLoading(false); }
+  };
+
+  const submitCounterOffer = async (event, offerId) => {
+    event.preventDefault();
+    if (!counterOfferAmount || workflowLoading) return;
+    setWorkflowLoading(true);
+    try {
+      await api.post(`/messages/offers/${offerId}/counter`, { amount: counterOfferAmount });
+      setCounterOfferId(null);
+      setCounterOfferAmount('');
+      await refreshWorkflow();
+      await loadConversations();
+      toast.success('Counter offer sent.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not send counter offer.');
+    } finally {
+      setWorkflowLoading(false);
+    }
   };
 
   const respondToOffer = async (offerId, action) => {
@@ -743,34 +763,49 @@ const Messages = () => {
                         {t(`messages.offer_${offer.status}`)}
                       </span>
                     </div>
-                    {offer.status === 'pending' && user.id === activeConversation.buyer_id && !sale && !purchaseInProgress && (
-                      <div className="mt-3">
-                        <button type="button" onClick={() => withdrawOffer(offer.id)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
-                          Withdraw offer
-                        </button>
-                      </div>
-                    )}
-                    {offer.status === 'pending'
-                      && user.id === activeConversation.seller_id
-                      && !sale && !purchaseInProgress && (
-                        <div className="mt-3 flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => respondToOffer(offer.id, 'accept')}
-                            disabled={workflowLoading || listingStatus !== 'active'}
-                            className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                          >
-                            {t('messages.accept_offer')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => respondToOffer(offer.id, 'decline')}
-                            disabled={workflowLoading}
-                            className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50"
-                          >
-                            {t('messages.decline_offer')}
-                          </button>
-                        </div>
+                    {offer.status === 'pending' && !sale && !purchaseInProgress && (
+                      <>
+                        {user.id === activeConversation.buyer_id && (offer.created_by || offer.buyer_id) === user.id && (
+                          <div className="mt-3">
+                            <button type="button" onClick={() => withdrawOffer(offer.id)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                              Withdraw offer
+                            </button>
+                          </div>
+                        )}
+                        {user.id === activeConversation.seller_id && (offer.created_by || offer.buyer_id) === activeConversation.buyer_id && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button type="button" onClick={() => respondToOffer(offer.id, 'accept')} disabled={workflowLoading || listingStatus !== 'active'} className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+                              {t('messages.accept_offer')}
+                            </button>
+                            <button type="button" onClick={() => { setCounterOfferId(counterOfferId === offer.id ? null : offer.id); setCounterOfferAmount(String(offer.amount)); }} disabled={workflowLoading} className="rounded-lg border border-maltablue px-3 py-2 text-sm font-medium text-maltablue disabled:opacity-50">
+                              Counter offer
+                            </button>
+                            <button type="button" onClick={() => respondToOffer(offer.id, 'decline')} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50">
+                              {t('messages.decline_offer')}
+                            </button>
+                          </div>
+                        )}
+                        {user.id === activeConversation.buyer_id && (offer.created_by || offer.buyer_id) === activeConversation.seller_id && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button type="button" onClick={() => respondToOffer(offer.id, 'accept')} disabled={workflowLoading || listingStatus !== 'active'} className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+                              Accept counter offer
+                            </button>
+                            <button type="button" onClick={() => respondToOffer(offer.id, 'decline')} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50">
+                              Decline
+                            </button>
+                          </div>
+                        )}
+                        {counterOfferId === offer.id && user.id === activeConversation.seller_id && (
+                          <form onSubmit={(event) => submitCounterOffer(event, offer.id)} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-maltablue/20 bg-white p-3">
+                            <label className="min-w-36 flex-1 text-xs font-medium text-gray-700">
+                              Your counter offer
+                              <input type="number" min="0.01" step="0.01" required value={counterOfferAmount} onChange={(event) => setCounterOfferAmount(event.target.value)} className="input mt-1 py-2" disabled={workflowLoading} />
+                            </label>
+                            <button type="submit" disabled={workflowLoading || !counterOfferAmount} className="rounded-lg bg-maltablue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send counter offer</button>
+                            <button type="button" onClick={() => { setCounterOfferId(null); setCounterOfferAmount(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700">Cancel</button>
+                          </form>
+                        )}
+                      </>
                     )}
                   </div>
                 ))}
