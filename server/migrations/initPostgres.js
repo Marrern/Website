@@ -125,8 +125,11 @@ const statements = [
     amount DOUBLE PRECISION NOT NULL CHECK (amount > 0),
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    created_by TEXT
   )`,
+  `ALTER TABLE offers ADD COLUMN IF NOT EXISTS created_by TEXT`,
+  `UPDATE offers SET created_by = buyer_id WHERE created_by IS NULL`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_offers_one_pending_per_conversation
      ON offers (listing_id, buyer_id, seller_id) WHERE status = 'pending'`,
 
