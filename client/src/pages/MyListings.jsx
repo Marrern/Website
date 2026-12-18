@@ -21,6 +21,15 @@ const MetricCard = ({ icon: Icon, label, value, helper }) => (
   </div>
 );
 
+const listingActionBase = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.99]';
+const listingActionStyles = {
+  neutral: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50 focus-visible:ring-gray-400',
+  teal: 'border-emerald-100 bg-emerald-50/70 text-suqteal hover:border-emerald-200 hover:bg-emerald-50 focus-visible:ring-emerald-500',
+  success: 'border-emerald-100 bg-emerald-50 text-emerald-800 hover:border-emerald-200 hover:bg-emerald-100 focus-visible:ring-emerald-500',
+  muted: 'border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-300 hover:bg-gray-100 focus-visible:ring-gray-400',
+  danger: 'border-rose-100 bg-rose-50 text-rose-700 hover:border-rose-200 hover:bg-rose-100 focus-visible:ring-rose-500',
+};
+
 const MyListings = () => {
   const { t, formatCurrency, formatDate } = useLanguage();
   const fallbackImage = '/images/listings/listing-placeholder.svg';
@@ -219,44 +228,44 @@ const MyListings = () => {
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {!['unavailable', 'expired', 'removed'].includes(listing.status) && (
-                  <button type="button" onClick={() => navigate(`/listings/${listing.id}`)} className="flex min-w-[6rem] flex-1 items-center justify-center gap-1 rounded-lg py-2 text-sm font-medium text-suqteal transition-colors hover:bg-emerald-50">
+                  <button type="button" onClick={() => navigate(`/listings/${listing.id}`)} className={`${listingActionBase} ${listingActionStyles.neutral}`}>
                     <Eye size={16} /> {t('myListings.view')}
                   </button>
                 )}
                 {['active', 'unavailable'].includes(listing.status) && (
-                  <button type="button" onClick={() => navigate(`/edit-listing/${listing.id}`)} className="flex min-w-[6rem] flex-1 items-center justify-center gap-1 rounded-lg py-2 text-sm font-medium text-suqteal transition-colors hover:bg-emerald-50">
+                  <button type="button" onClick={() => navigate(`/edit-listing/${listing.id}`)} className={`${listingActionBase} ${listingActionStyles.neutral}`}>
                     <Pencil size={16} /> {t('myListings.edit')}
                   </button>
                 )}
                 {canRenew(listing) && (
-                  <button type="button" onClick={() => renewListing(listing)} className="flex min-w-[6rem] flex-1 items-center justify-center gap-1 rounded-lg bg-amber-50 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100">
+                  <button type="button" onClick={() => renewListing(listing)} className={`${listingActionBase} border-amber-100 bg-amber-50 text-amber-800 hover:border-amber-200 hover:bg-amber-100 focus-visible:ring-amber-500`}>
                     <RefreshCw size={16} /> {t('myListings.renew')}
                   </button>
                 )}
                 {listing.status === 'active' && (
                   <>
-                    <button type="button" onClick={() => changeStatus(listing, 'sold')} className="flex min-w-[7rem] flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-50 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100">
+                    <button type="button" onClick={() => changeStatus(listing, 'sold')} className={`${listingActionBase} ${listingActionStyles.success}`}>
                       <BadgeCheck size={16} /> {t('myListings.mark_sold')}
                     </button>
-                    <button type="button" onClick={() => changeStatus(listing, 'unavailable')} className="flex min-w-[7rem] flex-1 items-center justify-center gap-1 rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200">
+                    <button type="button" onClick={() => changeStatus(listing, 'unavailable')} className={`${listingActionBase} ${listingActionStyles.muted}`}>
                       <EyeOff size={16} /> {t('myListings.mark_unavailable')}
                     </button>
                   </>
                 )}
                 {listing.status === 'unavailable' && (
                   <>
-                    <button type="button" onClick={() => changeStatus(listing, 'active')} className="flex min-w-[7rem] flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-50 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100">
+                    <button type="button" onClick={() => changeStatus(listing, 'active')} className={`${listingActionBase} ${listingActionStyles.success}`}>
                       <Eye size={16} /> {t('myListings.mark_available')}
                     </button>
-                    <button type="button" onClick={() => changeStatus(listing, 'sold')} className="flex min-w-[7rem] flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-50 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100">
+                    <button type="button" onClick={() => changeStatus(listing, 'sold')} className={`${listingActionBase} ${listingActionStyles.success}`}>
                       <BadgeCheck size={16} /> {t('myListings.mark_sold')}
                     </button>
                   </>
                 )}
                 {!['sold', 'expired'].includes(listing.status) && (
-                  <button type="button" onClick={() => handleDelete(listing.id)} className="flex min-w-[6rem] flex-1 items-center justify-center gap-1 rounded-lg py-2 text-sm font-medium text-red-600 hover:bg-red-50">
+                  <button type="button" onClick={() => handleDelete(listing.id)} className={`${listingActionBase} ${listingActionStyles.danger}`}>
                     <Trash2 size={16} /> {t('myListings.delete')}
                   </button>
                 )}
