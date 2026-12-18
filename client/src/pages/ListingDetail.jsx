@@ -9,6 +9,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
 import FavoriteButton from '../components/FavoriteButton';
 import ShareButton from '../components/ShareButton';
+import { PageCardSkeleton } from '../components/LoadingSkeletons';
 import { getAttributeLabel, formatVehicleValue } from '../utils/formatAttribute';
 import { LISTING_FALLBACK_IMAGE } from '../utils/listingImage';
 
@@ -109,9 +110,7 @@ const ListingDetail = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-maltablue"></div>
-      </div>
+      <div className="mx-auto max-w-6xl py-4"><PageCardSkeleton count={3} /></div>
     );
   }
 
