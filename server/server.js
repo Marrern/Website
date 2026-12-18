@@ -155,6 +155,36 @@ async function ensurePetsCategory() {
   }
 }
 
+async function ensureBabyKidsCategory() {
+  const parent = await db.prepare(`
+    INSERT INTO categories (id, name, slug, icon, description, parent_id)
+    VALUES ('baby-kids', 'Baby & Kids', 'baby-kids', '🧸',
+      'Baby and children’s clothing, equipment, toys, and nursery essentials', NULL)
+    ON CONFLICT (slug) DO UPDATE SET
+      name = EXCLUDED.name, icon = EXCLUDED.icon, description = EXCLUDED.description
+    RETURNING id
+  `).get();
+  const subcategories = [
+    ['baby-equipment', 'Baby Equipment'],
+    ['prams-strollers', 'Prams & Strollers'],
+    ['car-seats', 'Car Seats'],
+    ['nursery-furniture', 'Nursery Furniture'],
+    ['baby-toys-games', 'Baby Toys & Games'],
+    ['feeding-accessories', 'Feeding & Accessories'],
+    ['baby-safety', 'Baby Safety'],
+    ['kids-clothing', 'Kids Clothing'],
+  ];
+  for (const [slug, name] of subcategories) {
+    await db.prepare(`
+      INSERT INTO categories (id, name, slug, icon, description, parent_id)
+      VALUES (?, ?, ?, '🧸', ?, ?)
+      ON CONFLICT (slug) DO UPDATE SET
+        name = EXCLUDED.name, icon = EXCLUDED.icon,
+        description = EXCLUDED.description, parent_id = EXCLUDED.parent_id
+    `).run(slug, name, slug, name + ' in Baby & Kids', parent.id);
+  }
+}
+
 async function initializeDatabase() {
   console.log('[startup] initializing database', { engine: db.engine, provider: db.provider || 'sqlite' });
   if (db.isPostgres) {
@@ -175,6 +205,7 @@ async function initializeDatabase() {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
     await ensurePetsCategory();
+    await ensureBabyKidsCategory();
     // Explicit Supabase migration for offer authorship. The generic model schema
     // collector is intentionally bypassed for Supabase, so this must run here.
     await db.prepare('ALTER TABLE offers ADD COLUMN IF NOT EXISTS created_by TEXT').run();
