@@ -462,27 +462,39 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
     if (listing.status !== 'active' || listing.seller_suspended) {
       return res.status(409).json({ message: 'This listing is no longer available for offers.' });
     }
-    if (listing.seller_id === req.user.id) {
-      return res.status(400).json({ message: 'You cannot make an offer on your own listing' });
+
+    // Either participant may propose a price. The conversation remains anchored
+    // to its buyer/seller roles; created_by identifies who sent the proposal.
+    const sellerIsCreating = listing.seller_id === req.user.id;
+    const buyerId = sellerIsCreating ? req.body.other_user_id : req.user.id;
+    const sellerId = listing.seller_id;
+    if (!buyerId || buyerId === sellerId) {
+      return res.status(400).json({ message: 'A valid conversation participant is required.' });
     }
-    if (!await Message.findConversationByListing(listingId, req.user.id, listing.seller_id)) {
+    const conversation = await Message.findConversationByListing(listingId, buyerId, sellerId);
+    if (!conversation) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
+    if (req.user.id !== buyerId && req.user.id !== sellerId) {
+      return res.status(403).json({ message: 'You are not part of this conversation.' });
+    }
 
+    const recipientId = req.user.id === buyerId ? sellerId : buyerId;
     const offer = await runTransaction(async () => {
       const created = await Sale.createOffer({
         listingId,
-        buyerId: req.user.id,
-        sellerId: listing.seller_id,
+        buyerId,
+        sellerId,
         amount,
+        createdBy: req.user.id,
       });
       await UserNotification.create({
-        userId: listing.seller_id,
+        userId: recipientId,
         type: 'offer',
         actorId: req.user.id,
         targetType: 'listing',
         targetId: listingId,
-        data: { listing_title: listing.title, amount },
+        data: { listing_title: listing.title, amount, seller_proposal: sellerIsCreating },
       });
       return created;
     });
