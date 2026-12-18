@@ -541,6 +541,20 @@ const Messages = () => {
     }
   };
 
+  const getCancellationReasonLabel = (reason) => {
+    const aliases = {
+      handover_payment_issue: 'messages.cancel_reason_handover',
+      seller_cancelled: 'messages.cancel_reason_seller_changed_mind',
+      buyer_cancelled: 'messages.cancel_reason_buyer_changed_mind',
+    };
+    const key = aliases[reason] || `messages.cancel_reason_${reason}`;
+    const translated = t(key);
+    if (translated && translated !== key) return translated;
+    return String(reason || '')
+      .replace(/_/g, ' ')
+      .replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+  };
+
   const publishReview = async (event) => {
     event.preventDefault();
     if (!sale || reviewRating < 1) return;
@@ -1046,7 +1060,7 @@ const Messages = () => {
                 const saleEvent = item.data;
                 return (
                   <div key={item.id} className="flex justify-start">
-                    <section className="w-full max-w-[96%] space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+                    <section className="min-w-0 w-full max-w-[96%] space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
                       <div>
                         <h2 className="font-semibold text-gray-900">
                           {saleEvent.status === 'completed' ? t('messages.purchase_complete') : saleEvent.status === 'cancelled' ? t('messages.sale_cancelled') : t('messages.purchase_in_progress')}
@@ -1056,10 +1070,19 @@ const Messages = () => {
                         </p>
                       </div>
                       {saleEvent.status === 'cancelled' ? (
-                        <div className="space-y-2 rounded-lg border border-red-200 bg-white p-3">
-                          <p className="font-semibold text-red-800">{t('messages.sale_cancelled')}</p>
-                          <p className="text-sm text-gray-700">{t('messages.cancelled_reason_label')}: {t(`messages.cancel_reason_${saleEvent.cancellation_reason}`, { defaultValue: saleEvent.cancellation_reason })}</p>
-                          {saleEvent.cancellation_details && <p className="text-sm text-gray-700">{saleEvent.cancellation_details}</p>}
+                        <div className="min-w-0 w-full max-w-full space-y-3 rounded-xl border border-red-100 bg-white p-3">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t('messages.cancelled_reason_label')}</p>
+                            <p className="mt-1 break-words text-sm font-medium leading-relaxed text-gray-800 [overflow-wrap:anywhere]">
+                              {getCancellationReasonLabel(saleEvent.cancellation_reason)}
+                            </p>
+                          </div>
+                          {saleEvent.cancellation_details && (
+                            <div className="min-w-0 border-t border-gray-100 pt-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t('messages.cancel_reason_details')}</p>
+                              <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700 [overflow-wrap:anywhere]">{saleEvent.cancellation_details}</p>
+                            </div>
+                          )}
                         </div>
                       ) : saleEvent.status === 'completed' ? (
                         <ReviewForm
