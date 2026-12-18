@@ -253,6 +253,25 @@ const AdminDashboard = () => {
       && inPeriod && searchable.includes(auditSearch.trim().toLowerCase());
   });
   const auditRecentEntries = auditEntries.filter((entry) => Date.now() - new Date(entry.created_at).getTime() <= 7 * 86400000);
+  const exportAuditCsv = () => {
+    const headers = ['Date', 'Severity', 'Category', 'Event', 'Actor', 'Email', 'Action', 'Target type', 'Target ID', 'Review status', 'Review notes'];
+    const rows = auditFilteredEntries.map((entry) => [
+      entry.created_at, getAuditSeverity(entry), getAuditCategory(entry), entry.summary,
+      entry.actor_name, entry.actor_email, entry.action, entry.target_type, entry.target_id,
+      entry.review_status || 'open', entry.review_notes || '',
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\\r\\n');
+    const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `suq-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
 
   const searchUsersOrListings = (event) => {
     event.preventDefault();
@@ -471,7 +490,7 @@ const AdminDashboard = () => {
             <select className="input" value={auditCategory} onChange={(event) => setAuditCategory(event.target.value)}><option value="all">{t('admin.audit_all_categories')}</option>{['security','moderation','users','listings','marketplace'].map((category) => <option key={category} value={category}>{t(`admin.audit_${category}`)}</option>)}</select>
             <select className="input" value={auditPeriod} onChange={(event) => setAuditPeriod(event.target.value)}><option value="1">{t('admin.audit_today')}</option><option value="7">{t('admin.audit_7_days')}</option><option value="30">{t('admin.audit_30_days')}</option><option value="all">{t('admin.audit_all_time')}</option></select>
           </div>
-          <p className="text-xs text-gray-500">{t('admin.audit_showing', { count: auditFilteredEntries.length })}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-gray-500">{t('admin.audit_showing', { count: auditFilteredEntries.length })}</p><button type="button" onClick={exportAuditCsv} disabled={auditFilteredEntries.length === 0} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_export_csv')}</button></div>
           {auditFilteredEntries.length === 0 ? <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{auditEntries.length ? t('admin.audit_no_matches') : t('admin.no_audit')}</div> :
             <div className="space-y-3">
               {auditFilteredEntries.map((entry) => {
@@ -484,7 +503,7 @@ const AdminDashboard = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${badge[level]}`}>{t(`admin.audit_${level}`)}</span><span className="text-xs text-gray-500">{t(`admin.audit_${category}`)}</span>{level === 'critical' && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700"><ShieldAlert size={13}/>{t('admin.audit_needs_review')}</span>}</div><time className="whitespace-nowrap text-xs text-gray-500">{formatDate(new Date(entry.created_at))}</time></div>
                     <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold leading-snug text-gray-900">{entry.summary}</p><p className="mt-1 text-sm text-gray-600">{entry.actor_name || t('admin.system_actor')}{entry.actor_email ? ` · ${entry.actor_email}` : ''}</p><p className="mt-1 break-all text-xs text-gray-500">{entry.target_type ? `${entry.target_type} · ${String(entry.target_id || '').slice(0, 12)}${entry.target_id ? '…' : ''}` : t('admin.no_target')}</p></div><ChevronDown size={18} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}/></div>
                   </button>
-                  {expanded && <div className="space-y-3 border-t border-gray-200 bg-white p-4 sm:p-5"><div className="grid gap-3 text-sm sm:grid-cols-2"><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_event_type')}</p><p className="break-all font-mono text-xs">{entry.action}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_target_id')}</p><p className="break-all font-mono text-xs">{entry.target_id || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_actor')}</p><p>{entry.actor_name || t('admin.system_actor')} · {entry.actor_email || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_timestamp')}</p><p>{new Date(entry.created_at).toLocaleString()}</p></div></div>
+                  {expanded && <div className="space-y-3 border-t border-gray-200 bg-white p-4 sm:p-5"><div className="grid gap-3 text-sm sm:grid-cols-2"><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_event_type')}</p><p className="break-all font-mono text-xs">{entry.action}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_target_id')}</p><p className="break-all font-mono text-xs">{entry.target_id || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_actor')}</p><p>{entry.actor_name || t('admin.system_actor')} · {entry.actor_email || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_timestamp')}</p><p>{new Date(entry.created_at).toLocaleString()}</p></div>{details?.requestContext?.ip && <div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_ip_address')}</p><p className="break-all font-mono text-xs">{details.requestContext.ip}</p></div>}{details?.requestContext?.userAgent && <div className="sm:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_device')}</p><p className="break-words text-xs">{details.requestContext.userAgent}</p></div>}</div>
                     {details?.changes && <div className="rounded-xl bg-gray-50 p-3"><p className="mb-2 text-sm font-semibold">{t('admin.audit_changes')}</p>{Object.entries(details.changes).map(([field, change]) => <p key={field} className="mb-1 break-words text-xs"><strong className="font-mono">{field}</strong>: {change.from == null ? '' : `${String(change.from)} → `}<span className="font-semibold text-emerald-700">{String(change.to)}</span></p>)}</div>}
                     {details?.requestBody && <div><p className="mb-1 text-sm font-semibold">{t('admin.audit_event_details')}</p><pre className="max-h-64 overflow-auto rounded-xl bg-gray-950 p-3 text-xs text-gray-100">{JSON.stringify(details.requestBody, null, 2)}</pre></div>}
                     <div className="rounded-xl border border-gray-200 p-3">
