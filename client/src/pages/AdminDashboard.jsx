@@ -576,7 +576,7 @@ const AdminDashboard = () => {
             </div>
           }
         </div>
-      ) : tab === 'listings' ? (
+      ) : tab === 'listings' ?
         listings.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">
             <Search className="mx-auto mb-2 text-gray-400" />{t('admin.no_listings')}
