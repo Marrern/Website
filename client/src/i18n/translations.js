@@ -271,7 +271,7 @@ const en = {
   'admin.audit_showing': 'Showing {count} events', 'admin.audit_no_matches': 'No events match these filters.', 'admin.audit_needs_review': 'Needs review', 'admin.audit_reviewed': 'Reviewed',
   'admin.audit_export_csv': 'Export CSV', 'admin.audit_ip_address': 'IP address', 'admin.audit_device': 'Device / browser', 'admin.audit_event_type': 'Event type', 'admin.audit_target_id': 'Full target ID', 'admin.audit_actor': 'Actor', 'admin.audit_timestamp': 'Timestamp', 'admin.audit_changes': 'Changes', 'admin.audit_event_details': 'Event details',
   'admin.audit_review_workflow': 'Review workflow', 'admin.audit_in_review': 'In review', 'admin.audit_unreviewed_status': 'Unreviewed', 'admin.audit_reviewed_by': 'Reviewed by',
-  'admin.audit_notes_placeholder': 'Add investigation notes (up to 2,000 characters)...', 'admin.audit_mark_reviewing': 'Mark in review', 'admin.audit_resolve': 'Resolve', 'admin.audit_reopen': 'Reopen', 'admin.audit_review_saved': 'Audit review updated.'
+  'admin.audit_notes_placeholder': 'Add investigation notes (up to 2,000 characters)...', 'admin.audit_mark_reviewing': 'Mark in review', 'admin.audit_resolve': 'Resolve', 'admin.audit_reopen': 'Reopen', 'admin.audit_review_saved': 'Audit review updated.',
   'admin.status': 'Status',
   'admin.moderator': 'Moderator',
   'admin.resolved': 'Resolved',
@@ -1181,7 +1181,7 @@ const mt = {
   'admin.audit_showing': 'Qed jintwerew {count} avvenimenti', 'admin.audit_no_matches': 'Ebda avveniment ma jaqbel ma’ dawn il-filtri.', 'admin.audit_needs_review': 'Jeħtieġ reviżjoni', 'admin.audit_reviewed': 'Rivedut',
   'admin.audit_export_csv': 'Esporta CSV', 'admin.audit_ip_address': 'Indirizz IP', 'admin.audit_device': 'Apparat / browser', 'admin.audit_event_type': 'Tip ta’ avveniment', 'admin.audit_target_id': 'ID sħiħ tal-mira', 'admin.audit_actor': 'Attur', 'admin.audit_timestamp': 'Data u ħin', 'admin.audit_changes': 'Bidliet', 'admin.audit_event_details': 'Dettalji tal-avveniment',
   'admin.audit_review_workflow': 'Proċess ta’ reviżjoni', 'admin.audit_in_review': 'Taħt reviżjoni', 'admin.audit_unreviewed_status': 'Mhux rivedut', 'admin.audit_reviewed_by': 'Rivedut minn',
-  'admin.audit_notes_placeholder': 'Żid noti tal-investigazzjoni (sa 2,000 karattru)...', 'admin.audit_mark_reviewing': 'Immarka taħt reviżjoni', 'admin.audit_resolve': 'Irrisolvi', 'admin.audit_reopen': 'Erġa’ iftaħ', 'admin.audit_review_saved': 'Ir-reviżjoni tal-awdit ġiet aġġornata.'
+  'admin.audit_notes_placeholder': 'Żid noti tal-investigazzjoni (sa 2,000 karattru)...', 'admin.audit_mark_reviewing': 'Immarka taħt reviżjoni', 'admin.audit_resolve': 'Irrisolvi', 'admin.audit_reopen': 'Erġa’ iftaħ', 'admin.audit_review_saved': 'Ir-reviżjoni tal-awdit ġiet aġġornata.',
   'admin.status': 'Stat',
   'admin.moderator': 'Moderatur',
   'admin.resolved': 'Riżolt',
