@@ -272,6 +272,18 @@ const statements = [
     details TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS audit_log_reviews (
+    id TEXT PRIMARY KEY,
+    audit_log_id TEXT NOT NULL UNIQUE REFERENCES audit_logs(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_review', 'resolved')),
+    assigned_to TEXT REFERENCES users(id) ON DELETE SET NULL,
+    notes TEXT,
+    reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_audit_log_reviews_status ON audit_log_reviews(status)`,
 
   `CREATE TABLE IF NOT EXISTS email_verification_tokens (
     token_hash TEXT PRIMARY KEY,

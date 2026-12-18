@@ -161,9 +161,14 @@ const auditLogMiddleware = async (req, res, next) => {
       delete auditDetailsData.captureBody;
       delete auditDetailsData.isUpdate;
 
-      let extraDetails = null;
+      let extraDetails = {
+        requestContext: {
+          ip: req.ip || req.socket?.remoteAddress || null,
+          userAgent: req.get('user-agent') || null,
+        },
+      };
       if (details.captureBody && req.body) {
-        extraDetails = { requestBody: req.body };
+        extraDetails = { ...extraDetails, requestBody: req.body };
       }
       if (details.isUpdate && oldResource) {
         try {

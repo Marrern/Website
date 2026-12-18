@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, BadgeCheck, Check, MessageCircle, RotateCcw, Search, ShieldCheck, Trash2, UserRoundX } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Check, CheckCircle2, ChevronDown, Clock3, MessageCircle, RotateCcw, Search, ShieldAlert, ShieldCheck, Trash2, UserRoundX } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -25,6 +25,13 @@ const AdminDashboard = () => {
   const [reportStatus, setReportStatus] = useState('pending');
   const [reports, setReports] = useState([]);
   const [auditEntries, setAuditEntries] = useState([]);
+  const [auditSeverity, setAuditSeverity] = useState('all');
+  const [auditCategory, setAuditCategory] = useState('all');
+  const [auditPeriod, setAuditPeriod] = useState('7');
+  const [auditSearch, setAuditSearch] = useState('');
+  const [expandedAuditId, setExpandedAuditId] = useState(null);
+  const [auditReviewNotes, setAuditReviewNotes] = useState({});
+  const [savingAuditReview, setSavingAuditReview] = useState(null);
   const [listings, setListings] = useState([]);
   const [users, setUsers] = useState([]);
   const [overview, setOverview] = useState({ pendingReports: 0, activeListings: 0, suspendedUsers: 0 });
@@ -58,7 +65,7 @@ const AdminDashboard = () => {
     const request = tab === 'reports'
       ? api.get('/admin/reports', { params: { status: reportStatus } })
       : tab === 'audit'
-        ? api.get('/admin/audit-log')
+        ? api.get('/admin/audit-log', { params: { limit: 200 } })
       : tab === 'listings'
         ? api.get('/admin/listings', { params: { status: listingStatus, search } })
         : api.get('/admin/users', { params: { search } });
@@ -210,6 +217,61 @@ const AdminDashboard = () => {
       toast.error(error.response?.data?.message || t('admin.moderation_failed'));
     }
   };
+
+
+  const updateAuditReview = async (entry, status) => {
+    const notes = auditReviewNotes[entry.id] ?? entry.review_notes ?? '';
+    setSavingAuditReview(entry.id);
+    try {
+      const response = await api.patch(`/admin/audit-log/${encodeURIComponent(entry.id)}/review`, { status, notes: notes.trim() });
+      setAuditEntries((current) => current.map((item) => item.id === entry.id ? { ...item, ...response.data.review } : item));
+      toast.success(t('admin.audit_review_saved'));
+    } catch (error) { toast.error(error.response?.data?.message || t('admin.moderation_failed')); }
+    finally { setSavingAuditReview(null); }
+  };
+  const getAuditSeverity = (entry) => {
+    const action = String(entry.action || '').toLowerCase();
+    if (/(role_changed|grant_admin|revoke_admin|permission|security|account_takeover)/.test(action)) return 'critical';
+    if (/(suspend|remove_listing|delete|ban|revoke_trusted|report_actioned|admin\.user_updated|admin\.listing_status_changed)/.test(action)) return 'high';
+    if (/(report|listing\.|profile\.|admin\.|offer\.|sale\.|conversation\.)/.test(action)) return 'medium';
+    return 'low';
+  };
+  const getAuditCategory = (entry) => {
+    const action = String(entry.action || '').toLowerCase();
+    if (/(security|role_changed|grant_admin|revoke_admin|permission)/.test(action)) return 'security';
+    if (/(report|moderation|suspend|remove_listing|restore_listing)/.test(action)) return 'moderation';
+    if (entry.target_type === 'user' || action.includes('profile')) return 'users';
+    if (entry.target_type === 'listing' || action.includes('listing')) return 'listings';
+    return 'marketplace';
+  };
+  const auditFilteredEntries = auditEntries.filter((entry) => {
+    const age = Date.now() - new Date(entry.created_at).getTime();
+    const inPeriod = auditPeriod === 'all' || age <= Number(auditPeriod) * 86400000;
+    const searchable = [entry.summary, entry.action, entry.actor_name, entry.actor_email, entry.target_id, entry.target_type].filter(Boolean).join(' ').toLowerCase();
+    return (auditSeverity === 'all' || getAuditSeverity(entry) === auditSeverity)
+      && (auditCategory === 'all' || getAuditCategory(entry) === auditCategory)
+      && inPeriod && searchable.includes(auditSearch.trim().toLowerCase());
+  });
+  const auditRecentEntries = auditEntries.filter((entry) => Date.now() - new Date(entry.created_at).getTime() <= 7 * 86400000);
+  const exportAuditCsv = () => {
+    const headers = ['Date', 'Severity', 'Category', 'Event', 'Actor', 'Email', 'Action', 'Target type', 'Target ID', 'Review status', 'Review notes'];
+    const rows = auditFilteredEntries.map((entry) => [
+      entry.created_at, getAuditSeverity(entry), getAuditCategory(entry), entry.summary,
+      entry.actor_name, entry.actor_email, entry.action, entry.target_type, entry.target_id,
+      entry.review_status || 'open', entry.review_notes || '',
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `suq-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
 
   const searchUsersOrListings = (event) => {
     event.preventDefault();
@@ -409,61 +471,60 @@ const AdminDashboard = () => {
           </div>
         )
       ) : tab === 'audit' ? (
-        auditEntries.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('admin.no_audit')}</div>
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            {auditEntries.map((entry) => {
-              let details = null;
-              try {
-                details = entry.details ? JSON.parse(entry.details) : null;
-              } catch (e) {
-                details = null;
-              }
-              const changes = details?.changes;
-              return (
-                <article key={entry.id} className="border-b border-gray-100 p-4 last:border-b-0">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900">{entry.summary}</p>
-                      <p className="mt-1 text-sm text-gray-600">
-                        {entry.actor_name || t('admin.system_actor')}
-                        {entry.actor_email ? ` · ${entry.actor_email}` : ''}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {entry.target_type ? `${entry.target_type}${entry.target_id ? ` · ${entry.target_id}` : ''}` : t('admin.no_target')}
-                        {' · '}{entry.action}
-                      </p>
-                      {changes && Object.keys(changes).length > 0 && (
-                        <div className="mt-3 ml-2 border-l-2 border-suqteal/30 pl-3">
-                          <p className="text-xs font-medium text-suqteal mb-1">Changes:</p>
-                          <ul className="space-y-1">
-                            {Object.entries(changes).map(([field, change]) => (
-                              <li key={field} className="text-xs text-gray-600">
-                                <span className="font-mono text-suqteal">{field}</span>:
-                                {' '}
-                                {change.from !== null && change.from !== undefined ? (
-                                  <>
-                                    <span className="line-through text-red-600">{String(change.from)}</span>
-                                    {' → '}
-                                    <span className="text-emerald-600">{String(change.to)}</span>
-                                  </>
-                                ) : (
-                                  <span className="text-emerald-600">{String(change.to)}</span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                    <time className="text-xs text-gray-500 whitespace-nowrap">{formatDate(new Date(entry.created_at))}</time>
-                  </div>
-                </article>
-              );
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {['critical', 'high', 'total', 'unreviewed'].map((level) => {
+              const count = level === 'total'
+                ? auditRecentEntries.length
+                : level === 'unreviewed'
+                  ? auditRecentEntries.filter((entry) => getAuditSeverity(entry) === 'critical' && entry.review_status !== 'resolved').length
+                  : auditRecentEntries.filter((entry) => getAuditSeverity(entry) === level).length;
+              const styles = { critical: 'border-red-100 bg-red-50 text-red-800', high: 'border-amber-100 bg-amber-50 text-amber-900', total: 'border-gray-200 bg-gray-50 text-gray-800', unreviewed: 'border-red-200 bg-white text-red-800' };
+              const label = level === 'total' ? t('admin.audit_total') : level === 'unreviewed' ? t('admin.audit_unreviewed') : t(`admin.audit_${level}`);
+              return <button key={level} type="button" disabled={level === 'total' || level === 'unreviewed'} onClick={() => setAuditSeverity(auditSeverity === level ? 'all' : level)} className={`rounded-xl border p-3 text-left transition ${styles[level]} ${auditSeverity === level ? 'ring-2 ring-offset-1 ring-current' : ''}`}><span className="block text-xs font-bold uppercase">{label}</span><strong className="mt-1 block text-2xl">{count}</strong><span className="text-xs">{t('admin.audit_last_7_days')}</span></button>;
             })}
           </div>
-        )
+          <div className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-3 sm:grid-cols-4">
+            <input className="input sm:col-span-1" value={auditSearch} onChange={(event) => setAuditSearch(event.target.value)} placeholder={t('admin.audit_search')} />
+            <select className="input" value={auditSeverity} onChange={(event) => setAuditSeverity(event.target.value)}><option value="all">{t('admin.audit_all_severities')}</option>{['critical','high','medium','low'].map((level) => <option key={level} value={level}>{t(`admin.audit_${level}`)}</option>)}</select>
+            <select className="input" value={auditCategory} onChange={(event) => setAuditCategory(event.target.value)}><option value="all">{t('admin.audit_all_categories')}</option>{['security','moderation','users','listings','marketplace'].map((category) => <option key={category} value={category}>{t(`admin.audit_${category}`)}</option>)}</select>
+            <select className="input" value={auditPeriod} onChange={(event) => setAuditPeriod(event.target.value)}><option value="1">{t('admin.audit_today')}</option><option value="7">{t('admin.audit_7_days')}</option><option value="30">{t('admin.audit_30_days')}</option><option value="all">{t('admin.audit_all_time')}</option></select>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-gray-500">{t('admin.audit_showing', { count: auditFilteredEntries.length })}</p><button type="button" onClick={exportAuditCsv} disabled={auditFilteredEntries.length === 0} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_export_csv')}</button></div>
+          {auditFilteredEntries.length === 0 ? <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{auditEntries.length ? t('admin.audit_no_matches') : t('admin.no_audit')}</div> :
+            <div className="space-y-3">
+              {auditFilteredEntries.map((entry) => {
+                let details = null; try { details = entry.details ? JSON.parse(entry.details) : null; } catch { details = null; }
+                const level = getAuditSeverity(entry); const category = getAuditCategory(entry); const expanded = expandedAuditId === entry.id;
+                const card = { critical: 'border-l-red-600 bg-red-50/40', high: 'border-l-amber-500 bg-amber-50/30', medium: 'border-l-blue-500 bg-white', low: 'border-l-gray-300 bg-white' };
+                const badge = { critical: 'bg-red-100 text-red-800', high: 'bg-amber-100 text-amber-900', medium: 'bg-blue-100 text-blue-800', low: 'bg-gray-100 text-gray-700' };
+                return <article key={entry.id} className={`overflow-hidden rounded-2xl border border-gray-200 border-l-4 shadow-sm ${card[level]}`}>
+                  <button type="button" onClick={() => setExpandedAuditId(expanded ? null : entry.id)} className="flex w-full flex-col gap-3 p-4 text-left sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${badge[level]}`}>{t(`admin.audit_${level}`)}</span><span className="text-xs text-gray-500">{t(`admin.audit_${category}`)}</span>{level === 'critical' && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700"><ShieldAlert size={13}/>{t('admin.audit_needs_review')}</span>}</div><time className="whitespace-nowrap text-xs text-gray-500">{formatDate(new Date(entry.created_at))}</time></div>
+                    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold leading-snug text-gray-900">{entry.summary}</p><p className="mt-1 text-sm text-gray-600">{entry.actor_name || t('admin.system_actor')}{entry.actor_email ? ` · ${entry.actor_email}` : ''}</p><p className="mt-1 break-all text-xs text-gray-500">{entry.target_type ? `${entry.target_type} · ${String(entry.target_id || '').slice(0, 12)}${entry.target_id ? '…' : ''}` : t('admin.no_target')}</p></div><ChevronDown size={18} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}/></div>
+                  </button>
+                  {expanded && <div className="space-y-3 border-t border-gray-200 bg-white p-4 sm:p-5"><div className="grid gap-3 text-sm sm:grid-cols-2"><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_event_type')}</p><p className="break-all font-mono text-xs">{entry.action}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_target_id')}</p><p className="break-all font-mono text-xs">{entry.target_id || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_actor')}</p><p>{entry.actor_name || t('admin.system_actor')} · {entry.actor_email || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_timestamp')}</p><p>{new Date(entry.created_at).toLocaleString()}</p></div>{details?.requestContext?.ip && <div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_ip_address')}</p><p className="break-all font-mono text-xs">{details.requestContext.ip}</p></div>}{details?.requestContext?.userAgent && <div className="sm:col-span-2"><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_device')}</p><p className="break-words text-xs">{details.requestContext.userAgent}</p></div>}</div>
+                    {details?.changes && <div className="rounded-xl bg-gray-50 p-3"><p className="mb-2 text-sm font-semibold">{t('admin.audit_changes')}</p>{Object.entries(details.changes).map(([field, change]) => <p key={field} className="mb-1 break-words text-xs"><strong className="font-mono">{field}</strong>: {change.from == null ? '' : `${String(change.from)} → `}<span className="font-semibold text-emerald-700">{String(change.to)}</span></p>)}</div>}
+                    {details?.requestBody && <div><p className="mb-1 text-sm font-semibold">{t('admin.audit_event_details')}</p><pre className="max-h-64 overflow-auto rounded-xl bg-gray-950 p-3 text-xs text-gray-100">{JSON.stringify(details.requestBody, null, 2)}</pre></div>}
+                    <div className="rounded-xl border border-gray-200 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-gray-900">{t('admin.audit_review_workflow')}</p>
+                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${entry.review_status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : entry.review_status === 'in_review' ? 'bg-amber-100 text-amber-900' : 'bg-gray-100 text-gray-700'}`}>{entry.review_status === 'resolved' ? t('admin.audit_reviewed') : entry.review_status === 'in_review' ? t('admin.audit_in_review') : t('admin.audit_unreviewed_status')}</span>
+                      </div>
+                      {entry.reviewed_by_name && <p className="mb-2 text-xs text-gray-500">{t('admin.audit_reviewed_by')}: {entry.reviewed_by_name}{entry.reviewed_at ? ` · ${formatDate(new Date(entry.reviewed_at))}` : ''}</p>}
+                      <textarea rows={3} maxLength={2000} className="input min-h-20" value={auditReviewNotes[entry.id] ?? entry.review_notes ?? ''} onChange={(event) => setAuditReviewNotes((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder={t('admin.audit_notes_placeholder')} />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'in_review')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50"><Clock3 size={14} className="mr-1 inline" />{t('admin.audit_mark_reviewing')}</button>
+                        <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'resolved')} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><CheckCircle2 size={14} className="mr-1 inline" />{t('admin.audit_resolve')}</button>
+                        {entry.review_status !== 'open' && <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'open')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_reopen')}</button>}
+                      </div>
+                    </div>
+                  </div>}
+                </article>;
+              })}
+            </div>
+          }
+        </div>
       ) : tab === 'listings' ? (
         listings.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('admin.no_listings')}</div>
