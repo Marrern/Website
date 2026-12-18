@@ -33,9 +33,33 @@ export const LanguageProvider = ({ children }) => {
       );
     };
 
-    const categoryName = (slug, fallback = '') => (
-      translations[language][`category.${slug}`] || fallback
-    );
+    const normalizeCategoryKey = (value) => String(value || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[_\\s]+/g, '-');
+
+    const categoryName = (slug, fallback = '') => {
+      const categoryTranslations = translations[language];
+      const normalizedSlug = normalizeCategoryKey(slug);
+      const directTranslation = categoryTranslations[`category.${slug}`]
+        || categoryTranslations[`category.${normalizedSlug}`];
+      if (directTranslation) return directTranslation;
+
+      // Some older category records may use their display name or a legacy slug.
+      // Resolve those records to the same translation key instead of showing English.
+      if (language === 'mt' && fallback) {
+        const normalizedFallback = normalizeCategoryKey(fallback);
+        const matchingSlug = Object.keys(categoryTranslations).find((key) => (
+          key.startsWith('category.')
+          && normalizeCategoryKey(key.slice('category.'.length)) === normalizedFallback
+        ));
+        if (matchingSlug) return categoryTranslations[matchingSlug];
+      }
+
+      return fallback;
+    };
 
     const categoryDescription = (slug, fallback = '') => {
       const translated = translations[language][`categoryDescription.${slug}`];
