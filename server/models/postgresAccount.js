@@ -145,7 +145,32 @@ function registerPostgresAccount() {
   AdminNotification.markAllRead = (userId) => run('UPDATE admin_notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND read_at IS NULL',userId);
 
   AuditLog.findById = (id) => get('SELECT * FROM audit_logs WHERE id=?',id);
-  AuditLog.findRecent = (limit=100) => all('SELECT a.id,a.actor_id,a.action,a.target_type,a.target_id,a.summary,a.details,a.created_at,u.name AS actor_name,u.email AS actor_email FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.created_at DESC,a.id DESC LIMIT ?',limit);
+  // Keep the PostgreSQL override in sync with AuditLog.findRecent(): the admin
+  // review queue depends on review_status being loaded from the persistent table.
+  AuditLog.findRecent = async (limit=100) => {
+    const entries = await all(`
+      SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary,
+             CASE WHEN length(a.details) <= 50000 THEN a.details ELSE NULL END AS details,
+             CASE WHEN length(a.details) > 50000 THEN 1 ELSE 0 END AS details_redacted,
+             a.created_at,
+             u.name AS actor_name, u.email AS actor_email,
+             COALESCE(r.status, 'open') AS review_status, r.notes AS review_notes,
+             r.assigned_to, assigned.name AS assigned_to_name,
+             r.reviewed_by, reviewer.name AS reviewed_by_name, r.reviewed_at
+      FROM audit_logs a
+      LEFT JOIN users u ON u.id = a.actor_id
+      LEFT JOIN audit_log_reviews r ON r.audit_log_id = a.id
+      LEFT JOIN users assigned ON assigned.id = r.assigned_to
+      LEFT JOIN users reviewer ON reviewer.id = r.reviewed_by
+      ORDER BY a.created_at DESC, a.id DESC
+      LIMIT ?
+    `, limit);
+
+    return entries.map((entry) => ({
+      ...entry,
+      details: entry.details ? JSON.stringify(AuditLog.sanitizeDetails(entry.details)) : null,
+    }));
+  };
   AuditLog.record = async ({id=uuidv4(),actorId,action,targetType,targetId,summary,details,notificationType='audit'}) => db.transaction(async () => {
     await run('INSERT INTO audit_logs(id,actor_id,action,target_type,target_id,summary,details) VALUES(?,?,?,?,?,?,?)',id,actorId||null,action,targetType||null,targetId||null,summary,details?JSON.stringify(details):null);
     await AdminNotification.createForAdmins({type:notificationType,targetType,targetId,summary});
