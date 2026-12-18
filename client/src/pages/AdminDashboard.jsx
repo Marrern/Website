@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, BadgeCheck, Check, RotateCcw, Search, ShieldCheck, Trash2, UserRoundX } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, BadgeCheck, Check, MessageCircle, RotateCcw, Search, ShieldCheck, Trash2, UserRoundX } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -16,6 +16,7 @@ const isTrustedSeller = (value) => (
 const AdminDashboard = () => {
   const { t, formatDate } = useLanguage();
   const { user: currentUser, updateUser } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTab = searchParams.get('tab');
   const [tab, setTab] = useState(() => TABS.includes(queryTab) ? queryTab : 'reports');
@@ -142,6 +143,15 @@ const AdminDashboard = () => {
       refresh();
     } catch (error) {
       toast.error(error.response?.data?.message || t('admin.moderation_failed'));
+    }
+  };
+
+  const messageUser = async (target) => {
+    try {
+      const response = await api.post(`/messages/admin-conversations/${encodeURIComponent(target.id)}`);
+      navigate('/messages', { state: { conversation: response.data.conversation } });
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('admin.message_failed'));
     }
   };
 
@@ -527,19 +537,29 @@ const AdminDashboard = () => {
                   </button>
                 )}
                 {!user.is_admin && !user.is_owner && (
-                  <button
-                    type="button"
-                    onClick={() => moderateUser(user)}
-                    disabled={reason.trim().length < 3}
-                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                      user.is_suspended
-                        ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:bg-emerald-100 disabled:text-emerald-300'
-                        : 'bg-red-50 text-red-700 hover:bg-red-100 disabled:bg-red-100 disabled:text-red-300'
-                    }`}
-                  >
-                    {user.is_suspended ? <RotateCcw size={15} /> : <UserRoundX size={15} />}
-                    {user.is_suspended ? t('admin.restore_user') : t('admin.suspend_user')}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => messageUser(user)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-maltablue/10 px-3 py-2 text-sm font-semibold text-maltablue transition-colors hover:bg-maltablue/15"
+                    >
+                      <MessageCircle size={15} />
+                      {t('admin.message_user')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moderateUser(user)}
+                      disabled={reason.trim().length < 3}
+                      className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                        user.is_suspended
+                          ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:bg-emerald-100 disabled:text-emerald-300'
+                          : 'bg-red-50 text-red-700 hover:bg-red-100 disabled:bg-red-100 disabled:text-red-300'
+                      }`}
+                    >
+                      {user.is_suspended ? <RotateCcw size={15} /> : <UserRoundX size={15} />}
+                      {user.is_suspended ? t('admin.restore_user') : t('admin.suspend_user')}
+                    </button>
+                  </>
                 )}
               </div>
             </article>
