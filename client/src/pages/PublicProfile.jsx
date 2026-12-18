@@ -175,7 +175,7 @@ const PublicProfile = () => {
           )}
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
             <Star size={16} className="fill-suqgold text-suqgold" />
-            {user.rating === null ? '—' : Number(user.rating).toFixed(1)}
+            {user.rating === null ? ' ' : Number(user.rating).toFixed(1)}
             <span className="font-normal text-gray-600">
               ({t(user.review_count === 1 ? 'profile.review_count_one' : 'profile.review_count', { count: user.review_count || 0 })})
             </span>
