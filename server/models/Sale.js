@@ -345,7 +345,7 @@ class Sale {
     return publish();
   }
 
-  static async getReviewsForUser(userId, limit = 50) {
+  static async getReviewsForUser(userId, limit = 5) {
     const summary = await db.prepare(`
       SELECT COUNT(*) AS count, AVG(rating) AS average
       FROM reviews
