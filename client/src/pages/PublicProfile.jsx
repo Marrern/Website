@@ -64,12 +64,9 @@ const PublicProfile = () => {
 
   if (loadError || !profile?.user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-gray-200 bg-white p-8 text-center">
-        <h1 className="text-xl font-bold text-gray-900">{t('profile.member_profile')}</h1>
-        <p className="mt-2 text-gray-600">{loadError || t('profile.public_load_failed')}</p>
-        <Link to="/" className="mt-5 inline-block text-sm font-semibold text-maltablue hover:underline">
-          {t('listing.back_home')}
-        </Link>
+      <div className="mx-auto max-w-2xl py-8">
+        <ErrorState title={t('profile.member_profile')} description={loadError || t('profile.public_load_failed')} onRetry={() => window.location.reload()} />
+        <div className="mt-4 text-center"><Link to="/" className="text-sm font-semibold text-maltablue hover:underline">{t('listing.back_home')}</Link></div>
       </div>
     );
   }
