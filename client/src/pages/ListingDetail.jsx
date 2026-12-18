@@ -10,6 +10,7 @@ import { Helmet } from 'react-helmet-async';
 import FavoriteButton from '../components/FavoriteButton';
 import ShareButton from '../components/ShareButton';
 import { PageCardSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 import { getAttributeLabel, formatVehicleValue } from '../utils/formatAttribute';
 import { LISTING_FALLBACK_IMAGE } from '../utils/listingImage';
 
@@ -116,12 +117,9 @@ const ListingDetail = () => {
 
   if (!listing) {
     return (
-      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center text-center">
-        <div>
-          <h2 className="text-xl font-semibold text-gray-900">{t('listing.not_found')}</h2>
-          <p className="text-gray-500">{t('listing.not_found_description')}</p>
-          <Link to="/" className="mt-4 inline-block btn-primary">{t('listing.go_home')}</Link>
-        </div>
+      <div className="mx-auto max-w-2xl py-10 text-center">
+        <ErrorState title={t('listing.not_found')} description={t('listing.not_found_description')} onRetry={() => window.location.reload()} />
+        <Link to="/" className="mt-4 inline-block btn-secondary">{t('listing.go_home')}</Link>
       </div>
     );
   }
