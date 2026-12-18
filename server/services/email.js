@@ -156,4 +156,31 @@ const sendPasswordResetEmail = async (user, token) => {
   });
 };
 
-module.exports = { isSmtpConfigured, sendVerificationEmail, sendPasswordResetEmail, sendWithBrevoApi };
+
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[character]));
+
+const sendContactEmail = async ({ name, email, topic, message }) => {
+  const topicLabels = {
+    general: 'General question',
+    technical: 'Technical support',
+    business: 'Business enquiry',
+    feedback: 'Feedback and suggestions',
+    safety: 'Safety concern',
+  };
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeTopic = escapeHtml(topicLabels[topic] || 'General question');
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, '<br>');
+  await sendEmail({
+    from: process.env.EMAIL_FROM,
+    to: 'suqsupport@gmail.com',
+    replyTo: { name, address: email },
+    subject: `SUQ contact: ${topicLabels[topic] || 'General question'}`,
+    text: `New message from the SUQ contact page\n\nName: ${name}\nEmail: ${email}\nTopic: ${topicLabels[topic] || topic}\n\nMessage:\n${message}`,
+    html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#17212b"><h2>New SUQ contact message</h2><p><strong>From:</strong> ${safeName} (<a href="mailto:${safeEmail}">${safeEmail}</a>)</p><p><strong>Topic:</strong> ${safeTopic}</p><div style="padding:16px;background:#f4f7f6;border-radius:12px">${safeMessage}</div></div>`,
+  });
+};
+
+module.exports = { isSmtpConfigured, sendVerificationEmail, sendPasswordResetEmail, sendWithBrevoApi, sendContactEmail };
