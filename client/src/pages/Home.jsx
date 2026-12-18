@@ -7,7 +7,7 @@ import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import CategoryCard from '../components/CategoryCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
-import { ArrowRight, Search, ShieldCheck, MessageCircle, Users, Sparkles, Eye, MapPin } from 'lucide-react';
+import { ArrowRight, Search, ShieldCheck, MessageCircle, Users, Sparkles, Eye, MapPin, LocateFixed } from 'lucide-react';
 
 const RECENTLY_VIEWED_KEY = 'suq_recently_viewed';
 
@@ -33,7 +33,7 @@ const uniqueListings = (items) => {
   });
 };
 
-const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, emptyText, to = '/search', t }) => (
+const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, emptyText, to = '/search', t, action, notice }) => (
   <section aria-labelledby={id} className="min-w-0">
     <div className="mb-4 flex items-end justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
@@ -45,6 +45,7 @@ const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, empty
       </div>
       <Link to={to} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-suqteal hover:underline">{t('home.see_more')} <ArrowRight size={16} /></Link>
     </div>
+    {action && <div className="mb-3 flex flex-wrap items-center gap-2"><button type="button" onClick={action.onClick} disabled={action.disabled} className="inline-flex items-center gap-2 rounded-full border border-[#d7e8df] bg-white px-3 py-2 text-sm font-semibold text-suqteal shadow-sm transition hover:bg-[#f3faf6] disabled:cursor-wait disabled:opacity-60"><LocateFixed size={16} />{action.label}</button>{notice && <span role="status" className="text-xs text-amber-700">{notice}</span>}</div>}
     {loading ? (
       <div className="flex gap-3 overflow-hidden pb-2">
         {[0, 1, 2].map((item) => <div key={item} className="h-[330px] w-[245px] shrink-0 animate-pulse rounded-2xl bg-gray-100" />)}
@@ -63,6 +64,11 @@ const Home = () => {
   const { t, categoryName } = useLanguage();
   const [listings, setListings] = useState([]);
   const [popularListings, setPopularListings] = useState([]);
+  const [featuredListings, setFeaturedListings] = useState([]);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [featuredLoadError, setFeaturedLoadError] = useState(false);
+  const [nearbyCoordinates, setNearbyCoordinates] = useState(null);
+  const [nearbyError, setNearbyError] = useState('');
   const [pickedListings, setPickedListings] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [serviceListings, setServiceListings] = useState([]);
@@ -99,27 +105,66 @@ const Home = () => {
   }, []);
 
   useEffect(() => {
-    const loadPopular = async () => {
+    let cancelled = false;
+    const loadPopularNearby = async () => {
       setPopularLoading(true);
+      setPopularLoadError(false);
       try {
-        const params = { sort: 'popular', limit: 8 };
-        if (user?.location) params.location = user.location;
-        const res = await api.get('/listings', { params });
-        let items = res.data.listings || [];
-        if (!items.length && user?.location) {
-          const fallback = await api.get('/listings', { params: { sort: 'popular', limit: 8 } });
-          items = fallback.data.listings || [];
+        let response;
+        if (nearbyCoordinates) {
+          response = await api.get('/listings', { params: {
+            sort: 'distance',
+            limit: 8,
+            latitude: nearbyCoordinates.latitude,
+            longitude: nearbyCoordinates.longitude,
+            radius: 25,
+          } });
+        } else if (user?.location) {
+          try {
+            response = await api.get('/listings', { params: {
+              sort: 'distance',
+              limit: 8,
+              location: user.location,
+              radius: 25,
+            } });
+          } catch (error) {
+            if (error.response?.status !== 400) throw error;
+            response = await api.get('/listings', { params: {
+              sort: 'popular', limit: 8, location: user.location,
+            } });
+          }
+          if (!(response.data.listings || []).length) {
+            const localityFallback = await api.get('/listings', { params: {
+              sort: 'popular', limit: 8, location: user.location,
+            } });
+            if ((localityFallback.data.listings || []).length) response = localityFallback;
+          }
+        } else {
+          response = await api.get('/listings', { params: { sort: 'popular', limit: 8 } });
         }
-        setPopularListings(items);
+        if (!cancelled) setPopularListings(response.data.listings || []);
       } catch (error) {
-        console.error('Failed to load popular listings', error);
-        setPopularLoadError(true);
+        console.error('Failed to load nearby popular listings', error);
+        if (!cancelled) setPopularLoadError(true);
       } finally {
-        setPopularLoading(false);
+        if (!cancelled) setPopularLoading(false);
       }
     };
-    loadPopular();
-  }, [user?.location]);
+    loadPopularNearby();
+    return () => { cancelled = true; };
+  }, [user?.location, nearbyCoordinates]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/listings', { params: { sort: 'popular', limit: 8 } })
+      .then((res) => { if (!cancelled) setFeaturedListings(res.data.listings || []); })
+      .catch((error) => {
+        console.error('Failed to load featured listings', error);
+        if (!cancelled) setFeaturedLoadError(true);
+      })
+      .finally(() => { if (!cancelled) setFeaturedLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,6 +218,25 @@ const Home = () => {
       .finally(() => setServicesLoading(false));
   }, []);
 
+  const requestNearbyLocation = () => {
+    setNearbyError('');
+    if (!navigator.geolocation) {
+      setNearbyError(t('home.location_unavailable'));
+      return;
+    }
+    setPopularLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setNearbyCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
+      },
+      (error) => {
+        setPopularLoading(false);
+        setNearbyError(error.code === 1 ? t('home.location_denied') : t('home.location_unavailable'));
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  };
+
   const pickedVisible = useMemo(() => uniqueListings(pickedListings).slice(0, 6), [pickedListings]);
   const viewedVisible = useMemo(() => uniqueListings(recentlyViewed)
     .filter((item) => !pickedVisible.some((picked) => String(picked.id) === String(item.id)))
@@ -225,7 +289,19 @@ const Home = () => {
 
         <ListingRail id="viewed-heading" title={t('home.recently_viewed_title')} subtitle={t('home.recently_viewed_subtitle')} icon={Eye} listings={viewedVisible} loading={false} emptyText={t('home.recently_viewed_empty')} to="/search" t={t} />
 
-        <ListingRail id="nearby-heading" title={user?.location ? t('home.popular_near_title') : t('home.popular_malta_title')} subtitle={user?.location ? user.location : t('home.popular_malta_subtitle')} icon={MapPin} listings={popularVisible} loading={popularLoading} emptyText={t('home.popular_empty')} to="/search?sort=popular" t={t} />
+        <ListingRail
+          id="nearby-heading"
+          title={nearbyCoordinates || user?.location ? t('home.popular_near_title') : t('home.popular_malta_title')}
+          subtitle={nearbyCoordinates ? t('home.popular_current_subtitle') : user?.location || t('home.popular_malta_subtitle')}
+          icon={MapPin}
+          listings={popularVisible}
+          loading={popularLoading}
+          emptyText={nearbyCoordinates || user?.location ? t('home.popular_near_empty') : t('home.popular_empty')}
+          action={{ label: nearbyCoordinates ? t('home.refresh_location') : t('home.use_location'), onClick: requestNearbyLocation, disabled: popularLoading }}
+          notice={nearbyError}
+          to="/search?sort=popular"
+          t={t}
+        />
 
         <section aria-labelledby="categories-heading">
           <div className="mb-5 flex items-end justify-between gap-4"><div><p className="mb-1 text-sm font-medium text-gray-500">{t('home.categories_subtitle')}</p><h2 id="categories-heading" className="text-2xl font-semibold tracking-tight text-gray-900">{t('home.categories_title')}</h2></div><Link to="/categories" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-maltablue hover:underline">{t('home.all_listings')} <ArrowRight size={16} /></Link></div>
@@ -239,7 +315,7 @@ const Home = () => {
 
         <section aria-labelledby="featured-heading">
           <div className="mb-5 flex items-end justify-between gap-4"><div><p className="mb-1 text-sm font-medium text-gray-500">{t('home.featured_subtitle')}</p><h2 id="featured-heading" className="text-2xl font-semibold tracking-tight text-gray-900">{t('home.featured_title')}</h2></div><Link to="/search?sort=popular" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-maltablue hover:underline">{t('home.see_all')} <ArrowRight size={16} /></Link></div>
-          {popularLoading ? <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" /> : popularLoadError ? <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.popular_load_error')}</p> : popularListings.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{popularListings.slice(0, 4).map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div> : <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.popular_empty')}</p>}
+          {featuredLoading ? <ListingGridSkeleton count={4} columns="sm:grid-cols-2 lg:grid-cols-4" /> : featuredLoadError ? <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.popular_load_error')}</p> : featuredListings.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{featuredListings.slice(0, 4).map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div> : <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">{t('home.popular_empty')}</p>}
         </section>
 
         <section aria-labelledby="services-heading">
