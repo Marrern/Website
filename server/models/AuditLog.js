@@ -2,6 +2,46 @@ const db = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 
 class AuditLog {
+  static sanitizeDetails(value) {
+    if (value === null || value === undefined) return value;
+
+    let parsed = value;
+    if (typeof value === 'string') {
+      try { parsed = JSON.parse(value); } catch { return value.length > 12000 ? `${value.slice(0, 12000)}… [truncated]` : value; }
+    }
+
+    const containsInlineMedia = (item) => {
+      if (typeof item === 'string') return /^data:[^,]*;base64,/i.test(item);
+      if (Array.isArray(item)) return item.some(containsInlineMedia);
+      if (item && typeof item === 'object') return Object.values(item).some(containsInlineMedia);
+      return false;
+    };
+
+    const sanitize = (item, key = '') => {
+      if (typeof item === 'string') {
+        if (/^data:[^,]*;base64,/i.test(item)) return '[uploaded media omitted]';
+        if (item.length > 12000) return `${item.slice(0, 12000)}… [truncated]`;
+        return item;
+      }
+      if (Array.isArray(item)) return item.map((child) => sanitize(child, key));
+      if (item && typeof item === 'object') {
+        const output = {};
+        for (const [childKey, childValue] of Object.entries(item)) {
+          if (/^(images?|photos?|attachments)$/i.test(childKey) && containsInlineMedia(childValue)) {
+            const count = Array.isArray(childValue) ? childValue.length : 1;
+            output[childKey] = `[${count} uploaded media item(s) omitted]`;
+          } else {
+            output[childKey] = sanitize(childValue, childKey);
+          }
+        }
+        return output;
+      }
+      return item;
+    };
+
+    return sanitize(parsed);
+  }
+
   static createTable() {
     db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS audit_logs (
@@ -35,7 +75,7 @@ class AuditLog {
       db.sync.prepare(`
         INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, summary, details)
         VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(id, actorId || null, action, targetType || null, targetId || null, summary, details ? JSON.stringify(details) : null);
+      `).run(id, actorId || null, action, targetType || null, targetId || null, summary, details ? JSON.stringify(AuditLog.sanitizeDetails(details)) : null);
 
       const AdminNotification = require('./AdminNotification');
       AdminNotification.createForAdmins({
@@ -52,7 +92,7 @@ class AuditLog {
   }
 
   static async findRecent(limit = 100) {
-    return db.prepare(`
+    const entries = await db.prepare(`
       SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary, a.details, a.created_at,
              u.name AS actor_name, u.email AS actor_email,
              COALESCE(r.status, 'open') AS review_status, r.notes AS review_notes,
@@ -66,6 +106,13 @@ class AuditLog {
       ORDER BY a.created_at DESC
       LIMIT ?
     `).all(limit);
+
+    // Older audit rows may contain inline Base64 uploads captured before
+    // request bodies were sanitized. Never send those payloads to the browser.
+    return entries.map((entry) => ({
+      ...entry,
+      details: entry.details ? JSON.stringify(AuditLog.sanitizeDetails(entry.details)) : null,
+    }));
   }
 
   static async saveReview({ auditLogId, status, notes, reviewerId }) {
