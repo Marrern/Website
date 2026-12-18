@@ -100,6 +100,7 @@ router.get('/overview', adminOnly, async (req, res) => {
           SUM(CASE WHEN l.status = 'removed' THEN 1 ELSE 0 END) AS removed,
           SUM(CASE WHEN EXISTS (SELECT 1 FROM listing_reports r WHERE r.listing_id = l.id AND r.status = 'pending') THEN 1 ELSE 0 END) AS under_review
         FROM listings l
+        LEFT JOIN users u ON u.id = l.seller_id
       `).get(),
       db.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended = 1').get(),
     ]);
