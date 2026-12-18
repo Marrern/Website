@@ -151,7 +151,7 @@ class Sale {
         const listing = db.sync.prepare('SELECT status, title FROM listings WHERE id = ?').get(offer.listing_id);
         if (listing?.status !== 'active') throw Object.assign(new Error('This listing is no longer available'), { status: 409 });
 
-        db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+        db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = ? WHERE id = ?").run(eventTimestamp(), offerId);
         const id = uuidv4();
         db.sync.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId, eventTimestamp(), eventTimestamp());
@@ -176,7 +176,7 @@ class Sale {
       const listing = await tx.prepare('SELECT status, title FROM listings WHERE id = ?').get(offer.listing_id);
       if (listing?.status !== 'active') throw Object.assign(new Error('This listing is no longer available'), { status: 409 });
 
-      await tx.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+      await tx.prepare("UPDATE offers SET status = 'declined', updated_at = ? WHERE id = ?").run(eventTimestamp(), offerId);
       const id = uuidv4();
       await tx.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId, eventTimestamp(), eventTimestamp());
@@ -214,7 +214,7 @@ class Sale {
       if (offer.status !== 'pending') throw Object.assign(new Error('This offer is no longer pending'), { status: 409 });
 
       if (action === 'decline') {
-        db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+        db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = ? WHERE id = ?").run(eventTimestamp(), offerId);
         return { offer: db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId), sale: null };
       }
 
@@ -228,7 +228,7 @@ class Sale {
       if (openSale) throw Object.assign(new Error('A purchase is already in progress for this listing'), { status: 409 });
 
       const saleId = uuidv4();
-      db.sync.prepare("UPDATE offers SET status = 'accepted', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+      db.sync.prepare("UPDATE offers SET status = 'accepted', updated_at = ? WHERE id = ?").run(eventTimestamp(), offerId);
       db.sync.prepare(`
         INSERT INTO sales (id, offer_id, listing_id, buyer_id, seller_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
