@@ -220,14 +220,29 @@ const AdminDashboard = () => {
 
 
   const updateAuditReview = async (entry, status) => {
-    const notes = auditReviewNotes[entry.id] ?? entry.review_notes ?? '';
+    if (!['open', 'in_review', 'resolved'].includes(status) || savingAuditReview) return;
+    const notes = String(auditReviewNotes[entry.id] ?? entry.review_notes ?? '').trim();
     setSavingAuditReview(entry.id);
     try {
-      const response = await api.patch(`/admin/audit-log/${encodeURIComponent(entry.id)}/review`, { status, notes: notes.trim() });
-      setAuditEntries((current) => current.map((item) => item.id === entry.id ? { ...item, ...response.data.review } : item));
+      const response = await api.patch(
+        `/admin/audit-log/${encodeURIComponent(entry.id)}/review`,
+        { status, notes },
+      );
+      const savedReview = response.data?.review;
+      if (!savedReview) throw new Error('The review update was not confirmed by the server.');
+
+      setAuditEntries((current) => current.map((item) => (
+        item.id === entry.id
+          ? { ...item, ...savedReview, review_status: savedReview.review_status || status, review_notes: savedReview.review_notes ?? notes }
+          : item
+      )));
+      setAuditReviewNotes((current) => ({ ...current, [entry.id]: savedReview.review_notes ?? notes }));
       toast.success(t('admin.audit_review_saved'));
-    } catch (error) { toast.error(error.response?.data?.message || t('admin.moderation_failed')); }
-    finally { setSavingAuditReview(null); }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || t('admin.moderation_failed'));
+    } finally {
+      setSavingAuditReview(null);
+    }
   };
   const getAuditSeverity = (entry) => {
     const action = String(entry.action || '').toLowerCase();
@@ -514,9 +529,9 @@ const AdminDashboard = () => {
                       {entry.reviewed_by_name && <p className="mb-2 text-xs text-gray-500">{t('admin.audit_reviewed_by')}: {entry.reviewed_by_name}{entry.reviewed_at ? ` · ${formatDate(new Date(entry.reviewed_at))}` : ''}</p>}
                       <textarea rows={3} maxLength={2000} className="input min-h-20" value={auditReviewNotes[entry.id] ?? entry.review_notes ?? ''} onChange={(event) => setAuditReviewNotes((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder={t('admin.audit_notes_placeholder')} />
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'in_review')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50"><Clock3 size={14} className="mr-1 inline" />{t('admin.audit_mark_reviewing')}</button>
-                        <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'resolved')} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><CheckCircle2 size={14} className="mr-1 inline" />{t('admin.audit_resolve')}</button>
-                        {entry.review_status !== 'open' && <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'open')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_reopen')}</button>}
+                        <button type="button" disabled={savingAuditReview !== null} onClick={() => updateAuditReview(entry, 'in_review')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50"><Clock3 size={14} className="mr-1 inline" />{t('admin.audit_mark_reviewing')}</button>
+                        <button type="button" disabled={savingAuditReview !== null} onClick={() => updateAuditReview(entry, 'resolved')} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><CheckCircle2 size={14} className="mr-1 inline" />{t('admin.audit_resolve')}</button>
+                        {entry.review_status !== 'open' && <button type="button" disabled={savingAuditReview !== null} onClick={() => updateAuditReview(entry, 'open')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_reopen')}</button>}
                       </div>
                     </div>
                   </div>}
