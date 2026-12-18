@@ -60,6 +60,13 @@ async function initializeMessagingTables() {
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)').run();
   const conversationTimestampType = db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME';
+  await db.prepare(`CREATE TABLE IF NOT EXISTS hidden_conversations (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    conversation_type TEXT NOT NULL,
+    conversation_id TEXT NOT NULL,
+    hidden_at ${conversationTimestampType} DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, conversation_type, conversation_id)
+  )`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS admin_conversations (
     id TEXT PRIMARY KEY,
     admin_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
