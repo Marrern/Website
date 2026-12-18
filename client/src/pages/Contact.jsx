@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { ArrowRight, AtSign, Building2, CheckCircle2, ChevronDown, CircleHelp, Lightbulb, Mail, MessageCircle, ShieldAlert, Sparkles, Wrench } from 'lucide-react';
+import { ArrowRight, AtSign, Building2, CheckCircle2, ChevronDown, HelpCircle, Lightbulb, Mail, MessageCircle, ShieldAlert, Sparkles, Wrench } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -138,7 +138,7 @@ export default function Contact() {
             <p className="mt-4 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">{c.response}</p>
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
-            <div className="flex items-center gap-2"><CircleHelp className="text-emerald-700" size={21} /><h2 className="text-xl font-bold text-slate-900">{c.faqTitle}</h2></div>
+            <div className="flex items-center gap-2"><HelpCircle className="text-emerald-700" size={21} /><h2 className="text-xl font-bold text-slate-900">{c.faqTitle}</h2></div>
             <p className="mt-2 text-sm text-slate-500">{c.faqIntro}</p>
             <div className="mt-5 divide-y divide-slate-100">
               {c.faq.map(([question, answer]) => <details key={question} className="group py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-800 marker:hidden">{question}<ChevronDown size={18} className="shrink-0 text-slate-400 transition group-open:rotate-180" /></summary><p className="pt-3 text-sm leading-6 text-slate-600">{answer}</p></details>)}
