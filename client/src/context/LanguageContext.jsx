@@ -37,8 +37,8 @@ export const LanguageProvider = ({ children }) => {
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '')
-      .replace(/[_\\s]+/g, '-');
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[_\s]+/g, '-');
 
     const categoryName = (slug, fallback = '') => {
       const categoryTranslations = translations[language];
