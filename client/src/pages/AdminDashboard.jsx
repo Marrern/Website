@@ -387,7 +387,7 @@ const AdminDashboard = () => {
               { key: 'removed', label: 'Removed', count: overview.removedListings, style: 'bg-rose-50 text-rose-800 border-rose-200' },
               { key: 'review', label: 'Under review', count: overview.reviewListings, style: 'bg-amber-50 text-amber-900 border-amber-200' },
             ].map((item) => (
-              <button key={item.key} type="button" onClick={() => setListingStatus(item.key === 'review' ? 'active' : item.key)} className={`rounded-xl border p-3 text-left transition ${item.style} ${listingStatus === item.key ? 'ring-2 ring-current ring-offset-1' : ''}`}>
+              <button key={item.key} type="button" onClick={() => setListingStatus(item.key)} className={`rounded-xl border p-3 text-left transition ${item.style} ${listingStatus === item.key ? 'ring-2 ring-current ring-offset-1' : ''}`}>
                 <span className="block text-xs font-semibold">{item.label}</span>
                 <strong className="mt-1 block text-2xl tabular-nums">{item.count}</strong>
               </button>
