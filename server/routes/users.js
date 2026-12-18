@@ -315,6 +315,54 @@ router.post('/:id/report', authMiddleware, async (req, res) => {
   }
 });
 
+async function getSellerResponseMetrics(sellerId) {
+  const conversations = await db.prepare(`
+    SELECT
+      (
+        SELECT MIN(buyer_message.created_at)
+        FROM messages buyer_message
+        WHERE buyer_message.listing_id = c.listing_id
+          AND buyer_message.sender_id = c.buyer_id
+          AND buyer_message.receiver_id = c.seller_id
+      ) AS first_buyer_message,
+      (
+        SELECT MIN(seller_message.created_at)
+        FROM messages seller_message
+        WHERE seller_message.listing_id = c.listing_id
+          AND seller_message.sender_id = c.seller_id
+          AND seller_message.receiver_id = c.buyer_id
+          AND seller_message.created_at >= (
+            SELECT MIN(buyer_message.created_at)
+            FROM messages buyer_message
+            WHERE buyer_message.listing_id = c.listing_id
+              AND buyer_message.sender_id = c.buyer_id
+              AND buyer_message.receiver_id = c.seller_id
+          )
+      ) AS first_seller_response
+    FROM conversations c
+    WHERE c.seller_id = ?
+  `).all(sellerId);
+
+  const inquiries = conversations.filter((conversation) => conversation.first_buyer_message);
+  const responded = inquiries.filter((conversation) => conversation.first_seller_response);
+  const responseDurations = responded
+    .map((conversation) => (
+      new Date(conversation.first_seller_response).getTime()
+      - new Date(conversation.first_buyer_message).getTime()
+    ) / 1000)
+    .filter((seconds) => Number.isFinite(seconds) && seconds >= 0);
+
+  return {
+    response_time_seconds: responseDurations.length >= 3
+      ? Math.round(responseDurations.reduce((total, seconds) => total + seconds, 0) / responseDurations.length)
+      : null,
+    response_rate: inquiries.length >= 3
+      ? Math.round((responded.length / inquiries.length) * 100)
+      : null,
+    response_sample_size: inquiries.length,
+  };
+}
+
 router.get('/:id', async (req, res) => {
   try {
     const user = await db.prepare(`
@@ -327,13 +375,14 @@ router.get('/:id', async (req, res) => {
     if (!user || user.is_suspended) {
       return res.status(404).json({ message: 'User not found' });
     }
-    const [ratingSummary, sellerStats] = await Promise.all([
+    const [ratingSummary, sellerStats, responseMetrics] = await Promise.all([
       Sale.getReviewsForUser(user.id),
       db.prepare(`
         SELECT COUNT(*) AS completed_sales
         FROM sales
         WHERE seller_id = ? AND status = 'completed'
       `).get(user.id),
+      getSellerResponseMetrics(user.id),
     ]);
     const accountAgeDays = Math.floor((Date.now() - new Date(user.created_at).getTime()) / 86400000);
     const automaticallyTrusted = !user.is_suspended
@@ -356,6 +405,9 @@ router.get('/:id', async (req, res) => {
         created_at: user.created_at,
         rating: ratingSummary.average,
         review_count: ratingSummary.count,
+        response_time_seconds: responseMetrics.response_time_seconds,
+        response_rate: responseMetrics.response_rate,
+        response_sample_size: responseMetrics.response_sample_size,
       },
       reviews: ratingSummary.reviews,
     });
