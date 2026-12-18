@@ -44,7 +44,7 @@ function registerPostgresSocial() {
     // These reads are independent; run them together to reduce message-panel latency.
     const [listing, offers, sale, open] = await Promise.all([
       get('SELECT status FROM listings WHERE id=?', listingId),
-      all('SELECT id,listing_id,buyer_id,seller_id,amount,status,created_at FROM offers WHERE listing_id=? AND buyer_id=? AND seller_id=? ORDER BY created_at ASC,id ASC', listingId,buyerId,sellerId),
+      all('SELECT id,listing_id,buyer_id,seller_id,amount,status,created_at,created_by FROM offers WHERE listing_id=? AND buyer_id=? AND seller_id=? ORDER BY created_at ASC,id ASC', listingId,buyerId,sellerId),
       get('SELECT s.*,o.amount AS offer_amount FROM sales s JOIN offers o ON o.id=s.offer_id WHERE s.listing_id=? AND s.buyer_id=? AND s.seller_id=? ORDER BY s.created_at DESC,s.id DESC LIMIT 1', listingId,buyerId,sellerId),
       get("SELECT id FROM sales WHERE listing_id=? AND status='awaiting_confirmation' LIMIT 1", listingId),
     ]);
@@ -63,13 +63,27 @@ function registerPostgresSocial() {
     const pending = await get("SELECT id FROM offers WHERE listing_id=? AND buyer_id=? AND seller_id=? AND status='pending'",listingId,buyerId,sellerId);
     if (pending) throw fail('You already have an offer waiting for a response',409);
     const id = uuidv4();
-    await run('INSERT INTO offers(id,listing_id,buyer_id,seller_id,amount) VALUES(?,?,?,?,?)',id,listingId,buyerId,sellerId,amount);
+    await run('INSERT INTO offers(id,listing_id,buyer_id,seller_id,amount,created_by) VALUES(?,?,?,?,?,?)',id,listingId,buyerId,sellerId,amount,buyerId);
     return get('SELECT * FROM offers WHERE id=?',id);
   });
-  Sale.respondToOffer = (offerId,sellerId,action) => db.transaction(async () => {
+  Sale.withdrawOffer = (offerId,buyerId) => db.transaction(async () => {
     const offer = await get('SELECT * FROM offers WHERE id=? FOR UPDATE',offerId);
     if (!offer) throw fail('Offer not found',404);
-    if (offer.seller_id !== sellerId) throw fail('Only the seller can respond to this offer',403);
+    if (offer.buyer_id !== buyerId || (offer.created_by || offer.buyer_id) !== buyerId) {
+      throw fail('Only the buyer can withdraw their own offer',403);
+    }
+    if (offer.status !== 'pending') throw fail('Only pending offers can be withdrawn',409);
+    const openSale = await get("SELECT id FROM sales WHERE offer_id=? AND status='awaiting_confirmation'",offerId);
+    if (openSale) throw fail('This offer is already part of a purchase',409);
+    await run("DELETE FROM offers WHERE id=? AND status='pending'",offerId);
+    return { withdrawn: true, offer_id: offerId };
+  });
+  Sale.respondToOffer = (offerId,userId,action) => db.transaction(async () => {
+    const offer = await get('SELECT * FROM offers WHERE id=? FOR UPDATE',offerId);
+    if (!offer) throw fail('Offer not found',404);
+    const creatorId = offer.created_by || offer.buyer_id;
+    const recipientId = creatorId === offer.buyer_id ? offer.seller_id : offer.buyer_id;
+    if (recipientId !== userId) throw fail('Only the recipient can respond to this offer',403);
     if (offer.status !== 'pending') throw fail('This offer is no longer pending',409);
     if (action === 'decline') {
       await run("UPDATE offers SET status='declined',updated_at=CURRENT_TIMESTAMP WHERE id=?",offerId);
@@ -82,6 +96,7 @@ function registerPostgresSocial() {
     const saleId = uuidv4();
     await run("UPDATE offers SET status='accepted',updated_at=CURRENT_TIMESTAMP WHERE id=?",offerId);
     await run('INSERT INTO sales(id,offer_id,listing_id,buyer_id,seller_id) VALUES(?,?,?,?,?)',saleId,offer.id,offer.listing_id,offer.buyer_id,offer.seller_id);
+    await run("UPDATE listings SET status='reserved',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='active'",offer.listing_id);
     return { offer: await get('SELECT * FROM offers WHERE id=?',offerId), sale: await get('SELECT * FROM sales WHERE id=?',saleId) };
   });
   Sale.confirmPurchase = (saleId,userId) => db.transaction(async () => {
