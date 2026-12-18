@@ -895,7 +895,7 @@ const Messages = () => {
                       </button>
                     )}
                     {sale.status === 'awaiting_confirmation' && (
-                      <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {!showSaleCancellation ? (
                           <button
                             type="button"
@@ -906,7 +906,7 @@ const Messages = () => {
                             {user.id === sale.buyer_id ? t('messages.cancel_purchase') : t('messages.cancel_sale')}
                           </button>
                         ) : (
-                          <form onSubmit={cancelPurchase} className="space-y-3 rounded-lg border border-red-200 bg-white p-3">
+                          <form onSubmit={cancelPurchase} className="w-full space-y-3 rounded-lg border border-red-200 bg-white p-3">
                             <label className="block text-sm font-medium text-gray-800" htmlFor="sale-cancellation-reason">
                               {t('messages.cancel_sale_reason')}
                             </label>
