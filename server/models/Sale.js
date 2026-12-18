@@ -246,13 +246,16 @@ class Sale {
 
   static cancelPurchase(saleId, userId, reason, details = '') {
     const cancel = db.sync.transaction(() => {
-      const allowed = ['buyer_no_show', 'seller_no_show', 'buyer_cancelled', 'seller_cancelled', 'item_unavailable', 'item_damaged', 'handover_payment_issue', 'other'];
-      if (!allowed.includes(reason)) throw Object.assign(new Error('Choose a valid cancellation reason'), { status: 400 });
-      if (reason === 'other' && (!details || !details.trim())) throw Object.assign(new Error('Please explain the cancellation reason'), { status: 400 });
+      const buyerReasons = ['seller_no_show', 'seller_cancelled', 'item_unavailable', 'item_damaged', 'handover_payment_issue', 'other'];
+      const sellerReasons = ['buyer_no_show', 'buyer_cancelled', 'handover_payment_issue', 'other'];
+      if (!buyerReasons.includes(reason) && !sellerReasons.includes(reason)) throw Object.assign(new Error('Choose a valid cancellation reason'), { status: 400 });
       if (typeof details !== 'string' || details.trim().length > 500) throw Object.assign(new Error('Cancellation details must be 500 characters or fewer'), { status: 400 });
       const sale = db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
       if (!sale) throw Object.assign(new Error('Sale not found'), { status: 404 });
       if (userId !== sale.buyer_id && userId !== sale.seller_id) throw Object.assign(new Error('You are not part of this sale'), { status: 403 });
+      const permittedReasons = userId === sale.buyer_id ? buyerReasons : sellerReasons;
+      if (!permittedReasons.includes(reason)) throw Object.assign(new Error('This cancellation reason is not available to your role'), { status: 403 });
+      if (reason === 'other' && (!details || !details.trim())) throw Object.assign(new Error('Please explain the cancellation reason'), { status: 400 });
       if (sale.status !== 'awaiting_confirmation') throw Object.assign(new Error('Only purchases awaiting confirmation can be cancelled'), { status: 409 });
       db.sync.prepare("UPDATE sales SET status='cancelled',cancelled_by=?,cancelled_at=CURRENT_TIMESTAMP,cancellation_reason=?,cancellation_details=? WHERE id=? AND status='awaiting_confirmation'").run(userId, reason, details.trim(), saleId);
       db.sync.prepare("UPDATE listings SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='reserved'").run(sale.listing_id);
