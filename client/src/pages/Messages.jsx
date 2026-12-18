@@ -101,6 +101,80 @@ const Messages = () => {
     loadConversations();
   }, [loadConversations]);
 
+  // Keep the receiver's chat synchronized through an authenticated SSE stream.
+  // HTTP remains the send path; SSE is a lightweight server-push channel.
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let stopped = false;
+    let retryDelay = 1000;
+    let controller;
+
+    const connect = async () => {
+      while (!stopped) {
+        controller = new AbortController();
+        try {
+          const token = localStorage.getItem('token');
+          const base = (api.defaults.baseURL || '/api').replace(/\\/$/, '');
+          const response = await fetch(`${base}/messages/events`, {
+            headers: { Authorization: token ? `Bearer ${token}` : '' },
+            signal: controller.signal,
+          });
+          if (!response.ok || !response.body) throw new Error('Live message connection unavailable');
+          retryDelay = 1000;
+          await loadConversations();
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          while (!stopped) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const frames = buffer.split('\\n\\n');
+            buffer = frames.pop() || '';
+            for (const frame of frames) {
+              const dataLine = frame.split('\\n').find((line) => line.startsWith('data:'));
+              if (!dataLine) continue;
+              try {
+                const event = JSON.parse(dataLine.slice(5).trim());
+                const incoming = event.message;
+                if (!incoming) continue;
+                const matchesActive = activeConversation && (
+                  event.type === 'admin'
+                    ? activeConversation.type === 'admin'
+                      && activeConversation.admin_conversation_id === event.admin_conversation_id
+                    : activeConversation.type !== 'admin'
+                      && String(activeConversation.listing_id) === String(event.listing_id)
+                      && String(activeConversation.other_user_id) === String(incoming.sender_id)
+                );
+                if (matchesActive) {
+                  setMessages((current) => current.some((item) => item.id === incoming.id)
+                    ? current
+                    : [...current, incoming]);
+                  lastMessageIdRef.current = incoming.id;
+                }
+                loadConversations().catch(() => {});
+              } catch {
+                // Ignore malformed frames; the periodic sync remains a safety net.
+              }
+            }
+          }
+        } catch (error) {
+          if (stopped || error.name === 'AbortError') break;
+        }
+        if (!stopped) {
+          await new Promise((resolve) => window.setTimeout(resolve, retryDelay));
+          retryDelay = Math.min(retryDelay * 2, 15000);
+        }
+      }
+    };
+
+    connect();
+    return () => {
+      stopped = true;
+      controller?.abort();
+    };
+  }, [user?.id, activeConversation, loadConversations]);
+
   useEffect(() => {
     if (!attachmentFile) {
       setAttachmentPreview('');
@@ -176,8 +250,8 @@ const Messages = () => {
     if (!activeConversation) return;
     let requestPending = false;
     let errorNotified = false;
-    // Refresh only while the chat is visible, and avoid excessive polling.
-    // The active conversation is refreshed every 15 seconds instead of every 5.
+    // SSE delivers new messages immediately. Keep a low-frequency safety sync
+    // for reconnects and workflow state, rather than repeatedly reloading the inbox.
     const intervalId = window.setInterval(async () => {
       if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
       requestPending = true;
@@ -210,7 +284,6 @@ const Messages = () => {
           setListingStatus(workflow.data.listing_status || null);
           setPurchaseInProgress(Boolean(workflow.data.purchase_in_progress));
         }
-        await loadConversations();
         errorNotified = false;
       } catch {
         if (!errorNotified) {
@@ -220,7 +293,7 @@ const Messages = () => {
       } finally {
         requestPending = false;
       }
-    }, 15000);
+    }, 30000);
     return () => window.clearInterval(intervalId);
   }, [activeConversation, loadConversationData, loadConversations, t]);
 
