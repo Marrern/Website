@@ -18,6 +18,10 @@ class Sale {
         FOREIGN KEY (seller_id) REFERENCES users(id)
       )
     `).run();
+    try { db.sync.prepare("ALTER TABLE offers ADD COLUMN created_by TEXT").run(); } catch (error) {
+      if (!/duplicate column/i.test(error.message)) throw error;
+    }
+    db.sync.prepare("UPDATE offers SET created_by = buyer_id WHERE created_by IS NULL").run();
     db.sync.prepare(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_offers_one_pending_per_conversation
       ON offers (listing_id, buyer_id, seller_id)
@@ -122,19 +126,38 @@ class Sale {
 
       const id = uuidv4();
       db.sync.prepare(`
-        INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount)
-        VALUES (?, ?, ?, ?, ?)
-      `).run(id, listingId, buyerId, sellerId, amount);
+        INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(id, listingId, buyerId, sellerId, amount, buyerId);
       return db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(id);
     });
     return create();
+  }
+
+  static counterOffer(offerId, sellerId, amount) {
+    const counter = db.sync.transaction(() => {
+      const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
+      if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
+      if (offer.seller_id !== sellerId || (offer.created_by || offer.buyer_id) !== offer.buyer_id) {
+        throw Object.assign(new Error('Only the seller can counter a buyer offer'), { status: 403 });
+      }
+      if (offer.status !== 'pending') throw Object.assign(new Error('This offer is no longer pending'), { status: 409 });
+      const listing = db.sync.prepare('SELECT status FROM listings WHERE id = ?').get(offer.listing_id);
+      if (listing?.status !== 'active') throw Object.assign(new Error('This listing is no longer available'), { status: 409 });
+      db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+      const id = uuidv4();
+      db.sync.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
+        VALUES (?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId);
+      return db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(id);
+    });
+    return counter();
   }
 
   static withdrawOffer(offerId, buyerId) {
     const withdraw = db.sync.transaction(() => {
       const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
       if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
-      if (offer.buyer_id !== buyerId) throw Object.assign(new Error('Only the buyer who made this offer can withdraw it'), { status: 403 });
+      if (offer.buyer_id !== buyerId || (offer.created_by || offer.buyer_id) !== buyerId) throw Object.assign(new Error('Only the buyer can withdraw their own offer'), { status: 403 });
       if (offer.status !== 'pending') throw Object.assign(new Error('Only pending offers can be withdrawn'), { status: 409 });
       const openSale = db.sync.prepare("SELECT id FROM sales WHERE offer_id = ? AND status = 'awaiting_confirmation'").get(offerId);
       if (openSale) throw Object.assign(new Error('This offer is already part of a purchase'), { status: 409 });
@@ -144,11 +167,13 @@ class Sale {
     return withdraw();
   }
 
-  static respondToOffer(offerId, sellerId, action) {
+  static respondToOffer(offerId, userId, action) {
     const respond = db.sync.transaction(() => {
       const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
       if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
-      if (offer.seller_id !== sellerId) throw Object.assign(new Error('Only the seller can respond to this offer'), { status: 403 });
+      const creatorId = offer.created_by || offer.buyer_id;
+      const recipientId = creatorId === offer.buyer_id ? offer.seller_id : offer.buyer_id;
+      if (recipientId !== userId) throw Object.assign(new Error('Only the recipient can respond to this offer'), { status: 403 });
       if (offer.status !== 'pending') throw Object.assign(new Error('This offer is no longer pending'), { status: 409 });
 
       if (action === 'decline') {
@@ -171,7 +196,7 @@ class Sale {
         INSERT INTO sales (id, offer_id, listing_id, buyer_id, seller_id)
         VALUES (?, ?, ?, ?, ?)
       `).run(saleId, offer.id, offer.listing_id, offer.buyer_id, offer.seller_id);
-      // Reserve immediately when the seller accepts. The transaction ensures
+      // Reserve immediately when the recipient accepts. The transaction ensures
       // the offer, sale, and listing state cannot get out of sync.
       db.sync.prepare("UPDATE listings SET status = 'reserved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'")
         .run(offer.listing_id);
