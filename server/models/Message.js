@@ -18,6 +18,7 @@ class Message {
         FOREIGN KEY (receiver_id) REFERENCES users(id)
       )
     `).run();
+    db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_messages_listing_participants_created ON messages (listing_id, sender_id, receiver_id, created_at)').run();
     db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS hidden_conversations (
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
