@@ -143,6 +143,11 @@ async function initializeDatabase() {
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
+    // Explicit Supabase migration for offer authorship. The generic model schema
+    // collector is intentionally bypassed for Supabase, so this must run here.
+    await db.prepare('ALTER TABLE offers ADD COLUMN IF NOT EXISTS created_by TEXT').run();
+    await db.prepare('UPDATE offers SET created_by = buyer_id WHERE created_by IS NULL').run();
+    console.log('[startup] offer authorship migration complete');
     console.log('[startup] initializing messaging and moderation tables');
     await initializeMessagingTables();
     console.log('[startup] database initialization complete');
