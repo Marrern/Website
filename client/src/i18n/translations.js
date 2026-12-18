@@ -1686,7 +1686,7 @@ const mt = {
   'category.home-maintenance': 'Manutenzjoni tad-dar',
   'category.transport-moving': 'Trasport u ġarr',
   'category.tutoring': 'Tagħlim privat u lezzjonijiet',
-  'category.plumbing-electrical': 'Installazzjonijiet tal-ilma u tax-x電lettriku',
+  'category.plumbing-electrical': 'Installazzjonijiet tal-ilma u tal-elettriku',
   'category.carpentry-renovation': 'Mastrudaxxa u rinnovazzjoni',
   'category.photography-video': 'Fotografija u produzzjoni ta’ filmati',
   'category.legal-financial': 'Servizzi legali u finanzjarji',
