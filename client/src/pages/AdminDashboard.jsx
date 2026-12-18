@@ -302,7 +302,7 @@ const AdminDashboard = () => {
   const auditRecentEntries = auditEntries.filter((entry) => Date.now() - new Date(entry.created_at).getTime() <= 7 * 86400000);
   const exportAuditCsv = () => {
     const headers = ['Date', 'Severity', 'Category', 'Event', 'Actor', 'Email', 'Action', 'Target type', 'Target ID', 'Review status', 'Review notes'];
-    const rows = auditFilteredEntries.map((entry) => [
+    const rows = auditVisibleEntries.map((entry) => [
       entry.created_at, getAuditSeverity(entry), getAuditCategory(entry), entry.summary,
       entry.actor_name, entry.actor_email, entry.action, entry.target_type, entry.target_id,
       entry.review_status || 'open', entry.review_notes || '',
