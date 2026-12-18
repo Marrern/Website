@@ -167,12 +167,15 @@ class Message {
     `).all(userId, userId, userId, userId, userId, userId, userId, userId);
   }
 
-  static markAsRead(messageId, userId) {
-    return db.sync.prepare('UPDATE messages SET is_read = 1 WHERE id = ? AND receiver_id = ?').run(messageId, userId);
+  static async markAsRead(messageId, userId) {
+    await db.sync.prepare('UPDATE messages SET is_read = 1 WHERE id = ? AND receiver_id = ?').run(messageId, userId);
+    return db.sync.prepare('UPDATE admin_messages SET is_read = 1 WHERE id = ? AND receiver_id = ?').run(messageId, userId);
   }
 
-  static unreadCount(userId) {
-    return db.sync.prepare('SELECT COUNT(*) as count FROM messages WHERE receiver_id = ? AND is_read = 0').get(userId).count;
+  static async unreadCount(userId) {
+    const normal = await db.sync.prepare('SELECT COUNT(*) AS count FROM messages WHERE receiver_id = ? AND is_read = 0').get(userId);
+    const admin = await db.sync.prepare('SELECT COUNT(*) AS count FROM admin_messages WHERE receiver_id = ? AND is_read = 0').get(userId);
+    return Number(normal?.count || 0) + Number(admin?.count || 0);
   }
 }
 
