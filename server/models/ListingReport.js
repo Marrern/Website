@@ -49,6 +49,19 @@ class ListingReport {
     `).all(validStatus);
   }
 
+  static findForListing(listingId) {
+    return db.sync.prepare(`
+      SELECT r.*, reporter.name AS reporter_name, reporter.email AS reporter_email,
+             moderator.name AS moderator_name
+      FROM listing_reports r
+      LEFT JOIN users reporter ON reporter.id = r.reporter_id
+      LEFT JOIN users moderator ON moderator.id = r.moderator_id
+      WHERE r.listing_id = ?
+      ORDER BY r.created_at DESC
+      LIMIT 50
+    `).all(listingId);
+  }
+
   static findById(id) {
     return db.sync.prepare('SELECT * FROM listing_reports WHERE id = ?').get(id);
   }
