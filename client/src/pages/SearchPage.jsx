@@ -4,7 +4,7 @@ import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import LocationAutocomplete from '../components/LocationAutocomplete';
-import { ArrowLeft, ChevronDown, ChevronUp, Filter, MapPin, Search } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Filter, MapPin, Search, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -64,6 +64,9 @@ const SearchPage = () => {
   const [pagination, setPagination] = useState({ total: 0, pages: 1 });
   const searchKey = searchParams.toString();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const appliedFilters = readFilters(searchParams);
+  const appliedCategory = categories.find((category) => category.id === appliedFilters.category);
+  const appliedSubcategory = appliedCategory?.subcategories?.find((subcategory) => subcategory.id === appliedFilters.subcategory);
   const hasLocation = Boolean(filters.location.trim());
   const activeFilterCount = [
     filters.location.trim(), filters.island, filters.radius, filters.category,
@@ -195,6 +198,47 @@ const SearchPage = () => {
     nextParams.set('page', String(nextPage));
     setSearchParams(nextParams);
   };
+
+  const removeAppliedFilter = (key) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (key === 'location') {
+      ['location', 'latitude', 'longitude', 'radius'].forEach((param) => nextParams.delete(param));
+    } else if (key === 'category') {
+      nextParams.delete('category');
+      nextParams.delete('subcategory');
+    } else {
+      nextParams.delete(key);
+    }
+    nextParams.delete('page');
+    setSearchParams(nextParams);
+    setFilters(readFilters(nextParams));
+  };
+
+  const appliedFilterChips = [];
+  if (appliedFilters.location) appliedFilterChips.push({ key: 'location', label: appliedFilters.location });
+  if (appliedFilters.radius) appliedFilterChips.push({ key: 'radius', label: t('search.within_km', { count: appliedFilters.radius }) });
+  if (appliedFilters.island) appliedFilterChips.push({
+    key: 'island',
+    label: appliedFilters.island === 'gozo' ? t('search.gozo') : t('search.malta_island'),
+  });
+  if (appliedFilters.category && appliedCategory) appliedFilterChips.push({
+    key: 'category',
+    label: categoryName(appliedCategory.slug, appliedCategory.name),
+  });
+  if (appliedFilters.subcategory && appliedSubcategory) appliedFilterChips.push({
+    key: 'subcategory',
+    label: categoryName(appliedSubcategory.slug, appliedSubcategory.name),
+  });
+  if (appliedFilters.sort && appliedFilters.sort !== 'newest') {
+    const sortLabels = {
+      popular: t('search.sort_popular'),
+      price_asc: t('search.sort_price_asc'),
+      price_desc: t('search.sort_price_desc'),
+    };
+    appliedFilterChips.push({ key: 'sort', label: sortLabels[appliedFilters.sort] || appliedFilters.sort });
+  }
+  if (appliedFilters.minPrice) appliedFilterChips.push({ key: 'minPrice', label: `From €${appliedFilters.minPrice}` });
+  if (appliedFilters.maxPrice) appliedFilterChips.push({ key: 'maxPrice', label: `Up to €${appliedFilters.maxPrice}` });
 
   return (
     <>
@@ -430,6 +474,32 @@ const SearchPage = () => {
           </div>
         )}
       </form>
+
+      {appliedFilterChips.length > 0 && (
+        <section aria-label={t('search.active_filters')} className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {appliedFilterChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => removeAppliedFilter(chip.key)}
+                aria-label={t('search.remove_filter', { filter: chip.label })}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+              >
+                <span>{chip.label}</span>
+                <X size={14} aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="min-h-9 rounded-full px-3 py-1.5 text-sm font-semibold text-maltablue underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+            >
+              {t('search.clear_filters')}
+            </button>
+          </div>
+        </section>
+      )}
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-600">
