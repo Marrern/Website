@@ -4,6 +4,8 @@ import { BadgeCheck, Ban, CalendarDays, Flag, MailCheck, MapPin, Star, X } from 
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import UserReviews from '../components/UserReviews';
+import { PageCardSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
 
@@ -56,9 +58,7 @@ const PublicProfile = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-maltablue" />
-      </div>
+      <div className="mx-auto max-w-5xl py-4"><PageCardSkeleton count={3} /></div>
     );
   }
 
