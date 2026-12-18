@@ -174,6 +174,22 @@ class Category {
         ],
       },
       {
+        slug: 'baby-kids',
+        name: 'Baby & Kids',
+        icon: '🧸',
+        description: 'Baby and children’s clothing, equipment, toys, and nursery essentials',
+        subcategories: [
+          ['baby-equipment', 'Baby Equipment'],
+          ['prams-strollers', 'Prams & Strollers'],
+          ['car-seats', 'Car Seats'],
+          ['nursery-furniture', 'Nursery Furniture'],
+          ['baby-toys-games', 'Baby Toys & Games'],
+          ['feeding-accessories', 'Feeding & Accessories'],
+          ['baby-safety', 'Baby Safety'],
+          ['kids-clothing', 'Kids Clothing'],
+        ],
+      },
+      {
         slug: 'hobbies-sports',
         name: 'Hobbies & Sports',
         icon: '⚽',
