@@ -5,19 +5,26 @@ import { ChevronRight, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
 import { CategoryGridSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 
 const Categories = () => {
   const { t, categoryName, categoryDescription } = useLanguage();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [expandedCategories, setExpandedCategories] = useState({});
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     api.getCached('/categories')
       .then((response) => setCategories(response.data.categories || []))
-      .catch(() => setCategories([]))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [retryVersion]);
+
+  if (loadError) return <div className="mx-auto max-w-2xl py-10"><ErrorState title="Categories unavailable" description="We could not load marketplace categories. Please try again." onRetry={() => setRetryVersion((value) => value + 1)} /></div>;
 
   if (loading) {
     return (
