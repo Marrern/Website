@@ -19,14 +19,23 @@ router.post('/', async (req, res) => {
 
   const name = cleanText(req.body?.name, 100);
   const email = cleanText(req.body?.email, 254).toLowerCase();
-  const topic = cleanText(req.body?.topic, 30);
+  const requestedTopic = cleanText(req.body?.topic, 30).toLowerCase();
+  const topic = TOPICS.has(requestedTopic) ? requestedTopic : 'general';
   const message = cleanText(req.body?.message, 5000);
   const website = cleanText(req.body?.website, 200);
 
   // Honeypot field: bots fill this hidden input; respond as if accepted.
   if (website) return res.json({ message: 'Your message has been received.' });
-  if (name.length < 2 || !emailPattern.test(email) || !TOPICS.has(topic) || message.length < 10) {
-    return res.status(400).json({ message: 'Please check your details and try again.' });
+
+  // Return a precise validation message so a user can correct the right field.
+  if (!name) {
+    return res.status(400).json({ message: 'Please enter your name.', field: 'name' });
+  }
+  if (!emailPattern.test(email)) {
+    return res.status(400).json({ message: 'Please enter a valid email address.', field: 'email' });
+  }
+  if (message.length < 10) {
+    return res.status(400).json({ message: 'Please write at least 10 characters in your message.', field: 'message' });
   }
 
   recentSubmissions.set(ip, [...allowed, now]);
