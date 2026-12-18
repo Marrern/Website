@@ -22,6 +22,9 @@ class Sale {
     try { db.sync.prepare("ALTER TABLE offers ADD COLUMN created_by TEXT").run(); } catch (error) {
       if (!/duplicate column/i.test(error.message)) throw error;
     }
+    try { db.sync.prepare("ALTER TABLE offers ADD COLUMN withdrawn_at DATETIME").run(); } catch (error) {
+      if (!/duplicate column/i.test(error.message)) throw error;
+    }
     db.sync.prepare("UPDATE offers SET created_by = buyer_id WHERE created_by IS NULL").run();
     db.sync.prepare(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_offers_one_pending_per_conversation
@@ -77,7 +80,7 @@ class Sale {
   static conversationState(listingId, buyerId, sellerId) {
     const listing = db.sync.prepare('SELECT status FROM listings WHERE id = ?').get(listingId);
     const offers = db.sync.prepare(`
-      SELECT id, listing_id, buyer_id, seller_id, amount, status, created_at, created_by
+      SELECT id, listing_id, buyer_id, seller_id, amount, status, created_at, updated_at, created_by, withdrawn_at
       FROM offers
       WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?
       ORDER BY created_at ASC, rowid ASC
@@ -201,8 +204,10 @@ class Sale {
       if (offer.status !== 'pending') throw Object.assign(new Error('Only pending offers can be withdrawn'), { status: 409 });
       const openSale = db.sync.prepare("SELECT id FROM sales WHERE offer_id = ? AND status = 'awaiting_confirmation'").get(offerId);
       if (openSale) throw Object.assign(new Error('This offer is already part of a purchase'), { status: 409 });
-      db.sync.prepare("DELETE FROM offers WHERE id = ? AND status = 'pending'").run(offerId);
-      return { withdrawn: true, offer_id: offerId };
+      const withdrawnAt = eventTimestamp();
+      db.sync.prepare("UPDATE offers SET status = 'declined', withdrawn_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+        .run(withdrawnAt, withdrawnAt, offerId);
+      return { withdrawn: true, offer_id: offerId, withdrawn_at: withdrawnAt };
     });
     return withdraw();
   }
