@@ -393,22 +393,22 @@ class Listing {
   }
 
   static findForModeration({ status = 'active', search = '' } = {}) {
-    const validStatus = ['active', 'removed', 'sold', 'unavailable', 'expired', 'deleted'].includes(status) ? status : 'active';
+    const validStatus = ['all', 'active', 'removed', 'sold', 'unavailable', 'expired', 'deleted'].includes(status) ? status : 'active';
     const query = typeof search === 'string' ? search.trim() : '';
     return db.sync.prepare(`
-      SELECT l.*, u.name AS seller_name, u.email AS seller_email,
-             u.is_suspended AS seller_suspended,
+      SELECT l.*, u.name AS seller_name, u.email AS seller_email, u.avatar AS seller_avatar,
+             u.trusted_seller AS seller_verified, u.is_suspended AS seller_suspended,
              c.name AS category_name, c.slug AS category_slug,
              parent.name AS parent_category_name, parent.slug AS parent_category_slug
       FROM listings l
       JOIN users u ON u.id = l.seller_id
       LEFT JOIN categories c ON l.category_id = c.id
       LEFT JOIN categories parent ON c.parent_id = parent.id
-      WHERE l.status = ?
-        AND (? = '' OR l.title LIKE ? OR u.name LIKE ? OR u.email LIKE ?)
+      WHERE (? = 'all' OR l.status = ?)
+        AND (? = '' OR l.title LIKE ? OR u.name LIKE ? OR u.email LIKE ? OR l.id LIKE ?)
       ORDER BY l.created_at DESC
       LIMIT 100
-    `).all(validStatus, query, `%${query}%`, `%${query}%`, `%${query}%`)
+    `).all(validStatus, validStatus, query, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`)
       .map((listing) => this.parseImages(listing));
   }
 
