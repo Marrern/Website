@@ -1007,7 +1007,7 @@ const Messages = () => {
                             {t(`messages.offer_${offer.status}`)}
                           </span>
                         </div>
-                        {offer.status === 'pending' && !sale && !purchaseInProgress && (
+                        {offer.status === 'pending' && (!sale || sale.status === 'cancelled') && !purchaseInProgress && (
                           <>
                             {isOfferCreator && (
                               <div className="mt-3">
