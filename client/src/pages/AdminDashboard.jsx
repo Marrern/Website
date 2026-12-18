@@ -628,7 +628,7 @@ const AdminDashboard = () => {
             })}
           </div>
         )
-      )      ) : users.length === 0 ? (
+      ) : users.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('admin.no_users')}</div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
