@@ -186,6 +186,33 @@ async function ensureBabyKidsCategory() {
   }
 }
 
+async function backfillMissingListingCoordinates() {
+  const listings = await db.prepare(`
+    SELECT id, location
+    FROM listings
+    WHERE location_latitude IS NULL OR location_longitude IS NULL
+  `).all();
+
+  let updated = 0;
+  for (const listing of listings) {
+    const centroid = Listing.resolveLocalityCoordinates(listing.location);
+    if (!centroid) continue;
+    const result = await db.prepare(`
+      UPDATE listings
+      SET location_latitude = COALESCE(location_latitude, ?),
+          location_longitude = COALESCE(location_longitude, ?)
+      WHERE id = ?
+        AND (location_latitude IS NULL OR location_longitude IS NULL)
+    `).run(centroid.latitude, centroid.longitude, listing.id);
+    updated += result.changes || 0;
+  }
+
+  if (updated > 0) {
+    console.log(`[startup] restored locality coordinates for ${updated} legacy listings`);
+  }
+  return updated;
+}
+
 async function initializeDatabase() {
   console.log('[startup] initializing database', { engine: db.engine, provider: db.provider || 'sqlite' });
   if (db.isPostgres) {
@@ -205,6 +232,7 @@ async function initializeDatabase() {
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
+    await backfillMissingListingCoordinates();
     await ensurePetsCategory();
     await ensureBabyKidsCategory();
     // Explicit Supabase migration for offer authorship. The generic model schema
