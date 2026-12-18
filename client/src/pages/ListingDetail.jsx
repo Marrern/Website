@@ -205,11 +205,18 @@ const ListingDetail = () => {
   const sellerRating = seller.rating;
   const sellerReviewCount = Number(seller.review_count || 0);
   const isSellerVerified = listing.seller_verified === true || Number(listing.seller_verified) === 1;
-  const formatResponseSpeed = (speed) => {
-    if (speed === 'fast') return t('listing.response_fast');
-    if (speed === 'average') return t('listing.response_average');
-    if (speed === 'slow') return t('listing.response_slow');
-    return t('listing.not_enough_data');
+  const formatAverageResponseTime = (seconds) => {
+    if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) {
+      return t('listing.not_enough_data');
+    }
+    const totalMinutes = Math.max(1, Math.round(Number(seconds) / 60));
+    if (totalMinutes < 60) return `${totalMinutes} min`;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours < 24) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+    const days = Math.floor(hours / 24);
+    const remainingHours = hours % 24;
+    return remainingHours ? `${days}d ${remainingHours}h` : `${days}d`;
   };
 
   const isPublicListing = listing.status === 'active';
@@ -478,7 +485,7 @@ const ListingDetail = () => {
                   <Clock3 size={17} className="mx-auto text-suqteal" />
                   <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.average_response_time')}</p>
                   <p className="mt-1 text-xs font-semibold text-gray-900">
-                    {formatResponseSpeed(seller.response_speed)}
+                    {formatAverageResponseTime(seller.average_response_seconds)}
                   </p>
                 </div>
                 <div className="px-1 text-center">
