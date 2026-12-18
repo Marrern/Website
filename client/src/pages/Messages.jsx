@@ -650,6 +650,36 @@ const Messages = () => {
   );
   const isAdminConversation = activeConversation?.type === 'admin';
 
+  // Messages and transaction activity share one chronological timeline.
+  // Workflow timestamps come from the persisted offer/sale records so both
+  // participants see the same event time after refresh or reconnect.
+  const timelineItems = [
+    ...messages.map((message) => ({
+      type: 'message',
+      id: `message-${message.id}`,
+      timestamp: message.created_at,
+      data: message,
+    })),
+    ...(!isAdminConversation ? offers.map((offer) => ({
+      type: 'offer',
+      id: `offer-${offer.id}`,
+      timestamp: offer.created_at,
+      data: offer,
+    })) : []),
+    ...(!isAdminConversation && sale ? [{
+      type: 'sale',
+      id: `sale-${sale.id}`,
+      timestamp: sale.status === 'completed'
+        ? (sale.completed_at || sale.updated_at || sale.created_at)
+        : sale.status === 'cancelled'
+          ? (sale.cancelled_at || sale.updated_at || sale.created_at)
+          : (sale.buyer_confirmed_at || sale.seller_confirmed_at || sale.created_at),
+      data: sale,
+    }] : []),
+  ].filter((item) => item.timestamp)
+    .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      || a.id.localeCompare(b.id));
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row">
       <section className={`${activeConversation ? 'hidden md:flex' : 'flex'} min-h-0 flex-1 flex-col border-r border-gray-200 bg-white md:w-72 md:flex-none lg:w-80`}>
@@ -858,198 +888,6 @@ const Messages = () => {
                 </span>
               </Link>
             )}
-            {!isAdminConversation && offers.length > 0 && (
-              <section className="space-y-2" aria-label={t('messages.offers')}>
-                <h2 className="text-sm font-semibold text-gray-700">{t('messages.offers')}</h2>
-                {offers.map((offer) => (
-                  <div key={offer.id} className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold text-gray-900">
-                        {t('messages.offer_value', { amount: formatCurrency(offer.amount) })}
-                      </p>
-                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600">
-                        {t(`messages.offer_${offer.status}`)}
-                      </span>
-                    </div>
-                    {offer.status === 'pending' && !sale && !purchaseInProgress && (
-                      <>
-                        {user.id === activeConversation.buyer_id && (offer.created_by || offer.buyer_id) === user.id && (
-                          <div className="mt-3">
-                            <button type="button" onClick={() => withdrawOffer(offer.id)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
-                              Withdraw offer
-                            </button>
-                          </div>
-                        )}
-                        {user.id === activeConversation.seller_id && (offer.created_by || offer.buyer_id) === activeConversation.buyer_id && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <button type="button" onClick={() => respondToOffer(offer.id, 'accept')} disabled={workflowLoading || listingStatus !== 'active'} className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
-                              {t('messages.accept_offer')}
-                            </button>
-                            <button type="button" onClick={() => { setCounterOfferId(counterOfferId === offer.id ? null : offer.id); setCounterOfferAmount(String(offer.amount)); }} disabled={workflowLoading} className="rounded-lg border border-maltablue px-3 py-2 text-sm font-medium text-maltablue disabled:opacity-50">
-                              Counter offer
-                            </button>
-                            <button type="button" onClick={() => respondToOffer(offer.id, 'decline')} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50">
-                              {t('messages.decline_offer')}
-                            </button>
-                          </div>
-                        )}
-                        {user.id === activeConversation.buyer_id && (offer.created_by || offer.buyer_id) === activeConversation.seller_id && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <button type="button" onClick={() => respondToOffer(offer.id, 'accept')} disabled={workflowLoading || listingStatus !== 'active'} className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
-                              Accept counter offer
-                            </button>
-                            <button type="button" onClick={() => respondToOffer(offer.id, 'decline')} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50">
-                              Decline
-                            </button>
-                          </div>
-                        )}
-                        {counterOfferId === offer.id && user.id === activeConversation.seller_id && (
-                          <form onSubmit={(event) => submitCounterOffer(event, offer.id)} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-maltablue/20 bg-white p-3">
-                            <label className="min-w-36 flex-1 text-xs font-medium text-gray-700">
-                              Your counter offer
-                              <input type="number" min="0.01" step="0.01" required value={counterOfferAmount} onChange={(event) => setCounterOfferAmount(event.target.value)} className="input mt-1 py-2 text-base" disabled={workflowLoading} />
-                            </label>
-                            <button type="submit" disabled={workflowLoading || !counterOfferAmount} className="rounded-lg bg-maltablue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send counter offer</button>
-                            <button type="button" onClick={() => { setCounterOfferId(null); setCounterOfferAmount(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700">Cancel</button>
-                          </form>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ))}
-              </section>
-            )}
-
-            {!isAdminConversation && purchaseInProgress && !sale && (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                {t('messages.another_purchase_in_progress')}
-              </p>
-            )}
-
-            {!isAdminConversation && sale && (
-              <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                <div>
-                  <h2 className="font-semibold text-gray-900">
-                    {sale.status === 'completed' ? t('messages.purchase_complete') : t('messages.purchase_in_progress')}
-                  </h2>
-                  <p className="mt-1 text-sm text-gray-700">
-                    {t('messages.offer_value', { amount: formatCurrency(sale.offer_amount) })}
-                  </p>
-                </div>
-                {sale.status === 'cancelled' ? (
-                  <div className="space-y-2 rounded-lg border border-red-200 bg-white p-3">
-                    <p className="font-semibold text-red-800">{t('messages.sale_cancelled')}</p>
-                    <p className="text-sm text-gray-700">{t('messages.cancelled_reason_label')}: {t(`messages.cancel_reason_${sale.cancellation_reason}`, { defaultValue: sale.cancellation_reason })}</p>
-                    {sale.cancellation_details && <p className="text-sm text-gray-700">{sale.cancellation_details}</p>}
-                  </div>
-                ) : sale.status === 'completed' ? (
-                  <ReviewForm
-                    t={t}
-                    sale={sale}
-                    reviews={reviews}
-                    userId={user.id}
-                    rating={reviewRating}
-                    onRatingChange={setReviewRating}
-                    comment={reviewComment}
-                    onCommentChange={setReviewComment}
-                    onSubmit={publishReview}
-                    loading={workflowLoading}
-                  />
-                ) : (
-                  <>
-                    <p className="text-sm text-gray-700">{t('messages.waiting_confirmation')}</p>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <span className="rounded-full bg-white px-2.5 py-1">
-                        {sale.seller_confirmed_at ? t('messages.confirmation_seller_done') : t('messages.confirmation_seller_waiting')}
-                      </span>
-                      <span className="rounded-full bg-white px-2.5 py-1">
-                        {sale.buyer_confirmed_at ? t('messages.confirmation_buyer_done') : t('messages.confirmation_buyer_waiting')}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                    {!(user.id === sale.buyer_id ? sale.buyer_confirmed_at : sale.seller_confirmed_at) && (
-                      <button
-                        type="button"
-                        onClick={confirmPurchase}
-                        disabled={workflowLoading || sale.status !== 'awaiting_confirmation'}
-                        className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                      >
-                        {t('messages.confirm_purchase')}
-                      </button>
-                    )}
-                    {sale.status === 'awaiting_confirmation' && (
-                      <>
-                        {!showSaleCancellation ? (
-                          <button
-                            type="button"
-                            onClick={() => setShowSaleCancellation(true)}
-                            disabled={workflowLoading}
-                            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
-                          >
-                            {user.id === sale.buyer_id ? t('messages.cancel_purchase') : t('messages.cancel_sale')}
-                          </button>
-                        ) : (
-                          <form onSubmit={cancelPurchase} className="w-full space-y-3 rounded-lg border border-red-200 bg-white p-3">
-                            <label className="block text-sm font-medium text-gray-800" htmlFor="sale-cancellation-reason">
-                              {t('messages.cancel_sale_reason')}
-                            </label>
-                            <select
-                              id="sale-cancellation-reason"
-                              required
-                              value={saleCancellationReason}
-                              onChange={(event) => setSaleCancellationReason(event.target.value)}
-                              className="input w-full"
-                              disabled={workflowLoading}
-                            >
-                              <option value="">{t('messages.choose_cancel_reason')}</option>
-                              {user.id === sale.buyer_id ? (
-                                <>
-                                  <option value="seller_no_show">{t('messages.cancel_reason_seller_no_show')}</option>
-                                  <option value="seller_cancelled">{t('messages.cancel_reason_seller_changed_mind')}</option>
-                                  <option value="item_unavailable">{t('messages.cancel_reason_item_unavailable')}</option>
-                                  <option value="item_damaged">{t('messages.cancel_reason_item_damaged')}</option>
-                                  <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
-                                  <option value="other">{t('messages.cancel_reason_other')}</option>
-                                </>
-                              ) : (
-                                <>
-                                  <option value="buyer_no_show">{t('messages.cancel_reason_buyer_no_show')}</option>
-                                  <option value="buyer_cancelled">{t('messages.cancel_reason_buyer_changed_mind')}</option>
-                                  <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
-                                  <option value="other">{t('messages.cancel_reason_other')}</option>
-                                </>
-                              )}
-                            </select>
-                            {saleCancellationReason === 'other' && (
-                              <textarea
-                                value={saleCancellationDetails}
-                                onChange={(event) => setSaleCancellationDetails(event.target.value)}
-                                maxLength={500}
-                                required
-                                rows={3}
-                                placeholder={t('messages.cancel_reason_details')}
-                                className="input w-full"
-                                disabled={workflowLoading}
-                              />
-                            )}
-                            <div className="flex flex-wrap gap-2">
-                              <button type="submit" disabled={workflowLoading || !saleCancellationReason || (saleCancellationReason === 'other' && !saleCancellationDetails.trim())} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                                {t('messages.confirm_cancel_sale')}
-                              </button>
-                              <button type="button" onClick={() => { setShowSaleCancellation(false); setSaleCancellationReason(''); setSaleCancellationDetails(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700">
-                                {t('messages.cancel_sale_close')}
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                    </> 
-                    )}
-                    </div>
-                  </>
-                )}
-              </section>
-            )}
-
             {conversationLoading ? (
               <div role="status" aria-label="Loading messages" className="space-y-5 py-4">
                 {[0, 1, 2, 3, 4].map((item) => (
@@ -1062,7 +900,7 @@ const Messages = () => {
                 ))}
                 <span className="sr-only">Loading messages…</span>
               </div>
-            ) : messages.length === 0 && offers.length === 0 && !sale && !purchaseInProgress ? (
+            ) : timelineItems.length === 0 && !purchaseInProgress ? (
               <div className="flex min-h-full flex-col items-center justify-center gap-6 text-center">
                 <div className="text-gray-500">
                   <p>{t('messages.no_messages')}</p>
@@ -1086,44 +924,224 @@ const Messages = () => {
                 </div>
               </div>
             ) : (
-              messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex items-end gap-2 ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[76%] ${
-                    message.sender_id === user.id
-                      ? 'rounded-tr-md bg-maltablue text-white'
-                      : 'rounded-tl-md bg-gray-100 text-gray-900'
-                  }`}>
-                    {message.attachment_url && (
-                      <a href={message.attachment_url} target="_blank" rel="noreferrer" className="mb-2 block">
-                        <img src={message.attachment_url} alt={t('messages.image_attachment_alt')} loading="lazy" className="max-h-64 max-w-full rounded-lg object-contain" />
-                      </a>
-                    )}
-                    {message.content && (
-                      <p className="whitespace-pre-wrap text-sm">
-                        {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
-                      </p>
-                    )}
-                    <span className="mt-1 block text-[10px] opacity-60">
-                      {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                  {!isAdminConversation && message.sender_id !== user.id && (
-                    <button
-                      type="button"
-                      onClick={() => { setReportingMessage(message); setMessageReportReason(''); setMessageReportDetails(''); }}
-                      aria-label="Report message"
-                      title="Report message"
-                      className="mb-1 rounded-full p-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+              timelineItems.map((item) => {
+                if (item.type === 'message') {
+                  const message = item.data;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`flex items-end gap-2 ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}
                     >
-                      <Flag size={15} />
-                    </button>
-                  )}
-                </div>
-              ))
-            )}
+                      <div className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[76%] ${
+                        message.sender_id === user.id
+                          ? 'rounded-tr-md bg-maltablue text-white'
+                          : 'rounded-tl-md bg-gray-100 text-gray-900'
+                      }`}>
+                        {message.attachment_url && (
+                          <a href={message.attachment_url} target="_blank" rel="noreferrer" className="mb-2 block">
+                            <img src={message.attachment_url} alt={t('messages.image_attachment_alt')} loading="lazy" className="max-h-64 max-w-full rounded-lg object-contain" />
+                          </a>
+                        )}
+                        {message.content && (
+                          <p className="whitespace-pre-wrap text-sm">
+                            {SUGGESTED_MESSAGES.includes(message.content) ? t(message.content) : message.content}
+                          </p>
+                        )}
+                        <span className="mt-1 block text-[10px] opacity-60">
+                          {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+                      {!isAdminConversation && message.sender_id !== user.id && (
+                        <button
+                          type="button"
+                          onClick={() => { setReportingMessage(message); setMessageReportReason(''); setMessageReportDetails(''); }}
+                          aria-label="Report message"
+                          title="Report message"
+                          className="mb-1 rounded-full p-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Flag size={15} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+
+                if (item.type === 'offer') {
+                  const offer = item.data;
+                  const isOfferCreator = (offer.created_by || offer.buyer_id) === user.id;
+                  const isBuyerOffer = (offer.created_by || offer.buyer_id) === offer.buyer_id;
+                  return (
+                    <div key={item.id} className="flex justify-start">
+                      <div className="w-full max-w-[92%] rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                              {isBuyerOffer ? 'Offer' : 'Counter-offer'}
+                            </p>
+                            <p className="mt-1 text-lg font-bold text-gray-900">
+                              {t('messages.offer_value', { amount: formatCurrency(offer.amount) })}
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-700">
+                            {t(`messages.offer_${offer.status}`)}
+                          </span>
+                        </div>
+                        {offer.status === 'pending' && !sale && !purchaseInProgress && (
+                          <>
+                            {user.id === activeConversation.buyer_id && isOfferCreator && (
+                              <div className="mt-3">
+                                <button type="button" onClick={() => withdrawOffer(offer.id)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                                  Withdraw offer
+                                </button>
+                              </div>
+                            )}
+                            {user.id === activeConversation.seller_id && isBuyerOffer && (
+                              <div className="mt-3 flex flex-wrap gap-2">
+                                <button type="button" onClick={() => respondToOffer(offer.id, 'accept')} disabled={workflowLoading || listingStatus !== 'active'} className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+                                  {t('messages.accept_offer')}
+                                </button>
+                                <button type="button" onClick={() => { setCounterOfferId(counterOfferId === offer.id ? null : offer.id); setCounterOfferAmount(String(offer.amount)); }} disabled={workflowLoading} className="rounded-lg border border-maltablue px-3 py-2 text-sm font-medium text-maltablue disabled:opacity-50">
+                                  Counter offer
+                                </button>
+                                <button type="button" onClick={() => respondToOffer(offer.id, 'decline')} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50">
+                                  {t('messages.decline_offer')}
+                                </button>
+                              </div>
+                            )}
+                            {user.id === activeConversation.buyer_id && !isBuyerOffer && (
+                              <div className="mt-3 flex flex-wrap gap-2">
+                                <button type="button" onClick={() => respondToOffer(offer.id, 'accept')} disabled={workflowLoading || listingStatus !== 'active'} className="rounded-lg bg-maltablue px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+                                  Accept counter offer
+                                </button>
+                                <button type="button" onClick={() => respondToOffer(offer.id, 'decline')} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 disabled:opacity-50">
+                                  Decline
+                                </button>
+                              </div>
+                            )}
+                            {counterOfferId === offer.id && user.id === activeConversation.seller_id && (
+                              <form onSubmit={(event) => submitCounterOffer(event, offer.id)} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-maltablue/20 bg-white p-3">
+                                <label className="min-w-36 flex-1 text-xs font-medium text-gray-700">
+                                  Your counter offer
+                                  <input type="number" min="0.01" step="0.01" required value={counterOfferAmount} onChange={(event) => setCounterOfferAmount(event.target.value)} className="input mt-1 py-2 text-base" disabled={workflowLoading} />
+                                </label>
+                                <button type="submit" disabled={workflowLoading || !counterOfferAmount} className="rounded-lg bg-maltablue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send counter offer</button>
+                                <button type="button" onClick={() => { setCounterOfferId(null); setCounterOfferAmount(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700">Cancel</button>
+                              </form>
+                            )}
+                          </>
+                        )}
+                        <span className="mt-3 block text-[10px] text-gray-500">
+                          {formatTime(new Date(item.timestamp), { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }
+
+                const saleEvent = item.data;
+                return (
+                  <div key={item.id} className="flex justify-start">
+                    <section className="w-full max-w-[96%] space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+                      <div>
+                        <h2 className="font-semibold text-gray-900">
+                          {saleEvent.status === 'completed' ? t('messages.purchase_complete') : saleEvent.status === 'cancelled' ? t('messages.sale_cancelled') : t('messages.purchase_in_progress')}
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-700">
+                          {t('messages.offer_value', { amount: formatCurrency(saleEvent.offer_amount) })}
+                        </p>
+                      </div>
+                      {saleEvent.status === 'cancelled' ? (
+                        <div className="space-y-2 rounded-lg border border-red-200 bg-white p-3">
+                          <p className="font-semibold text-red-800">{t('messages.sale_cancelled')}</p>
+                          <p className="text-sm text-gray-700">{t('messages.cancelled_reason_label')}: {t(`messages.cancel_reason_${saleEvent.cancellation_reason}`, { defaultValue: saleEvent.cancellation_reason })}</p>
+                          {saleEvent.cancellation_details && <p className="text-sm text-gray-700">{saleEvent.cancellation_details}</p>}
+                        </div>
+                      ) : saleEvent.status === 'completed' ? (
+                        <ReviewForm
+                          t={t}
+                          sale={saleEvent}
+                          reviews={reviews}
+                          userId={user.id}
+                          rating={reviewRating}
+                          onRatingChange={setReviewRating}
+                          comment={reviewComment}
+                          onCommentChange={setReviewComment}
+                          onSubmit={publishReview}
+                          loading={workflowLoading}
+                        />
+                      ) : (
+                        <>
+                          <p className="text-sm text-gray-700">{t('messages.waiting_confirmation')}</p>
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            <span className="rounded-full bg-white px-2.5 py-1">
+                              {saleEvent.seller_confirmed_at ? t('messages.confirmation_seller_done') : t('messages.confirmation_seller_waiting')}
+                            </span>
+                            <span className="rounded-full bg-white px-2.5 py-1">
+                              {saleEvent.buyer_confirmed_at ? t('messages.confirmation_buyer_done') : t('messages.confirmation_buyer_waiting')}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {!(user.id === saleEvent.buyer_id ? saleEvent.buyer_confirmed_at : saleEvent.seller_confirmed_at) && (
+                              <button type="button" onClick={confirmPurchase} disabled={workflowLoading || saleEvent.status !== 'awaiting_confirmation'} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                                {t('messages.confirm_purchase')}
+                              </button>
+                            )}
+                            {saleEvent.status === 'awaiting_confirmation' && (
+                              <>
+                                {!showSaleCancellation ? (
+                                  <button type="button" onClick={() => setShowSaleCancellation(true)} disabled={workflowLoading} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">
+                                    {user.id === saleEvent.buyer_id ? t('messages.cancel_purchase') : t('messages.cancel_sale')}
+                                  </button>
+                                ) : (
+                                  <form onSubmit={cancelPurchase} className="w-full space-y-3 rounded-lg border border-red-200 bg-white p-3">
+                                    <label className="block text-sm font-medium text-gray-800" htmlFor="sale-cancellation-reason">
+                                      {t('messages.cancel_sale_reason')}
+                                    </label>
+                                    <select id="sale-cancellation-reason" required value={saleCancellationReason} onChange={(event) => setSaleCancellationReason(event.target.value)} className="input w-full" disabled={workflowLoading}>
+                                      <option value="">{t('messages.choose_cancel_reason')}</option>
+                                      {user.id === saleEvent.buyer_id ? (
+                                        <>
+                                          <option value="seller_no_show">{t('messages.cancel_reason_seller_no_show')}</option>
+                                          <option value="seller_cancelled">{t('messages.cancel_reason_seller_changed_mind')}</option>
+                                          <option value="item_unavailable">{t('messages.cancel_reason_item_unavailable')}</option>
+                                          <option value="item_damaged">{t('messages.cancel_reason_item_damaged')}</option>
+                                          <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
+                                          <option value="other">{t('messages.cancel_reason_other')}</option>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <option value="buyer_no_show">{t('messages.cancel_reason_buyer_no_show')}</option>
+                                          <option value="buyer_cancelled">{t('messages.cancel_reason_buyer_changed_mind')}</option>
+                                          <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
+                                          <option value="other">{t('messages.cancel_reason_other')}</option>
+                                        </>
+                                      )}
+                                    </select>
+                                    {saleCancellationReason === 'other' && (
+                                      <textarea value={saleCancellationDetails} onChange={(event) => setSaleCancellationDetails(event.target.value)} maxLength={500} required rows={3} placeholder={t('messages.cancel_reason_details')} className="input w-full" disabled={workflowLoading} />
+                                    )}
+                                    <div className="flex flex-wrap gap-2">
+                                      <button type="submit" disabled={workflowLoading || !saleCancellationReason || (saleCancellationReason === 'other' && !saleCancellationDetails.trim())} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                                        {t('messages.confirm_cancel_sale')}
+                                      </button>
+                                      <button type="button" onClick={() => { setShowSaleCancellation(false); setSaleCancellationReason(''); setSaleCancellationDetails(''); }} disabled={workflowLoading} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700">
+                                        {t('messages.cancel_sale_close')}
+                                      </button>
+                                    </div>
+                                  </form>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </>
+                      )}
+                      <span className="block text-[10px] text-gray-500">
+                        {formatTime(new Date(item.timestamp), { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </section>
+                  </div>
+                );
+              })
           </div>
 
           <div className="sticky bottom-0 z-[70] mb-0 shrink-0 border-t border-gray-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(15,23,42,0.04)] md:bottom-0 md:z-20">
