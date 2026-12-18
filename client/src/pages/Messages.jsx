@@ -3,7 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send, Star, User, X } from 'lucide-react';
+import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send, Star, Trash2, User, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 
@@ -307,6 +307,27 @@ const Messages = () => {
     if (activeConversation) loadConversationData(activeConversation);
   }, [activeConversation, loadConversationData]);
 
+  const deleteConversation = async (conversation, event) => {
+    event?.stopPropagation();
+    if (!window.confirm(t('messages.delete_confirm', { name: conversation.other_user_name || t('messages.user') }))) return;
+    try {
+      const type = conversation.type === 'admin' ? 'admin' : 'listing';
+      const id = type === 'admin' ? conversation.admin_conversation_id : `${conversation.listing_id}:${conversation.other_user_id}`;
+      await api.delete(`/messages/conversations/${type}/${encodeURIComponent(id)}`);
+      const matches = (item) => item.type === conversation.type && (type === 'admin'
+        ? item.admin_conversation_id === conversation.admin_conversation_id
+        : item.listing_id === conversation.listing_id && item.other_user_id === conversation.other_user_id);
+      setConversations((items) => items.filter((item) => !matches(item)));
+      if (activeConversation && matches(activeConversation)) {
+        setActiveConversation(null);
+        setMessages([]);
+      }
+      toast.success(t('messages.deleted'));
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('messages.delete_failed'));
+    }
+  };
+
   const blockConversationUser = async () => {
     if (!activeConversation || !window.confirm(`Block ${activeConversation.other_user_name}? They will no longer be able to message you.`)) return;
     setBlockSubmitting(true);
@@ -531,13 +552,11 @@ const Messages = () => {
             </div>
           ) : (
             filteredConversations.map((conversation) => (
+              <div className="group relative" key={conversation.type === 'admin' ? `admin-${conversation.admin_conversation_id}` : `${conversation.listing_id}-${conversation.other_user_id}`}>
               <button
                 type="button"
-                key={conversation.type === 'admin'
-                  ? `admin-${conversation.admin_conversation_id}`
-                  : `${conversation.listing_id}-${conversation.other_user_id}`}
                 onClick={() => selectConversation(conversation)}
-                className={`w-full rounded-lg p-2 text-left transition-colors hover:bg-gray-50 ${
+                className={`w-full rounded-lg p-2 pr-12 text-left transition-colors hover:bg-gray-50 ${
                   (conversation.type === 'admin'
                     ? activeConversation?.type === 'admin'
                       && activeConversation?.admin_conversation_id === conversation.admin_conversation_id
@@ -605,6 +624,10 @@ const Messages = () => {
                   )}
                 </span>
               </button>
+              <button type="button" onClick={(event) => deleteConversation(conversation, event)} aria-label={t('messages.delete_chat')} title={t('messages.delete_chat')} className="absolute right-3 top-3 rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100">
+                <Trash2 size={16} />
+              </button>
+              </div>
             ))
           )}
         </div>
