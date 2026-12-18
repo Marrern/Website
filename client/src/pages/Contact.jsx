@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { ArrowRight, AtSign, Building2, CheckCircle2, ChevronDown, HelpCircle, Lightbulb, Mail, MessageCircle, ShieldAlert, Sparkles, Wrench } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, ChevronDown, HelpCircle, Lightbulb, Mail, MessageCircle, ShieldAlert, Sparkles, Wrench } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -156,12 +156,6 @@ export default function Contact() {
         </section>
 
         <aside className="space-y-6">
-          <div className="rounded-3xl bg-slate-50 p-6 sm:p-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-700 shadow-sm"><AtSign size={23} /></div>
-            <h2 className="mt-5 text-xl font-bold text-slate-900">{c.emailUs}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{c.emailText}</p>
-            <a href="mailto:suqsupport@gmail.com" className="mt-4 inline-flex items-center gap-2 break-all font-semibold text-emerald-800 hover:text-emerald-950">suqsupport@gmail.com <ArrowRight size={16} /></a>
-            <p className="mt-4 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">{c.response}</p>
-          </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
             <div className="flex items-center gap-2"><HelpCircle className="text-emerald-700" size={21} /><h2 className="text-xl font-bold text-slate-900">{c.faqTitle}</h2></div>
             <p className="mt-2 text-sm text-slate-500">{c.faqIntro}</p>
