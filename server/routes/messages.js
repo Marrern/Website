@@ -443,6 +443,33 @@ router.post('/conversation/:listingId/offers', authMiddleware, auditLogMiddlewar
   }
 });
 
+router.post('/offers/:offerId/counter', authMiddleware, auditLogMiddleware, async (req, res) => {
+  try {
+    const amount = typeof req.body.amount === 'string' && req.body.amount.trim()
+      ? Number(req.body.amount) : req.body.amount;
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0
+      || amount > 1000000000 || Number(amount.toFixed(2)) !== amount) {
+      return res.status(400).json({ message: 'Counter offer must be a positive amount with up to two decimal places' });
+    }
+    const offer = await runTransaction(async () => {
+      const counter = Sale.counterOffer(req.params.offerId, req.user.id, amount);
+      const listing = await Listing.findById(counter.listing_id);
+      await UserNotification.create({
+        userId: counter.buyer_id,
+        type: 'offer',
+        actorId: req.user.id,
+        targetType: 'listing',
+        targetId: counter.listing_id,
+        data: { listing_title: listing?.title || 'Listing', amount, counter_offer: true },
+      });
+      return counter;
+    });
+    return res.status(201).json({ offer });
+  } catch (error) {
+    return sendWorkflowError(res, error);
+  }
+});
+
 router.delete('/offers/:offerId', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const result = await Sale.withdrawOffer(req.params.offerId, req.user.id);
