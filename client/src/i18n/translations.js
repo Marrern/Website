@@ -705,6 +705,7 @@ const en = {
   'messages.review_failed': 'Could not publish your review',
   'messages.review_already_posted': 'You have already reviewed this purchase.',
   'messages.title': 'Messages',
+  'messages.admin_support': 'SUQ Support',
   'messages.listing_context': 'ABOUT THIS LISTING',
   'messages.view_listing': 'View listing',
   'messages.search': 'Search conversations',
@@ -824,6 +825,8 @@ const en = {
   'report.reason_inappropriate': 'Inappropriate content',
   'report.reason_other': 'Other',
   'admin.suspend_reported_user': 'Suspend reported user',
+  'admin.message_user': 'Message',
+  'admin.message_failed': 'Could not open this conversation. Please try again.',
 
 };
 
@@ -1461,6 +1464,7 @@ const mt = {
   'messages.review_failed': 'Ma stajniex nippubblikaw ir-reviżjoni',
   'messages.review_already_posted': 'Diġà ktibt reviżjoni għal dan ix-xiri.',
   'messages.title': 'Messaġġi',
+  'messages.admin_support': 'Sapport ta’ SUQ',
   'messages.listing_context': 'DWAR DAN IR-REKLAM',
   'messages.view_listing': 'Ara r-reklam',
   'messages.search': 'Fittex fil-konverżazzjonijiet',
@@ -1758,6 +1762,8 @@ const mt = {
   'report.reason_inappropriate': 'Kontenut mhux xieraq',
   'report.reason_other': 'Oħrajn',
   'admin.suspend_reported_user': 'Issospendi lill-utent irrappurtat',
+  'admin.message_user': 'Ibgħat messaġġ',
+  'admin.message_failed': 'Ma stajniex niftħu din il-konverżazzjoni. Erġa’ pprova.',
 
 };
 export default { en, mt };
