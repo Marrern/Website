@@ -8,7 +8,7 @@ const db = require('../config/database');
 const Sale = require('../models/Sale');
 const UserNotification = require('../models/UserNotification');
 const runTransaction = require('../services/runTransaction');
-const { authMiddleware } = require('../middleware/auth');
+const { authMiddleware, adminMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
 
 function sendWorkflowError(res, error) {
@@ -29,8 +29,13 @@ router.post('/presence', authMiddleware, async (req, res) => {
 
 router.get('/presence/:userId', authMiddleware, async (req, res) => {
   const participant = await db.prepare(`SELECT 1 FROM conversations
-    WHERE (buyer_id = ? AND seller_id = ?) OR (seller_id = ? AND buyer_id = ?) LIMIT 1`)
-    .get(req.user.id, req.params.userId, req.user.id, req.params.userId);
+    WHERE (buyer_id = ? AND seller_id = ?) OR (seller_id = ? AND buyer_id = ?)
+    UNION ALL
+    SELECT 1 FROM admin_conversations
+    WHERE (admin_id = ? AND user_id = ?) OR (admin_id = ? AND user_id = ?)
+    LIMIT 1`)
+    .get(req.user.id, req.params.userId, req.user.id, req.params.userId,
+      req.user.id, req.params.userId, req.params.userId, req.user.id);
   if (!participant) return res.status(404).json({ message: 'Conversation not found' });
   const presence = await db.prepare('SELECT last_seen FROM message_presence WHERE user_id = ?').get(req.params.userId);
   const lastSeen = Number(presence?.last_seen || 0);
@@ -127,6 +132,117 @@ router.post('/conversations', authMiddleware, auditLogMiddleware, async (req, re
   }
 });
 
+
+// Create an administrator-to-member conversation that does not depend on a listing.
+router.post('/admin-conversations/:userId', authMiddleware, adminMiddleware, auditLogMiddleware, async (req, res) => {
+  try {
+    const target = await db.prepare('SELECT id, name, avatar FROM users WHERE id = ?').get(req.params.userId);
+    if (!target) return res.status(404).json({ message: 'User not found' });
+    if (target.id === req.user.id) return res.status(400).json({ message: 'You cannot message yourself' });
+
+    const id = require('uuid').v4();
+    await db.prepare(`INSERT INTO admin_conversations (id, admin_id, user_id)
+      VALUES (?, ?, ?)
+      ON CONFLICT (admin_id, user_id) DO NOTHING`).run(id, req.user.id, target.id);
+    const conversation = await db.prepare(`SELECT id, admin_id, user_id, created_at
+      FROM admin_conversations WHERE admin_id = ? AND user_id = ?`).get(req.user.id, target.id);
+    return res.status(200).json({
+      conversation: {
+        ...conversation,
+        type: 'admin',
+        admin_conversation_id: conversation.id,
+        other_user_id: target.id,
+        other_user_name: target.name,
+        other_user_avatar: target.avatar,
+        listing_title: 'SUQ Support',
+      },
+    });
+  } catch (error) {
+    console.error('Admin conversation creation failed:', error);
+    return res.status(500).json({ message: 'Could not open this conversation' });
+  }
+});
+
+// Fetch the messages in an administrator conversation. Only its two participants can access it.
+router.get('/admin-conversations/:conversationId', authMiddleware, async (req, res) => {
+  try {
+    const conversation = await db.prepare(`SELECT id, admin_id, user_id
+      FROM admin_conversations WHERE id = ?`).get(req.params.conversationId);
+    if (!conversation || (req.user.id !== conversation.admin_id && req.user.id !== conversation.user_id)) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+
+    const params = [conversation.id];
+    let cursorFilter = '';
+    if (req.query.afterMessageId) {
+      cursorFilter = `AND m.created_at >= (
+        SELECT cursor.created_at FROM admin_messages cursor
+        WHERE cursor.id = ? AND cursor.conversation_id = ?
+      ) AND m.id <> ?`;
+      params.push(req.query.afterMessageId, conversation.id, req.query.afterMessageId);
+    }
+    params.push(200);
+    const messages = await db.prepare(`SELECT m.*, sender.name AS sender_name
+      FROM admin_messages m
+      JOIN users sender ON sender.id = m.sender_id
+      WHERE m.conversation_id = ? ${cursorFilter}
+      ORDER BY m.created_at ASC, m.id ASC
+      LIMIT ?`).all(...params);
+
+    await db.prepare(`UPDATE admin_messages SET is_read = 1
+      WHERE conversation_id = ? AND receiver_id = ? AND is_read = 0`)
+      .run(conversation.id, req.user.id);
+    return res.json({ messages });
+  } catch (error) {
+    console.error('Admin conversation load failed:', error);
+    return res.status(500).json({ message: 'Could not load this conversation' });
+  }
+});
+
+// Send a text message in an administrator conversation. Attachments and listing workflows
+// remain available only in listing-based conversations.
+router.post('/admin-conversations/:conversationId/messages', authMiddleware, auditLogMiddleware, async (req, res) => {
+  try {
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+    if (!content || content.length > 5000) {
+      return res.status(400).json({ message: 'Messages must contain between 1 and 5,000 characters' });
+    }
+    const conversation = await db.prepare(`SELECT id, admin_id, user_id
+      FROM admin_conversations WHERE id = ?`).get(req.params.conversationId);
+    if (!conversation || (req.user.id !== conversation.admin_id && req.user.id !== conversation.user_id)) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+    const receiverId = req.user.id === conversation.admin_id
+      ? conversation.user_id
+      : conversation.admin_id;
+    const id = require('uuid').v4();
+    await db.prepare(`INSERT INTO admin_messages
+      (id, conversation_id, sender_id, receiver_id, content)
+      VALUES (?, ?, ?, ?, ?)`).run(id, conversation.id, req.user.id, receiverId, content);
+    await db.prepare('UPDATE admin_conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+      .run(conversation.id);
+    const message = await db.prepare(`SELECT m.*, sender.name AS sender_name
+      FROM admin_messages m JOIN users sender ON sender.id = m.sender_id
+      WHERE m.id = ?`).get(id);
+
+    try {
+      await UserNotification.create({
+        userId: receiverId,
+        type: 'message',
+        actorId: req.user.id,
+        targetType: 'admin_conversation',
+        targetId: conversation.id,
+        data: { listing_title: 'SUQ Support', conversation_id: conversation.id },
+      });
+    } catch (notificationError) {
+      console.error('Admin message saved, but notification creation failed:', notificationError);
+    }
+    return res.status(201).json({ message });
+  } catch (error) {
+    console.error('Admin message send failed:', error);
+    return res.status(500).json({ message: 'Could not send this message' });
+  }
+});
 
 router.post('/:messageId/report', authMiddleware, async (req, res) => {
   const allowedReasons = ['scam', 'harassment', 'spam', 'threats', 'inappropriate', 'other'];
@@ -384,7 +500,39 @@ router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, async 
 // Get all conversations for a user
 router.get('/conversations', authMiddleware, async (req, res) => {
   try {
-    const conversations = await Message.findConversationsByUser(req.user.id);
+    const marketplaceConversations = await Message.findConversationsByUser(req.user.id);
+    const adminConversations = await db.prepare(`SELECT
+        ac.id AS admin_conversation_id,
+        ac.admin_id,
+        ac.user_id,
+        'admin' AS type,
+        NULL AS listing_id,
+        ac.admin_id AS buyer_id,
+        ac.user_id AS seller_id,
+        CASE WHEN ac.admin_id = ? THEN ac.user_id ELSE ac.admin_id END AS other_user_id,
+        CASE WHEN ac.admin_id = ? THEN member.name ELSE 'SUQ Support' END AS other_user_name,
+        CASE WHEN ac.admin_id = ? THEN member.avatar ELSE NULL END AS other_user_avatar,
+        'SUQ Support' AS listing_title,
+        NULL AS listing_images,
+        COALESCE(latest.created_at, ac.updated_at, ac.created_at) AS created_at,
+        latest.content AS last_message,
+        (SELECT COUNT(*) FROM admin_messages unread
+          WHERE unread.conversation_id = ac.id AND unread.receiver_id = ? AND unread.is_read = 0) AS unread_count,
+        presence.last_seen AS other_user_last_seen
+      FROM admin_conversations ac
+      JOIN users member ON member.id = ac.user_id
+      LEFT JOIN admin_messages latest ON latest.id = (
+        SELECT m.id FROM admin_messages m
+        WHERE m.conversation_id = ac.id
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT 1
+      )
+      LEFT JOIN message_presence presence
+        ON presence.user_id = CASE WHEN ac.admin_id = ? THEN ac.user_id ELSE ac.admin_id END
+      WHERE ac.admin_id = ? OR ac.user_id = ?`)
+      .all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id);
+    const conversations = [...marketplaceConversations, ...adminConversations]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     res.json({ conversations });
   } catch (error) {
     console.error(error);
