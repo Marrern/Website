@@ -1615,6 +1615,7 @@ const mt = {
   'category.jobs': 'Impjiegi',
   'category.services': 'Servizzi',
   'category.pets-accessories': 'Annimali domestiċi u aċċessorji',
+  'category.baby-kids': 'Trabi u tfal',
   'category.pet-adoption-rehoming': 'Adozzjoni u tqegħid mill-ġdid',
   'category.pet-food-treats': 'Ikel u premjijiet għall-annimali',
   'category.pet-toys-accessories': 'Ġugarelli u aċċessorji',
