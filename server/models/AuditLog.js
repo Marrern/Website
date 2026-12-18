@@ -93,7 +93,10 @@ class AuditLog {
 
   static async findRecent(limit = 100) {
     const entries = await db.prepare(`
-      SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary, a.details, a.created_at,
+      SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary,
+             CASE WHEN length(a.details) <= 50000 THEN a.details ELSE NULL END AS details,
+             CASE WHEN length(a.details) > 50000 THEN 1 ELSE 0 END AS details_redacted,
+             a.created_at,
              u.name AS actor_name, u.email AS actor_email,
              COALESCE(r.status, 'open') AS review_status, r.notes AS review_notes,
              r.assigned_to, assigned.name AS assigned_to_name,
