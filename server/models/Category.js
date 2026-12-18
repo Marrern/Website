@@ -157,6 +157,23 @@ class Category {
         ],
       },
       {
+        slug: 'pets-accessories',
+        name: 'Pets & Accessories',
+        icon: '🐾',
+        description: 'Pet supplies, accessories, and responsible rehoming',
+        subcategories: [
+          ['pet-adoption-rehoming', 'Pet Adoption & Rehoming'],
+          ['pet-food-treats', 'Pet Food & Treats'],
+          ['pet-toys-accessories', 'Toys & Accessories'],
+          ['collars-leads-harnesses', 'Collars, Leads & Harnesses'],
+          ['pet-beds-furniture', 'Beds & Furniture'],
+          ['pet-carriers-travel', 'Carriers & Travel'],
+          ['pet-grooming-care', 'Grooming & Care'],
+          ['aquariums-fish-supplies', 'Aquariums & Fish Supplies'],
+          ['bird-small-animal-supplies', 'Bird & Small Animal Supplies'],
+        ],
+      },
+      {
         slug: 'hobbies-sports',
         name: 'Hobbies & Sports',
         icon: '⚽',
