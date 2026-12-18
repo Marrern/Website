@@ -44,16 +44,16 @@ const About = () => {
     'Smart Structured Listings':'Reklami Intelliġenti u Strutturati','500+ attributes, zero guessing':'Aktar minn 500 karatteristika, mingħajr suppożizzjonijiet',
     'Property':'Proprjetà','Cars':'Karozzi','Jobs':'Impjiegi','Electronics':'Elettronika',
     'Mobile-First PWA':'PWA adattata l-ewwel għall-mowbajl','Installable, works offline, push notifications for saved searches.':'Tista’ tinstallaha, taħdem offline u tibgħat notifiki għal tfittxijiet salvati.','PWA ready':'Lesta għall-PWA',
-    'Built-In Negotiation':'Negozjar Inkorporat','Make offers, counter-offer, accept — all on-platform with history.':'Agħmel offerti, wieġeb b’kontrofferti u aċċetta — kollox fuq il-pjattaforma bl-istorja.','On-platform':'Fuq il-pjattaforma',
+    'Built-In Negotiation':'Negozjar Inkorporat','Make offers, counter-offer, accept   all on-platform with history.':'Agħmel offerti, wieġeb b’kontrofferti u aċċetta   kollox fuq il-pjattaforma bl-istorja.','On-platform':'Fuq il-pjattaforma',
     'Privacy by Default':'Privatezza Bħala Standard','Granular contact visibility. GDPR export/delete. Zero third-party trackers.':'Kontroll dettaljat fuq min jara d-dettalji ta’ kuntatt. Esportazzjoni/tħassir skont il-GDPR. Ebda trackers ta’ partijiet terzi.','0 trackers':'0 trackers',
     'Price Intelligence':'Informazzjoni dwar il-Prezzijiet','Price drop tracking, view counts, saved search alerts, market trends.':'Segwi tnaqqis fil-prezzijiet, għadd ta’ fehmiet, twissijiet għal tfittxijiet salvati u x-xejriet tas-suq.','Price history':'Storja tal-prezzijiet',
     'Free Forever':'B’Xejn Għal Dejjem','Unlimited listings, no featured paywalls, optional low-cost boosts only.':'Reklami bla limitu, ebda ħlas obbligatorju għal reklami prominenti; biss promozzjonijiet fakultattivi bi prezz baxx.','€0 to list':'€0 biex tippubblika',
-    'Full Bilingual':'Kompletament Bilingwi','English & Maltese — not auto-translated. Proper RTL-ready architecture.':'Ingliż u Malti — mhux traduzzjoni awtomatika. Arkitettura ppreparata għal RTL.','2 languages':'2 lingwi',
+    'Full Bilingual':'Kompletament Bilingwi','English & Maltese   not auto-translated. Proper RTL-ready architecture.':'Ingliż u Malti   mhux traduzzjoni awtomatika. Arkitettura ppreparata għal RTL.','2 languages':'2 lingwi',
     'Rent & Buy • Commercial • Land':'Kiri u Bejgħ • Kummerċjali • Art','Cars • Motorcycles • Parts':'Karozzi • Muturi • Spare parts','Phones • Laptops • Gaming':'Telefowns • Laptops • Gaming','Home & Garden':'Dar u Ġnien','Furniture • Appliances • Decor':'Għamara • Appliances • Dekorazzjoni','Fashion':'Moda','Clothing • Shoes • Watches':'Ħwejjeġ • Żraben • Arloġġi','iGaming • Tech • Hospitality':'iGaming • Teknoloġija • Ospitalità','Services':'Servizzi','Trades • Tutoring • Freelance':'Snajja’ • Tagħlim • Freelance','Hobbies & Sports':'Passatempi u Sports','Fitness • Outdoor • Gaming':'Fitness • Attivitajiet fil-beraħ • Gaming',
     'Village-Level Search (68 localities)':'Tfittxija fil-lokalitajiet (68 lokalità)','500+ Structured Attributes':'Aktar minn 500 karatteristika strutturata','Rent vs Buy Split for Property':'Għażla separata għall-kiri u x-xiri ta’ proprjetà','iGaming Job Fields (Stack, Visa, Remote)':'Oqsma tax-xogħol fl-iGaming (Stack, Visa, Remote)','Price Drop History & Alerts':'Storja u twissijiet dwar tnaqqis fil-prezz','Built-In Offer Negotiation':'Negozjar tal-offerti inkorporat','Seller Ratings & Sales History':'Klassifikazzjonijiet tal-bejjiegħa u storja tal-bejgħ','Granular Privacy Controls':'Kontrolli dettaljati tal-privatezza','Free Unlimited Listings':'Reklami bla limitu u b’xejn','Zero Third-Party Trackers':'Ebda trackers ta’ partijiet terzi','Native Maltese Language':'Appoġġ nattiv għall-Malti','PWA / Offline / Installable':'PWA / Offline / Installabbli','Google OAuth + Email Auth':'Google OAuth + awtentikazzjoni bl-email','Transparent Admin Audit Logs':'Reġistri trasparenti tal-attività tal-amministraturi',
     'The Marketplace':'Is-Suq','Malta Deserves':'li Jixirqilha Malta','Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.':'Bejjiegħa verifikati. Tfittxija lokali preċiża. Reklami strutturati. Ebda trackers. B’xejn għal dejjem.',
-    'Post Free Ad':'Ippubblika Reklam B’Xejn','Browse Categories':'Fittex fil-Kategoriji','Free listings — no hidden fees':'Reklami b’xejn — ebda spejjeż moħbija','Full Maltese language support':'Appoġġ sħiħ bil-Malti',
-    'Why Suq Beats Every Alternative':'Għaliex Suq Huwa Aħjar mill-Alternattivi','We studied how Maltese people actually trade — then built for that reality.':'Studjajna kif in-nies f’Malta jixtru u jbigħu — u bnejna pjattaforma għal dan.',
+    'Post Free Ad':'Ippubblika Reklam B’Xejn','Browse Categories':'Fittex fil-Kategoriji','Free listings   no hidden fees':'Reklami b’xejn   ebda spejjeż moħbija','Full Maltese language support':'Appoġġ sħiħ bil-Malti',
+    'Why Suq Beats Every Alternative':'Għaliex Suq Huwa Aħjar mill-Alternattivi','We studied how Maltese people actually trade   then built for that reality.':'Studjajna kif in-nies f’Malta jixtru u jbigħu   u bnejna pjattaforma għal dan.',
     'The Suq Trust System':'Is-Sistema ta’ Fiduċja ta’ Suq','Two badges. Two different meanings.':'Żewġ badges. Żewġ tifsiriet differenti.','Email Verified':'Email Verifikata','Trusted Seller':'Bejjiegħ Fdat','How to get it':'Kif tiksebha',
     'A basic account security check. The member has confirmed they can access the email address linked to their Suq account.':'Verifika bażika tas-sigurtà tal-kont. Il-membru kkonferma li jista’ jaċċessa l-indirizz tal-email marbut mal-kont tiegħu ta’ Suq.',
     'Open the verification email from Suq and follow the confirmation link. Google sign-ins with a verified email are recognised too.':'Iftaħ l-email ta’ verifika mingħand Suq u segwi l-link ta’ konferma. Aċċess permezz ta’ Google b’email verifikata jiġi rikonoxxut ukoll.',
@@ -65,8 +65,8 @@ const About = () => {
     'Badges are signals of account and marketplace activity, not a guarantee of any transaction.':'Il-badges juru l-attività tal-kont u tas-suq, iżda mhumiex garanzija għal xi tranżazzjoni.',
     'Features That Matter':'Karatteristiċi li Jgħoddu','Every feature exists because users needed it.':'Kull karatteristika teżisti għax l-utenti kellhom bżonnha.',
     'Suq vs. The Rest':'Suq kontra l-Oħrajn','Feature':'Karatteristika','Others':'Oħrajn','Feature-by-feature against generic classifieds in Malta.':'Tqabbil tal-karatteristiċi ma’ siti ta’ reklami ġeneriċi f’Malta.',
-    '8 Categories, 75+ Subcategories':'8 Kategoriji, aktar minn 75 Subkategorija','Purpose-built fields for every category — no generic descriptions.':'Oqsma mfassla għal kull kategorija — mhux deskrizzjonijiet ġeneriċi.',
-    'Built for Malta, by people who know Malta':'Mibni għal Malta minn nies li jafu lil Malta','Ready to Trade the Smart Way?':'Lest/a biex tinnegozja b’mod aktar intelliġenti?','Free to list. Free to browse. Built for Malta. No catch.':'Tista’ tippubblika u tfittex b’xejn. Mibni għal Malta. Bla kundizzjonijiet.','Post Your First Ad Free':'Ippubblika l-Ewwel Reklam Tiegħek B’xejn','Explore Categories':'Esplora l-Kategoriji','Questions?':'Għandek mistoqsijiet?','Contact us':'Ikkuntattjana','real humans reply within hours.':'nwieġbu fi ftit sigħat.','From Valletta to Victoria — designed for how people actually buy and sell here.':'Mill-Belt Valletta sal-Belt Victoria — iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.','Terms':'Termini','Privacy':'Privatezza','Safety':'Sigurtà','Contact':'Kuntatt','© 2024 Suq. All rights reserved.':'© 2024 Suq. Id-drittijiet kollha riżervati.'
+    '8 Categories, 75+ Subcategories':'8 Kategoriji, aktar minn 75 Subkategorija','Purpose-built fields for every category   no generic descriptions.':'Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.',
+    'Built for Malta, by people who know Malta':'Mibni għal Malta minn nies li jafu lil Malta','Ready to Trade the Smart Way?':'Lest/a biex tinnegozja b’mod aktar intelliġenti?','Free to list. Free to browse. Built for Malta. No catch.':'Tista’ tippubblika u tfittex b’xejn. Mibni għal Malta. Bla kundizzjonijiet.','Post Your First Ad Free':'Ippubblika l-Ewwel Reklam Tiegħek B’xejn','Explore Categories':'Esplora l-Kategoriji','Questions?':'Għandek mistoqsijiet?','Contact us':'Ikkuntattjana','real humans reply within hours.':'nwieġbu fi ftit sigħat.','From Valletta to Victoria   designed for how people actually buy and sell here.':'Mill-Belt Valletta sal-Belt Victoria   iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.','Terms':'Termini','Privacy':'Privatezza','Safety':'Sigurtà','Contact':'Kuntatt','© 2024 Suq. All rights reserved.':'© 2024 Suq. Id-drittijiet kollha riżervati.'
   };
   Object.assign(aboutMt, {
     "The Marketplace": "Is-Suq",
@@ -95,7 +95,7 @@ const About = () => {
     "Post Your First Ad Free": "Ippubblika l-ewwel reklam tiegħek b’xejn",
     "Explore Categories": "Esplora l-kategoriji",
     "real humans reply within hours.": "nwieġbu fi ftit sigħat.",
-    "Built for Malta, by people who know Malta. From Valletta to Victoria — designed for how people actually buy and sell here.": "Mibni għal Malta minn nies li jafu lil Malta. Mill-Belt Valletta sal-Belt Victoria — iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.",
+    "Built for Malta, by people who know Malta. From Valletta to Victoria   designed for how people actually buy and sell here.": "Mibni għal Malta minn nies li jafu lil Malta. Mill-Belt Valletta sal-Belt Victoria   iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.",
     "© 2024 Suq. All rights reserved.": "© 2024 Suq. Id-drittijiet kollha riżervati.",
     "Property": "Proprjetà",
     "Cars": "Karozzi",
@@ -220,7 +220,7 @@ const About = () => {
     {
       icon: MessageCircle,
       title: 'Built-In Negotiation',
-      desc: 'Make offers, counter-offer, accept — all on-platform with history.',
+      desc: 'Make offers, counter-offer, accept   all on-platform with history.',
       metric: 'On-platform',
       visual: <div className="w-full h-16 bg-gradient-to-r from-blue-100 to-blue-50 rounded-xl flex items-center justify-center"><MessageCircle size={32} className="text-blue-500" /></div>,
     },
@@ -248,7 +248,7 @@ const About = () => {
     {
       icon: Globe,
       title: 'Full Bilingual',
-      desc: 'English & Maltese — not auto-translated. Proper RTL-ready architecture.',
+      desc: 'English & Maltese   not auto-translated. Proper RTL-ready architecture.',
       metric: '2 languages',
       visual: <div className="w-full h-16 bg-gradient-to-r from-violet-100 to-violet-50 rounded-xl flex items-center justify-center"><Globe size={32} className="text-violet-500" /></div>,
     },
@@ -302,7 +302,7 @@ const About = () => {
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-4xl mx-auto">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white/90 text-sm font-medium mb-6 animate-fade-in-up animate-float-gentle">
-                <Award size={16} /> {tr('Malta\'s #1 Local Marketplace — Built Different','L-Aqwa Suq Lokali ta’ Malta — Differenti differenti')}
+                <Award size={16} /> {tr('Malta\'s #1 Local Marketplace   Built Different','L-Aqwa Suq Lokali ta’ Malta   Differenti differenti')}
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight leading-tight animate-fade-in-up" style={{ animationDelay: '100ms' }}>{tr("The Marketplace")}<br />
                 <span className="text-white/90">{tr('Malta Deserves','li Jixirqilha Malta')}</span>
@@ -317,7 +317,7 @@ const About = () => {
               </div>
               {/* Trust badges */}
               <div className="flex flex-wrap items-center justify-center gap-6 text-white/80 text-sm">
-                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '500ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>{tr('Free listings — no hidden fees','Reklami b’xejn — ebda spejjeż moħbija')}</span></div>
+                <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '500ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>{tr('Free listings   no hidden fees','Reklami b’xejn   ebda spejjeż moħbija')}</span></div>
                 <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '600ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>{tr('Full Maltese language support','Appoġġ sħiħ bil-Malti')}</span></div>
                 <div className="flex items-center gap-2 animate-fade-in-up animate-float-slow" style={{ animationDelay: '650ms' }}><CheckCircle size={16} className="text-emerald-300" /><span>{tr('Zero third-party trackers','Ebda trackers ta’ partijiet terzi')}</span></div>
               </div>
@@ -347,7 +347,7 @@ const About = () => {
           <div className="mx-auto max-w-6xl">
             <header className="text-center max-w-3xl mx-auto mb-16">
               <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('Why Suq Beats Every Alternative','Għaliex Suq Huwa Aħjar mill-Alternattivi')}</h2>
-              <p className="text-lg text-gray-600 leading-relaxed">{tr('We studied how Maltese people actually trade — then built for that reality.','Studjajna kif in-nies f’Malta jixtru u jbigħu — u bnejna pjattaforma għal dan.')}</p>
+              <p className="text-lg text-gray-600 leading-relaxed">{tr('We studied how Maltese people actually trade   then built for that reality.','Studjajna kif in-nies f’Malta jixtru u jbigħu   u bnejna pjattaforma għal dan.')}</p>
             </header>
 
             <div className="space-y-12">
@@ -482,7 +482,7 @@ const About = () => {
           <div className="mx-auto max-w-6xl">
             <header className="text-center max-w-3xl mx-auto mb-12">
               <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('8 Categories, 75+ Subcategories','8 Kategoriji, aktar minn 75 Subkategorija')}</h2>
-              <p className="text-lg text-gray-600 leading-relaxed">{tr('Purpose-built fields for every category — no generic descriptions.','Oqsma mfassla għal kull kategorija — mhux deskrizzjonijiet ġeneriċi.')}</p>
+              <p className="text-lg text-gray-600 leading-relaxed">{tr('Purpose-built fields for every category   no generic descriptions.','Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.')}</p>
             </header>
 
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
@@ -511,14 +511,14 @@ const About = () => {
               </Link>
               <Link to="/categories" className="inline-flex items-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all hover:scale-105">{tr("Explore Categories")}</Link>
             </div>
-            <p className="mt-6 text-sm text-white/60">Questions? <a href="/contact" className="text-white hover:underline font-medium">{tr('Contact us','Ikkuntattjana')}</a> — real humans reply within hours.</p>
+            <p className="mt-6 text-sm text-white/60">Questions? <a href="/contact" className="text-white hover:underline font-medium">{tr('Contact us','Ikkuntattjana')}</a>   real humans reply within hours.</p>
           </div>
         </section>
 
         {/* Footer */}
         <section className="bg-gray-900 text-white py-16 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl text-center">
-            <p className="text-gray-300 text-lg max-w-2xl mx-auto mb-8">{tr("Built for Malta, by people who know Malta. From Valletta to Victoria — designed for how people actually buy and sell here.")}</p>
+            <p className="text-gray-300 text-lg max-w-2xl mx-auto mb-8">{tr("Built for Malta, by people who know Malta. From Valletta to Victoria   designed for how people actually buy and sell here.")}</p>
             <div className="flex flex-wrap justify-center gap-4 mb-8">
               <a href="/terms" className="text-gray-400 hover:text-white transition-colors text-sm">{tr('Terms','Termini')}</a>
               <span className="text-gray-700">·</span>
