@@ -65,7 +65,7 @@ const ListingCard = ({ listing }) => {
           loading="lazy"
           decoding="async"
           onError={handleImageError}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-contain p-2"
         />
         <FavoriteButton listing={listing} />
         <ShareButton
