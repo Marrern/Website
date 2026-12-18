@@ -32,6 +32,11 @@ const Messages = () => {
   const [conversationsLoading, setConversationsLoading] = useState(true);
   const [conversationLoading, setConversationLoading] = useState(false);
   const [activeConversation, setActiveConversation] = useState(null);
+  const activeConversationRef = useRef(activeConversation);
+
+  useEffect(() => {
+    activeConversationRef.current = activeConversation;
+  }, [activeConversation]);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   // Keep the latest draft synchronously available to the send handler. This avoids
@@ -114,7 +119,7 @@ const Messages = () => {
         controller = new AbortController();
         try {
           const token = localStorage.getItem('token');
-          const base = (api.defaults.baseURL || '/api').replace(/\\/$/, '');
+          const base = (api.defaults.baseURL || '/api').replace(/\/$/, '');
           const response = await fetch(`${base}/messages/events`, {
             headers: { Authorization: token ? `Bearer ${token}` : '' },
             signal: controller.signal,
@@ -129,16 +134,17 @@ const Messages = () => {
             const { value, done } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
-            const frames = buffer.split('\\n\\n');
+            const frames = buffer.split('\n\n');
             buffer = frames.pop() || '';
             for (const frame of frames) {
-              const dataLine = frame.split('\\n').find((line) => line.startsWith('data:'));
+              const dataLine = frame.split('\n').find((line) => line.startsWith('data:'));
               if (!dataLine) continue;
               try {
                 const event = JSON.parse(dataLine.slice(5).trim());
                 const incoming = event.message;
                 if (!incoming) continue;
-                const matchesActive = activeConversation && (
+                const currentConversation = activeConversationRef.current;
+                const matchesActive = currentConversation && (
                   event.type === 'admin'
                     ? activeConversation.type === 'admin'
                       && activeConversation.admin_conversation_id === event.admin_conversation_id
@@ -173,7 +179,7 @@ const Messages = () => {
       stopped = true;
       controller?.abort();
     };
-  }, [user?.id, activeConversation, loadConversations]);
+  }, [user?.id, loadConversations]);
 
   useEffect(() => {
     if (!attachmentFile) {
