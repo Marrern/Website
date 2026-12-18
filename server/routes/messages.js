@@ -11,6 +11,44 @@ const runTransaction = require('../services/runTransaction');
 const { authMiddleware, adminMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
 
+const liveMessageClients = new Map();
+
+function publishMessageEvent(userId, payload) {
+  const clients = liveMessageClients.get(String(userId));
+  if (!clients) return;
+  const frame = `event: message\\ndata: ${JSON.stringify(payload)}\\n\\n`;
+  for (const response of clients) {
+    try { response.write(frame); } catch { clients.delete(response); }
+  }
+}
+
+// Authenticated Server-Sent Events stream for instant message delivery.
+router.get('/events', authMiddleware, (req, res) => {
+  const userId = String(req.user.id);
+  res.status(200);
+  res.set({
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders?.();
+  res.write('retry: 3000\\n\\n');
+
+  if (!liveMessageClients.has(userId)) liveMessageClients.set(userId, new Set());
+  const clients = liveMessageClients.get(userId);
+  clients.add(res);
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded) res.write(': keep-alive\\n\\n');
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    clients.delete(res);
+    if (!clients.size) liveMessageClients.delete(userId);
+  });
+});
+
 function sendWorkflowError(res, error) {
   if (error.status) {
     return res.status(error.status).json({ message: error.message });
@@ -237,6 +275,11 @@ router.post('/admin-conversations/:conversationId/messages', authMiddleware, aud
     } catch (notificationError) {
       console.error('Admin message saved, but notification creation failed:', notificationError);
     }
+    publishMessageEvent(receiverId, {
+      type: 'admin',
+      admin_conversation_id: conversation.id,
+      message,
+    });
     return res.status(201).json({ message });
   } catch (error) {
     console.error('Admin message send failed:', error);
@@ -338,6 +381,12 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     } catch (notificationError) {
       console.error('Message saved, but notification creation failed:', notificationError);
     }
+
+    publishMessageEvent(receiver_id, {
+      type: 'listing',
+      listing_id,
+      message,
+    });
 
     return res.status(201).json({ message });
   } catch (error) {
