@@ -38,7 +38,7 @@ const ProtectedRoute = ({ children }) => {
 
 const AdminRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-white px-4 py-8"><div className="mx-auto max-w-5xl space-y-6" role="status" aria-label="Loading SUQ"><div className="h-14 animate-pulse rounded-2xl bg-gray-100" /><ProfilePageSkeleton /></div></div>;
+  if (loading) return <div className="min-h-screen bg-white px-4 py-8"><div className="mx-auto max-w-5xl space-y-6" role="status" aria-label="Loading SUQ"><div className="h-14 animate-pulse rounded-2xl bg-gray-100" /><PageCardSkeleton count={3} /></div></div>;
   if (!user?.is_admin && !user?.is_owner) return <Navigate to="/profile" replace />;
   return children;
 };
@@ -54,7 +54,7 @@ function App() {
     document.body.scrollTop = 0;
   }, [location.pathname]);
 
-  if (loading) return <div className="min-h-screen bg-white px-4 py-8"><div className="mx-auto max-w-5xl space-y-6" role="status" aria-label="Loading SUQ"><div className="h-14 animate-pulse rounded-2xl bg-gray-100" /><ProfilePageSkeleton /></div></div>;
+  if (loading) return <div className="min-h-screen bg-white px-4 py-8"><div className="mx-auto max-w-5xl space-y-6" role="status" aria-label="Loading SUQ"><div className="h-14 animate-pulse rounded-2xl bg-gray-100" /><PageCardSkeleton count={3} /></div></div>;
 
   return (
     <div className={isMessagesPage ? "messages-app-shell fixed inset-0 flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden overscroll-none" : "min-h-screen flex flex-col"}>
