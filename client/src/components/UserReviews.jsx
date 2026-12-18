@@ -10,7 +10,7 @@ const UserReviews = ({ rating, reviewCount, reviews = [] }) => {
       <h2 className="mb-4 text-lg font-bold text-gray-900">{t('profile.rating_summary')}</h2>
       <div className="flex items-center gap-3">
         <span className="text-3xl font-black text-gray-900">
-          {rating === null || rating === undefined ? '—' : Number(rating).toFixed(1)}
+          {rating === null || rating === undefined ? ' ' : Number(rating).toFixed(1)}
         </span>
         <div>
           <div className="flex" aria-label={rating ? t('profile.rating_out_of', { rating }) : t('profile.no_reviews')}>
