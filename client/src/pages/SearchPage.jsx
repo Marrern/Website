@@ -135,6 +135,7 @@ const SearchPage = () => {
 
   const applyFilters = (event) => {
     event.preventDefault();
+    if (filters.radius && !hasLocation) return;
     if (filters.minPrice && filters.maxPrice && Number(filters.minPrice) > Number(filters.maxPrice)) {
       setPriceRangeError(true);
       return;
@@ -314,7 +315,6 @@ const SearchPage = () => {
                 location,
                 latitude: '',
                 longitude: '',
-                radius: '',
               }))}
               onSelect={({ latitude, longitude }) => setFilters((previous) => ({
                 ...previous,
@@ -345,7 +345,7 @@ const SearchPage = () => {
               id="search-radius"
               className="input"
               value={filters.radius}
-              disabled={!hasLocation}
+              aria-describedby={!hasLocation && filters.radius ? 'search-radius-help' : undefined}
               onChange={(event) => setFilters((previous) => ({ ...previous, radius: event.target.value }))}
             >
               <option value="">{t('search.any_distance')}</option>
@@ -353,6 +353,11 @@ const SearchPage = () => {
                 <option key={distance} value={distance}>{t('search.within_km', { count: distance })}</option>
               ))}
             </select>
+            {!hasLocation && filters.radius && (
+              <p id="search-radius-help" role="status" className="mt-1 text-xs text-amber-700">
+                {t('search.distance_requires_location')}
+              </p>
+            )}
           </div>
 
           <div>
