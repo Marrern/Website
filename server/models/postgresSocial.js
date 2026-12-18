@@ -152,7 +152,7 @@ function registerPostgresSocial() {
     await run('INSERT INTO reviews(id,sale_id,reviewer_id,reviewee_id,rating,comment) VALUES(?,?,?,?,?,?)',id,saleId,reviewerId,revieweeId,rating,comment);
     return get('SELECT r.*,u.name AS reviewer_name,u.avatar AS reviewer_avatar FROM reviews r JOIN users u ON u.id=r.reviewer_id WHERE r.id=?',id);
   });
-  Sale.getReviewsForUser = async (userId,limit=50) => {
+  Sale.getReviewsForUser = async (userId,limit=5) => {
     const summary = await get('SELECT COUNT(*) AS count,AVG(rating) AS average FROM reviews WHERE reviewee_id=?',userId);
     const reviews = await all('SELECT r.id,r.rating,r.comment,r.created_at,u.id AS reviewer_id,u.name AS reviewer_name,u.avatar AS reviewer_avatar,l.id AS listing_id,l.title AS listing_title FROM reviews r JOIN users u ON u.id=r.reviewer_id JOIN sales s ON s.id=r.sale_id JOIN listings l ON l.id=s.listing_id WHERE r.reviewee_id=? ORDER BY r.created_at DESC,r.id DESC LIMIT ?',userId,limit);
     return { average: summary.average===null ? null : Number(Number(summary.average).toFixed(1)), count:num(summary.count), reviews };
