@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import MobileBottomNav from './components/MobileBottomNav';
 import { PageCardSkeleton } from './components/LoadingSkeletons';
+import AppErrorBoundary from './components/AppErrorBoundary';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
@@ -59,7 +60,7 @@ function App() {
     <div className={isMessagesPage ? "messages-app-shell fixed inset-0 flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden overscroll-none" : "min-h-screen flex flex-col"}>
       <Navbar user={user} />
       <main className={isMessagesPage ? 'messages-layout min-h-0 w-full flex-1 overflow-hidden' : 'flex-1 container mx-auto px-4 py-6 pb-24 md:pb-6'}>
-        <Routes>
+        <AppErrorBoundary><Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
@@ -83,7 +84,7 @@ function App() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/category/:slug" element={<CategoryListings />} />
           <Route path="/search" element={<SearchPage />} />
-        </Routes>
+        </Routes></AppErrorBoundary>
       </main>
       {!isMessagesPage && <Footer />}
       <MobileBottomNav />
