@@ -90,16 +90,21 @@ router.get('/overview', adminOnly, async (req, res) => {
       db.prepare("SELECT COUNT(*) AS count FROM listing_reports WHERE status = 'pending'").get(),
       db.prepare("SELECT COUNT(*) AS count FROM moderation_reports WHERE status = 'pending'").get(),
       db.prepare(`
-        SELECT COUNT(*) AS count
+        SELECT
+          COUNT(*) AS total,
+          SUM(CASE WHEN l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0 THEN 1 ELSE 0 END) AS active,
+          SUM(CASE WHEN l.status = 'removed' THEN 1 ELSE 0 END) AS removed,
+          SUM(CASE WHEN EXISTS (SELECT 1 FROM listing_reports r WHERE r.listing_id = l.id AND r.status = 'pending') THEN 1 ELSE 0 END) AS under_review
         FROM listings l
-        JOIN users u ON u.id = l.seller_id
-        WHERE l.status = 'active' AND COALESCE(u.is_suspended, 0) = 0
       `).get(),
       db.prepare('SELECT COUNT(*) AS count FROM users WHERE is_suspended = 1').get(),
     ]);
     return res.json({
       pendingReports: Number(reports?.count || 0) + Number(moderationReports?.count || 0),
-      activeListings: Number(listings?.count || 0),
+      activeListings: Number(listings?.active || 0),
+      totalListings: Number(listings?.total || 0),
+      removedListings: Number(listings?.removed || 0),
+      reviewListings: Number(listings?.under_review || 0),
       suspendedUsers: Number(users?.count || 0),
     });
   } catch (error) {
@@ -279,7 +284,7 @@ router.patch('/listing-risk-flags/:id', adminOnly, async (req, res) => {
 router.get('/listings', adminOnly, async (req, res) => {
   const status = req.query.status || 'active';
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-  if (!['active', 'removed', 'sold', 'unavailable', 'expired'].includes(status) || search.length > 100) {
+  if (!['all', 'active', 'removed', 'sold', 'unavailable', 'expired'].includes(status) || search.length > 100) {
     return res.status(400).json({ message: 'Choose valid listing filters.' });
   }
   try {
@@ -287,6 +292,21 @@ router.get('/listings', adminOnly, async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.get('/listings/:id/details', adminOnly, async (req, res) => {
+  try {
+    const listing = await Listing.findById(req.params.id);
+    if (!listing) return res.status(404).json({ message: 'Listing not found.' });
+    const [reports, moderationHistory] = await Promise.all([
+      ListingReport.findForListing(listing.id),
+      ModerationAction.findForTarget('listing', listing.id),
+    ]);
+    return res.json({ listing, reports, moderationHistory });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Could not load listing moderation details.' });
   }
 });
 
