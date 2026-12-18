@@ -84,6 +84,26 @@ const Home = () => {
 
   const viewedStorageKey = user?.id ? RECENTLY_VIEWED_KEY + ':' + user.id : RECENTLY_VIEWED_KEY + ':guest';
 
+  // Reuse a previously granted browser permission without prompting on page load.
+  // If permission is still undecided, the user can opt in with the location button.
+  useEffect(() => {
+    let cancelled = false;
+    if (!navigator.geolocation || !navigator.permissions?.query) return undefined;
+    navigator.permissions.query({ name: 'geolocation' })
+      .then((permission) => {
+        if (cancelled || permission.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => {
+            if (!cancelled) setNearbyCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
+          },
+          () => {},
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+        );
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   useEffect(() => {
     api.getCached('/categories')
       .then((res) => {
@@ -296,7 +316,7 @@ const Home = () => {
           icon={MapPin}
           listings={popularVisible}
           loading={popularLoading}
-          emptyText={nearbyCoordinates || user?.location ? t('home.popular_near_empty') : t('home.popular_empty')}
+          emptyText={popularLoadError ? t('home.popular_load_error') : (nearbyCoordinates || user?.location ? t('home.popular_near_empty') : t('home.popular_empty'))}
           action={{ label: nearbyCoordinates ? t('home.refresh_location') : t('home.use_location'), onClick: requestNearbyLocation, disabled: popularLoading }}
           notice={nearbyError}
           to="/search?sort=popular"
