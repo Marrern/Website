@@ -821,3 +821,55 @@ test('authenticated chat API enforces the full sale and review sequence', async 
   });
   assert.equal(duplicateReview.status, 409);
 });
+
+
+test('buyer or seller can cancel an awaiting sale with a reason and release the listing', async () => {
+  Listing.create({
+    id: 'listing-cancel-test',
+    title: 'Lamp',
+    description: 'A lamp',
+    price: 40,
+    category_id: null,
+    condition: 'used',
+    location: 'Malta',
+    images: [],
+    seller_id: 'seller',
+  });
+  await Message.createConversation('listing-cancel-test', 'buyer', 'seller');
+  const offer = await request('/messages/conversation/listing-cancel-test/offers', buyerToken, {
+    method: 'POST',
+    body: JSON.stringify({ amount: 35 }),
+  });
+  assert.equal(offer.status, 201);
+  const accepted = await request(`/messages/offers/${offer.body.offer.id}/respond`, sellerToken, {
+    method: 'PUT',
+    body: JSON.stringify({ action: 'accept' }),
+  });
+  assert.equal(accepted.status, 200);
+  const saleId = accepted.body.sale.id;
+
+  const invalidReason = await request(`/messages/sales/${saleId}/cancel`, buyerToken, {
+    method: 'PUT',
+    body: JSON.stringify({ reason: 'not_a_reason' }),
+  });
+  assert.equal(invalidReason.status, 400);
+
+  const cancelled = await request(`/messages/sales/${saleId}/cancel`, buyerToken, {
+    method: 'PUT',
+    body: JSON.stringify({ reason: 'seller_no_show' }),
+  });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.sale.status, 'cancelled');
+  assert.equal(cancelled.body.sale.cancellation_reason, 'seller_no_show');
+  assert.equal(cancelled.body.sale.cancelled_by, 'buyer');
+  assert.equal(db.sync.prepare('SELECT status FROM listings WHERE id = ?').get('listing-cancel-test').status, 'active');
+
+  const completedCannotBeCancelled = await request(`/messages/sales/${saleId}/cancel`, sellerToken, {
+    method: 'PUT',
+    body: JSON.stringify({ reason: 'other', details: 'Changed plans' }),
+  });
+  assert.equal(completedCannotBeCancelled.status, 409);
+
+  const sellerNotifications = await request('/users/notifications', sellerToken);
+  assert.ok(sellerNotifications.body.notifications.some((item) => item.type === 'sale_cancelled'));
+});
