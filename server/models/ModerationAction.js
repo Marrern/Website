@@ -19,6 +19,17 @@ class ModerationAction {
     db.sync.prepare('CREATE INDEX IF NOT EXISTS idx_moderation_actions_target ON moderation_actions(target_type, target_id, created_at DESC)').run();
   }
 
+  static findForTarget(targetType, targetId) {
+    return db.sync.prepare(`
+      SELECT a.*, u.name AS admin_name, u.email AS admin_email
+      FROM moderation_actions a
+      LEFT JOIN users u ON u.id = a.admin_id
+      WHERE a.target_type = ? AND a.target_id = ?
+      ORDER BY a.created_at DESC
+      LIMIT 50
+    `).all(targetType, targetId);
+  }
+
   static create({ adminId, action, targetType, targetId, reason }) {
     const id = uuidv4();
     const result = db.sync.prepare(`
