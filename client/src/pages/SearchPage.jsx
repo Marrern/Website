@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
+import { EmptyState, ErrorState } from '../components/AsyncState';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import { ArrowLeft, ChevronDown, ChevronUp, Filter, MapPin, Search, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -515,18 +516,9 @@ const SearchPage = () => {
       {loading ? (
         <ListingGridSkeleton count={6} columns="sm:grid-cols-2 lg:grid-cols-3" />
       ) : loadError ? (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
-          {loadErrorCode === 'DISTANCE_LOCALITY_NOT_RECOGNIZED'
-            ? t('search.distance_locality_unrecognized')
-            : loadErrorCode === 'INVALID_PRICE_RANGE'
-              ? t('search.invalid_price_range')
-              : t('search.load_error')}
-        </div>
+        <ErrorState title="Search results unavailable" description={loadErrorCode === 'DISTANCE_LOCALITY_NOT_RECOGNIZED' ? t('search.distance_locality_unrecognized') : loadErrorCode === 'INVALID_PRICE_RANGE' ? t('search.invalid_price_range') : t('search.load_error')} onRetry={() => window.location.reload()} />
       ) : listings.length === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-lg text-gray-500">{t('search.no_results')}</p>
-          <p className="text-sm text-gray-400">{t('search.adjust')}</p>
-        </div>
+        <EmptyState icon={Search} title={t('search.no_results')} description={t('search.adjust')} actionLabel="Clear filters" onAction={() => { window.location.href = '/search'; }} />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {listings.map((listing) => (
