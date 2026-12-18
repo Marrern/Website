@@ -69,14 +69,15 @@ const Messages = () => {
   }, [t]);
 
   const loadConversationData = useCallback(async (conversation) => {
-    if (!conversation?.listing_id || !conversation?.other_user_id) {
+    if (!conversation?.other_user_id
+      || (conversation.type === 'admin' ? !conversation.admin_conversation_id : !conversation.listing_id)) {
       console.error('Invalid conversation for loadConversationData:', conversation);
       return;
     }
     try {
-      const response = await api.get(
-        `/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`
-      );
+      const response = conversation.type === 'admin'
+        ? await api.get(`/messages/admin-conversations/${conversation.admin_conversation_id}`)
+        : await api.get(`/messages/conversation/${conversation.listing_id}?otherUserId=${conversation.other_user_id}`);
       const loadedMessages = response.data.messages || [];
       setMessages(loadedMessages);
       lastMessageIdRef.current = loadedMessages[loadedMessages.length - 1]?.id || null;
@@ -117,7 +118,7 @@ const Messages = () => {
     if (stateProcessedRef.current) return;
 
     const isBuyer = target.buyer_id === user.id;
-    const conversation = {
+    const conversation = target.type === 'admin' ? target : {
       ...target,
       other_user_id: isBuyer ? target.seller_id : target.buyer_id,
       other_user_name: isBuyer ? target.seller_name : target.buyer_name,
@@ -145,7 +146,8 @@ const Messages = () => {
 
   const selectConversation = useCallback((conversation) => {
     console.log('selectConversation called with:', conversation);
-    if (!conversation?.listing_id || !conversation?.other_user_id) {
+    if (!conversation?.other_user_id
+      || (conversation.type === 'admin' ? !conversation.admin_conversation_id : !conversation.listing_id)) {
       console.error('Invalid conversation object:', conversation);
       return;
     }
@@ -175,9 +177,15 @@ const Messages = () => {
       if (requestPending || !activeConversation || document.visibilityState !== 'visible') return;
       requestPending = true;
       try {
-        const baseUrl = `/messages/conversation/${activeConversation.listing_id}`;
+        const isAdminConversation = activeConversation.type === 'admin';
+        const baseUrl = isAdminConversation
+          ? `/messages/admin-conversations/${activeConversation.admin_conversation_id}`
+          : `/messages/conversation/${activeConversation.listing_id}`;
         if (lastMessageIdRef.current) {
-          const incremental = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&afterMessageId=${encodeURIComponent(lastMessageIdRef.current)}`);
+          const suffix = isAdminConversation
+            ? `?afterMessageId=${encodeURIComponent(lastMessageIdRef.current)}`
+            : `?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&afterMessageId=${encodeURIComponent(lastMessageIdRef.current)}`;
+          const incremental = await api.get(`${baseUrl}${suffix}`);
           const newMessages = incremental.data.messages || [];
           if (newMessages.length) {
             setMessages((currentMessages) => {
@@ -189,12 +197,14 @@ const Messages = () => {
         } else {
           await loadConversationData(activeConversation);
         }
-        const workflow = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&workflowOnly=true`);
-        setOffers(workflow.data.offers || []);
-        setSale(workflow.data.sale || null);
-        setReviews(workflow.data.reviews || []);
-        setListingStatus(workflow.data.listing_status || null);
-        setPurchaseInProgress(Boolean(workflow.data.purchase_in_progress));
+        if (!isAdminConversation) {
+          const workflow = await api.get(`${baseUrl}?otherUserId=${encodeURIComponent(activeConversation.other_user_id)}&workflowOnly=true`);
+          setOffers(workflow.data.offers || []);
+          setSale(workflow.data.sale || null);
+          setReviews(workflow.data.reviews || []);
+          setListingStatus(workflow.data.listing_status || null);
+          setPurchaseInProgress(Boolean(workflow.data.purchase_in_progress));
+        }
         await loadConversations();
         errorNotified = false;
       } catch {
@@ -212,7 +222,7 @@ const Messages = () => {
   const handleMessageInput = (value) => {
     inputDraftRef.current = value;
     setInput(value);
-    if (!activeConversation) return;
+    if (!activeConversation || activeConversation.type === 'admin') return;
     api.post('/messages/typing', {
       listing_id: activeConversation.listing_id,
       other_user_id: activeConversation.other_user_id,
@@ -253,7 +263,7 @@ const Messages = () => {
   });
 
   useEffect(() => {
-    if (!activeConversation) {
+    if (!activeConversation || activeConversation.type === 'admin') {
       setIsOtherTyping(false);
       setIsOtherOnline(false);
       return undefined;
@@ -412,22 +422,28 @@ const Messages = () => {
     sendingMessageRef.current = true;
     setLoading(true);
     try {
+      let response;
       let attachmentUrl = null;
-      if (file) {
-        const upload = await api.post('/messages/attachments', {
+      if (conversation.type === 'admin') {
+        response = await api.post(`/messages/admin-conversations/${conversation.admin_conversation_id}/messages`, {
+          content: messageContent,
+        });
+      } else {
+        if (file) {
+          const upload = await api.post('/messages/attachments', {
+            listing_id: conversation.listing_id,
+            receiver_id: conversation.other_user_id,
+            image: await fileToDataUrl(file),
+          });
+          attachmentUrl = upload.data.attachment_url;
+        }
+        response = await api.post('/messages', {
           listing_id: conversation.listing_id,
           receiver_id: conversation.other_user_id,
-          image: await fileToDataUrl(file),
+          content: messageContent,
+          attachment_url: attachmentUrl,
         });
-        attachmentUrl = upload.data.attachment_url;
       }
-
-      const response = await api.post('/messages', {
-        listing_id: conversation.listing_id,
-        receiver_id: conversation.other_user_id,
-        content: messageContent,
-        attachment_url: attachmentUrl,
-      });
       const newMessage = response.data.message || {
         id: Date.now().toString(),
         content: messageContent,
@@ -443,11 +459,13 @@ const Messages = () => {
       setInput('');
       setAttachmentFile(null);
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
-      api.post('/messages/typing', {
-        listing_id: conversation.listing_id,
-        other_user_id: conversation.other_user_id,
-        is_typing: false,
-      }).catch(() => {});
+      if (conversation.type !== 'admin') {
+        api.post('/messages/typing', {
+          listing_id: conversation.listing_id,
+          other_user_id: conversation.other_user_id,
+          is_typing: false,
+        }).catch(() => {});
+      }
       loadConversations().catch(() => toast.error(t('messages.failed_conversations')));
     } catch (error) {
       toast.error(error.response?.data?.message || t('messages.failed_send'));
@@ -481,6 +499,7 @@ const Messages = () => {
     (conversation.other_user_name || 'User').toLowerCase().includes(query.toLowerCase())
     || (conversation.listing_title || '').toLowerCase().includes(query.toLowerCase())
   );
+  const isAdminConversation = activeConversation?.type === 'admin';
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row">
@@ -514,11 +533,16 @@ const Messages = () => {
             filteredConversations.map((conversation) => (
               <button
                 type="button"
-                key={`${conversation.listing_id}-${conversation.other_user_id}`}
+                key={conversation.type === 'admin'
+                  ? `admin-${conversation.admin_conversation_id}`
+                  : `${conversation.listing_id}-${conversation.other_user_id}`}
                 onClick={() => selectConversation(conversation)}
                 className={`w-full rounded-lg p-2 text-left transition-colors hover:bg-gray-50 ${
-                  activeConversation?.listing_id === conversation.listing_id
-                  && activeConversation?.other_user_id === conversation.other_user_id
+                  (conversation.type === 'admin'
+                    ? activeConversation?.type === 'admin'
+                      && activeConversation?.admin_conversation_id === conversation.admin_conversation_id
+                    : activeConversation?.listing_id === conversation.listing_id
+                      && activeConversation?.other_user_id === conversation.other_user_id)
                     ? 'border border-maltablue/20 bg-maltablue/10'
                     : ''
                 }`}
@@ -544,7 +568,9 @@ const Messages = () => {
                       <span className="block truncate text-sm font-semibold text-gray-900">
                         {conversation.other_user_name || t('messages.user')}
                       </span>
-                      <span className="mt-0.5 block text-[11px] font-medium text-gray-400">{t('messages.title')}</span>
+                      <span className="mt-0.5 block text-[11px] font-medium text-gray-400">
+                    {conversation.type === 'admin' ? t('messages.admin_support') : t('messages.title')}
+                  </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="text-[11px] text-gray-400">{formatDate(new Date(conversation.created_at))}</span>
@@ -555,21 +581,28 @@ const Messages = () => {
                       )}
                     </span>
                   </span>
-                  <span className="flex min-w-0 items-center gap-3 rounded-lg border border-gray-100 bg-gray-50 p-2">
-                    <img
-                      src={getConversationListingImage(conversation.listing_images) || '/images/listings/listing-placeholder.svg'}
-                      alt=""
-                      loading="lazy"
-                      className="h-12 w-12 shrink-0 rounded-md bg-white object-cover"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-maltablue">{t('messages.listing_context')}</span>
-                      <span className="mt-0.5 block truncate text-sm font-semibold leading-snug text-gray-900">
-                        {conversation.listing_title || t('messages.view_listing')}
-                      </span>
+                  {conversation.type === 'admin' ? (
+                    <span className="flex min-w-0 items-center gap-3 rounded-lg border border-maltablue/10 bg-maltablue/5 p-3 text-xs font-medium text-maltablue">
+                      <MessageCircle size={18} />
+                      {t('messages.admin_support')}
                     </span>
-                    <span className="shrink-0 text-gray-400" aria-hidden="true">›</span>
-                  </span>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-3 rounded-lg border border-gray-100 bg-gray-50 p-2">
+                      <img
+                        src={getConversationListingImage(conversation.listing_images) || '/images/listings/listing-placeholder.svg'}
+                        alt=""
+                        loading="lazy"
+                        className="h-12 w-12 shrink-0 rounded-md bg-white object-cover"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-maltablue">{t('messages.listing_context')}</span>
+                        <span className="mt-0.5 block truncate text-sm font-semibold leading-snug text-gray-900">
+                          {conversation.listing_title || t('messages.view_listing')}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-gray-400" aria-hidden="true">›</span>
+                    </span>
+                  )}
                 </span>
               </button>
             ))
@@ -635,7 +668,9 @@ const Messages = () => {
                 >
                   {activeConversation.other_user_name}
                 </Link>
-                <p className="block truncate text-xs text-gray-500">{activeConversation.listing_title}</p>
+                <p className="block truncate text-xs text-gray-500">
+                  {isAdminConversation ? t('messages.admin_support') : activeConversation.listing_title}
+                </p>
                 <p className={`mt-0.5 flex items-center gap-1 text-[11px] ${isOtherOnline ? 'text-emerald-600' : 'text-gray-400'}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${isOtherOnline ? 'bg-emerald-500' : 'bg-gray-300'}`} />
                   {isOtherOnline ? t('messages.online') : t('messages.offline')}
@@ -648,24 +683,31 @@ const Messages = () => {
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-4 md:space-y-4">
-            <Link
-              to={`/listings/${activeConversation.listing_id}`}
-              className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-maltablue/40 hover:bg-maltablue/5"
-              aria-label={`View listing: ${activeConversation.listing_title || 'Listing'}`}
-            >
-              <img
-                src={getConversationListingImage(activeConversation.listing_images) || '/images/listings/listing-placeholder.svg'}
-                alt=""
-                loading="lazy"
-                className="h-16 w-16 shrink-0 rounded-lg bg-white object-cover"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500">Listing</span>
-                <span className="mt-1 block truncate text-sm font-semibold text-gray-900">{activeConversation.listing_title || 'View listing'}</span>
-                <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-maltablue">View listing <span aria-hidden="true">→</span></span>
-              </span>
-            </Link>
-            {offers.length > 0 && (
+            {isAdminConversation ? (
+              <div className="flex items-center gap-3 rounded-xl border border-maltablue/15 bg-maltablue/5 p-4 text-sm font-medium text-maltablue">
+                <MessageCircle size={20} />
+                {t('messages.admin_support')}
+              </div>
+            ) : (
+              <Link
+                to={`/listings/${activeConversation.listing_id}`}
+                className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-maltablue/40 hover:bg-maltablue/5"
+                aria-label={`View listing: ${activeConversation.listing_title || 'Listing'}`}
+              >
+                <img
+                  src={getConversationListingImage(activeConversation.listing_images) || '/images/listings/listing-placeholder.svg'}
+                  alt=""
+                  loading="lazy"
+                  className="h-16 w-16 shrink-0 rounded-lg bg-white object-cover"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500">Listing</span>
+                  <span className="mt-1 block truncate text-sm font-semibold text-gray-900">{activeConversation.listing_title || 'View listing'}</span>
+                  <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-maltablue">View listing <span aria-hidden="true">→</span></span>
+                </span>
+              </Link>
+            )}
+            {!isAdminConversation && offers.length > 0 && (
               <section className="space-y-2" aria-label={t('messages.offers')}>
                 <h2 className="text-sm font-semibold text-gray-700">{t('messages.offers')}</h2>
                 {offers.map((offer) => (
@@ -712,13 +754,13 @@ const Messages = () => {
               </section>
             )}
 
-            {purchaseInProgress && !sale && (
+            {!isAdminConversation && purchaseInProgress && !sale && (
               <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 {t('messages.another_purchase_in_progress')}
               </p>
             )}
 
-            {sale && (
+            {!isAdminConversation && sale && (
               <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                 <div>
                   <h2 className="font-semibold text-gray-900">
@@ -827,7 +869,7 @@ const Messages = () => {
                       {formatTime(new Date(message.created_at), { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
-                  {message.sender_id !== user.id && (
+                  {!isAdminConversation && message.sender_id !== user.id && (
                     <button
                       type="button"
                       onClick={() => { setReportingMessage(message); setMessageReportReason(''); setMessageReportDetails(''); }}
@@ -884,17 +926,21 @@ const Messages = () => {
               </div>
             )}
             <div className="flex items-center gap-2">
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="hidden"
-                id="message-image-upload"
-                onChange={handleAttachmentChange}
-                disabled={loading}
-              />
-              <label htmlFor="message-image-upload" title={t('messages.attach_image')} className={`cursor-pointer rounded-lg border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
-                <ImageIcon size={19} />
-              </label>
+              {!isAdminConversation && (
+                <>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    id="message-image-upload"
+                    onChange={handleAttachmentChange}
+                    disabled={loading}
+                  />
+                  <label htmlFor="message-image-upload" title={t('messages.attach_image')} className={`cursor-pointer rounded-lg border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
+                    <ImageIcon size={19} />
+                  </label>
+                </>
+              )}
               <input
                 type="text"
                 value={input}
