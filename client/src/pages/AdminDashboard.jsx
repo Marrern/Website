@@ -5,6 +5,8 @@ import { toast } from 'react-hot-toast';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { PageCardSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 
 const TABS = ['reports', 'audit', 'listings', 'users'];
 
@@ -31,6 +33,7 @@ const AdminDashboard = () => {
   const [search, setSearch] = useState('');
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   const refresh = useCallback(() => setRefreshVersion((version) => version + 1), []);
@@ -51,6 +54,7 @@ const AdminDashboard = () => {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError(false);
     const request = tab === 'reports'
       ? api.get('/admin/reports', { params: { status: reportStatus } })
       : tab === 'audit'
@@ -75,6 +79,7 @@ const AdminDashboard = () => {
       .catch((error) => {
         if (!active) return;
         console.error(`Failed to load moderation ${tab}`, error);
+        setLoadError(true);
         toast.error(error.response?.data?.message || t('admin.load_failed'));
       })
       .finally(() => {
@@ -332,8 +337,8 @@ const AdminDashboard = () => {
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">{t('admin.loading')}</div>
-      ) : tab === 'reports' ? (
+        <PageCardSkeleton count={4} />
+      ) : loadError ? (<ErrorState title="Moderation data unavailable" description={t('admin.load_failed')} onRetry={refresh} />) : tab === 'reports' ? (
         reports.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">
             <Check className="mx-auto mb-2 text-emerald-600" /> {t('admin.no_reports')}
