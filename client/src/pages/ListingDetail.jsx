@@ -1,9 +1,9 @@
-import { useState, useEffect, useLayoutEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { Mail, MapPin, MessageCircle, Eye, Calendar, ChevronLeft, Phone, Flag } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Eye, Calendar, ChevronLeft, ChevronRight, Phone, Flag, X, ZoomIn, ZoomOut } from 'lucide-react';
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
@@ -25,6 +25,17 @@ const ListingDetail = () => {
   const [reportReason, setReportReason] = useState('suspected_scam');
   const [reportDetails, setReportDetails] = useState('');
   const [reportSaving, setReportSaving] = useState(false);
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [imageZoom, setImageZoom] = useState(1);
+  const pinchStartDistance = useRef(0);
+
+  const getTouchDistance = (touches) => {
+    if (!touches || touches.length < 2) return 0;
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  };
 
   // Each listing detail navigation should start at the top, not retain the previous page's scroll position.
   useLayoutEffect(() => {
@@ -67,7 +78,31 @@ const ListingDetail = () => {
 
   const isOwner = user && listing.seller_id === user.id;
   const fallbackImage = LISTING_FALLBACK_IMAGE;
-  const mainImage = listing.images && listing.images.length > 0 ? listing.images[0] : fallbackImage;
+  const galleryImages = listing.images && listing.images.length > 0 ? listing.images : [fallbackImage];
+  const mainImage = galleryImages[Math.min(activeImageIndex, galleryImages.length - 1)] || fallbackImage;
+  const openImageViewer = (index = activeImageIndex) => {
+    setActiveImageIndex(index);
+    setImageZoom(1);
+    setIsImageViewerOpen(true);
+  };
+  const showPreviousImage = () => setActiveImageIndex((current) => (current - 1 + galleryImages.length) % galleryImages.length);
+  const showNextImage = () => setActiveImageIndex((current) => (current + 1) % galleryImages.length);
+
+  useEffect(() => {
+    if (!isImageViewerOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsImageViewerOpen(false);
+      if (event.key === 'ArrowLeft' && galleryImages.length > 1) showPreviousImage();
+      if (event.key === 'ArrowRight' && galleryImages.length > 1) showNextImage();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isImageViewerOpen, galleryImages.length]);
   const handleImageError = (event) => {
     event.currentTarget.onerror = null;
     event.currentTarget.src = fallbackImage;
@@ -175,14 +210,21 @@ const ListingDetail = () => {
       </Link>
 
       <div className="relative">
-        <img
-          src={mainImage}
-          alt={listing.title}
-          fetchPriority="high"
-          decoding="async"
-          onError={handleImageError}
-          className="w-full h-[400px] object-cover rounded-xl bg-gray-200"
-        />
+        <button
+          type="button"
+          onClick={() => openImageViewer(activeImageIndex)}
+          className="flex h-[400px] w-full items-center justify-center overflow-hidden rounded-xl bg-gray-100 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-suqteal"
+          aria-label="Open listing photo in full view"
+        >
+          <img
+            src={mainImage}
+            alt={listing.title}
+            fetchPriority="high"
+            decoding="async"
+            onError={handleImageError}
+            className="h-full w-full object-contain"
+          />
+        </button>
         <FavoriteButton listing={listing} />
         <ShareButton
           title={listing.title}
@@ -193,19 +235,74 @@ const ListingDetail = () => {
         {listing.images && listing.images.length > 1 && (
           <div className="absolute bottom-4 left-4 flex gap-2">
             {listing.images.slice(0, 4).map((img, i) => (
-              <img
+              <button
                 key={i}
-                src={img}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                onError={handleImageError}
-                className="w-12 h-12 rounded object-cover border-2 border-white shadow-sm"
-              />
+                type="button"
+                onClick={() => setActiveImageIndex(i)}
+                onDoubleClick={() => openImageViewer(i)}
+                aria-label={`Show listing photo ${i + 1}`}
+                className={`h-12 w-12 overflow-hidden rounded border-2 bg-white shadow-sm ${activeImageIndex === i ? 'border-suqteal' : 'border-white'}`}
+              >
+                <img
+                  src={img}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={handleImageError}
+                  className="h-full w-full object-contain"
+                />
+              </button>
             ))}
           </div>
         )}
       </div>
+      {isImageViewerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Listing photo viewer"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/95 p-3 sm:p-6"
+          onClick={(event) => { if (event.target === event.currentTarget) setIsImageViewerOpen(false); }}
+        >
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-2 sm:right-6 sm:top-6">
+            <button type="button" onClick={() => setImageZoom((zoom) => Math.max(1, zoom - 0.5))} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Zoom out"><ZoomOut size={21} /></button>
+            <button type="button" onClick={() => setImageZoom((zoom) => Math.min(4, zoom + 0.5))} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Zoom in"><ZoomIn size={21} /></button>
+            <button type="button" onClick={() => setIsImageViewerOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-gray-900 shadow-lg hover:bg-gray-100" aria-label="Close image viewer"><X size={23} /></button>
+          </div>
+          {galleryImages.length > 1 && (
+            <button type="button" onClick={showPreviousImage} className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:left-6" aria-label="Previous photo"><ChevronLeft size={28} /></button>
+          )}
+          <div
+            className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+            onTouchStart={(event) => { pinchStartDistance.current = getTouchDistance(event.touches); }}
+            onTouchMove={(event) => {
+              const distance = getTouchDistance(event.touches);
+              if (distance && pinchStartDistance.current) {
+                const ratio = distance / pinchStartDistance.current;
+                setImageZoom((zoom) => Math.max(1, Math.min(4, zoom * ratio)));
+                pinchStartDistance.current = distance;
+              }
+            }}
+            onTouchEnd={() => { pinchStartDistance.current = 0; }}
+            onDoubleClick={() => setImageZoom((zoom) => zoom > 1 ? 1 : 2)}
+          >
+            <img
+              src={galleryImages[activeImageIndex] || fallbackImage}
+              alt={`${listing.title} photo ${activeImageIndex + 1}`}
+              onError={handleImageError}
+              draggable="false"
+              className="max-h-full max-w-full select-none object-contain transition-transform duration-150"
+              style={{ transform: `scale(${imageZoom})`, touchAction: 'none' }}
+            />
+          </div>
+          {galleryImages.length > 1 && (
+            <>
+              <button type="button" onClick={showNextImage} className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:right-6" aria-label="Next photo"><ChevronRight size={28} /></button>
+              <div className="pb-2 pt-3 text-sm font-medium text-white/80">{activeImageIndex + 1} / {galleryImages.length}</div>
+            </>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <h1 className="text-2xl font-bold text-gray-900">{listing.title}</h1>
