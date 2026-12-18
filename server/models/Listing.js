@@ -73,15 +73,18 @@ function getLegacyLocalityCentroid(location) {
 function getDistanceSql(latitudeColumn, longitudeColumn) {
   const latitudeDelta = `radians((${latitudeColumn} - ?) / 2)`;
   const longitudeDelta = `radians((${longitudeColumn} - ?) / 2)`;
-  return `${EARTH_RADIUS_KM} * 2 * asin(sqrt(min(1.0,
-    sin(${latitudeDelta}) * sin(${latitudeDelta})
+  const haversine = `sin(${latitudeDelta}) * sin(${latitudeDelta})
     + cos(radians(?)) * cos(radians(${latitudeColumn}))
-    * sin(${longitudeDelta}) * sin(${longitudeDelta})
-  )))`;
+    * sin(${longitudeDelta}) * sin(${longitudeDelta})`;
+  // CASE is supported by both SQLite and PostgreSQL; scalar MIN(a, b) is not.
+  return `${EARTH_RADIUS_KM} * 2 * asin(sqrt(
+    CASE WHEN (${haversine}) > 1 THEN 1 ELSE (${haversine}) END
+  ))`;
 }
 
 function getDistanceParams(latitude, longitude) {
-  return [latitude, latitude, latitude, longitude, longitude];
+  const parameters = [latitude, latitude, latitude, longitude, longitude];
+  return [...parameters, ...parameters];
 }
 
 function appendLocationFilters(query, params, { location, island, latitude, longitude, radius }, alias = '') {
