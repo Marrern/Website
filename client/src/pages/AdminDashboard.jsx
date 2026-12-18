@@ -454,10 +454,15 @@ const AdminDashboard = () => {
       ) : tab === 'audit' ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {['critical', 'high', 'medium', 'low'].map((level) => {
-              const count = auditRecentEntries.filter((entry) => getAuditSeverity(entry) === level).length;
-              const styles = { critical: 'border-red-100 bg-red-50 text-red-800', high: 'border-amber-100 bg-amber-50 text-amber-900', medium: 'border-blue-100 bg-blue-50 text-blue-800', low: 'border-gray-200 bg-gray-50 text-gray-800' };
-              return <button key={level} type="button" onClick={() => setAuditSeverity(auditSeverity === level ? 'all' : level)} className={`rounded-xl border p-3 text-left transition ${styles[level]} ${auditSeverity === level ? 'ring-2 ring-offset-1 ring-current' : ''}`}><span className="block text-xs font-bold uppercase">{t(`admin.audit_${level}`)}</span><strong className="mt-1 block text-2xl">{count}</strong><span className="text-xs">{t('admin.audit_last_7_days')}</span></button>;
+            {['critical', 'high', 'total', 'unreviewed'].map((level) => {
+              const count = level === 'total'
+                ? auditRecentEntries.length
+                : level === 'unreviewed'
+                  ? auditRecentEntries.filter((entry) => getAuditSeverity(entry) === 'critical' && entry.review_status !== 'resolved').length
+                  : auditRecentEntries.filter((entry) => getAuditSeverity(entry) === level).length;
+              const styles = { critical: 'border-red-100 bg-red-50 text-red-800', high: 'border-amber-100 bg-amber-50 text-amber-900', total: 'border-gray-200 bg-gray-50 text-gray-800', unreviewed: 'border-red-200 bg-white text-red-800' };
+              const label = level === 'total' ? t('admin.audit_total') : level === 'unreviewed' ? t('admin.audit_unreviewed') : t(`admin.audit_${level}`);
+              return <button key={level} type="button" disabled={level === 'total' || level === 'unreviewed'} onClick={() => setAuditSeverity(auditSeverity === level ? 'all' : level)} className={`rounded-xl border p-3 text-left transition ${styles[level]} ${auditSeverity === level ? 'ring-2 ring-offset-1 ring-current' : ''}`}><span className="block text-xs font-bold uppercase">{label}</span><strong className="mt-1 block text-2xl">{count}</strong><span className="text-xs">{t('admin.audit_last_7_days')}</span></button>;
             })}
           </div>
           <div className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-3 sm:grid-cols-4">
