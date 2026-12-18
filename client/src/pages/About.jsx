@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight, Award, MailCheck, ShoppingBag, Building2, Car, Briefcase, Home, Laptop, Wrench, Dumbbell,
   ShieldCheck, MapPin, Zap, Star, Users, Lock, MessageCircle, CheckCircle,
-  TrendingUp, Globe, Smartphone, Layers, Tag, BarChart2, Heart, Clock
+  TrendingUp, Globe, Smartphone, Layers, Tag, BarChart2, Heart, Clock, PawPrint, Baby
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -42,7 +42,18 @@ const About = () => {
     'Verified Sellers':'Bejjiegħa Verifikati','Real accountability':'Responsabbiltà reali','Seller Ratings':'Klassifikazzjonijiet tal-Bejjiegħa','Rate & review after every deal':'Agħti klassifikazzjoni u reviżjoni wara kull tranżazzjoni','Sales History':'Storja tal-Bejgħ','Transparent completed deals':'Tranżazzjonijiet kompluti b’mod trasparenti',
     'Hyper-Local Search':'Tfittxija Lokali Preċiża','Village-level precision':'Preċiżjoni sal-lokalità','Distance Filter':'Filtru tad-Distanza','Show listings within 5km of you':'Uri reklami sa 5 km ’il bogħod minnek',
     'Smart Structured Listings':'Reklami Intelliġenti u Strutturati','500+ attributes, zero guessing':'Aktar minn 500 karatteristika, mingħajr suppożizzjonijiet',
-    'Property':'Proprjetà','Cars':'Karozzi','Jobs':'Impjiegi','Electronics':'Elettronika',
+    'Property':'Proprjetà','Cars':'Karozzi','Cars & Vehicles':'Karozzi u vetturi','Jobs':'Impjiegi','Electronics':'Tagħmir elettroniku',
+    'Pets & Accessories':'Annimali domestiċi u aċċessorji','Baby & Kids':'Trabi u tfal',
+    'Rent & Buy • Commercial • Land':'Kiri u bejgħ • Proprjetà kummerċjali • Art',
+    'Cars • Motorcycles • Parts':'Karozzi • Muturi • Partijiet u aċċessorji',
+    'Phones • Laptops • Gaming':'Telefowns • Kompjuters portabbli • Logħob elettroniku',
+    'Furniture • Appliances • Decor':'Għamara • Apparat tad-dar • Dekorazzjoni',
+    'Clothing • Shoes • Watches':'Ħwejjeġ • Żraben • Arloġġi',
+    'iGaming • Tech • Hospitality':'Logħob online • Teknoloġija • Ospitalità',
+    'Trades • Tutoring • Freelance':'Snajja’ • Tagħlim privat • Xogħol indipendenti',
+    'Adoption • Food • Accessories':'Adozzjoni • Ikel • Aċċessorji',
+    'Equipment • Toys • Clothing':'Tagħmir • Ġugarelli • Ħwejjeġ',
+    'Fitness • Outdoor • Collecting':'Fitness • Attivitajiet fil-beraħ • Kollezzjonijiet',
     'Mobile-First PWA':'PWA adattata l-ewwel għall-mowbajl','Installable, works offline, push notifications for saved searches.':'Tista’ tinstallaha, taħdem offline u tibgħat notifiki għal tfittxijiet salvati.','PWA ready':'Lesta għall-PWA',
     'Built-In Negotiation':'Negozjar Inkorporat','Make offers, counter-offer, accept   all on-platform with history.':'Agħmel offerti, wieġeb b’kontrofferti u aċċetta   kollox fuq il-pjattaforma bl-istorja.','On-platform':'Fuq il-pjattaforma',
     'Privacy by Default':'Privatezza Bħala Standard','Granular contact visibility. GDPR export/delete. Zero third-party trackers.':'Kontroll dettaljat fuq min jara d-dettalji ta’ kuntatt. Esportazzjoni/tħassir skont il-GDPR. Ebda trackers ta’ partijiet terzi.','0 trackers':'0 trackers',
@@ -65,7 +76,7 @@ const About = () => {
     'Badges are signals of account and marketplace activity, not a guarantee of any transaction.':'Il-badges juru l-attività tal-kont u tas-suq, iżda mhumiex garanzija għal xi tranżazzjoni.',
     'Features That Matter':'Karatteristiċi li Jgħoddu','Every feature exists because users needed it.':'Kull karatteristika teżisti għax l-utenti kellhom bżonnha.',
     'Suq vs. The Rest':'Suq kontra l-Oħrajn','Feature':'Karatteristika','Others':'Oħrajn','Feature-by-feature against generic classifieds in Malta.':'Tqabbil tal-karatteristiċi ma’ siti ta’ reklami ġeneriċi f’Malta.',
-    '8 Categories, 75+ Subcategories':'8 Kategoriji, aktar minn 75 Subkategorija','Purpose-built fields for every category   no generic descriptions.':'Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.',
+    '10 Categories, 100+ Subcategories':'10 kategoriji, aktar minn 100 subkategorija','Purpose-built fields for every category   no generic descriptions.':'Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.',
     'Built for Malta, by people who know Malta':'Mibni għal Malta minn nies li jafu lil Malta','Ready to Trade the Smart Way?':'Lest/a biex tinnegozja b’mod aktar intelliġenti?','Free to list. Free to browse. Built for Malta. No catch.':'Tista’ tippubblika u tfittex b’xejn. Mibni għal Malta. Bla kundizzjonijiet.','Post Your First Ad Free':'Ippubblika l-Ewwel Reklam Tiegħek B’xejn','Explore Categories':'Esplora l-Kategoriji','Questions?':'Għandek mistoqsijiet?','Contact us':'Ikkuntattjana','real humans reply within hours.':'nwieġbu fi ftit sigħat.','From Valletta to Victoria   designed for how people actually buy and sell here.':'Mill-Belt Valletta sal-Belt Victoria   iddisinjat għall-mod kif in-nies jixtru u jbigħu hawn.','Terms':'Termini','Privacy':'Privatezza','Safety':'Sigurtà','Contact':'Kuntatt','© 2024 Suq. All rights reserved.':'© 2024 Suq. Id-drittijiet kollha riżervati.'
   };
   Object.assign(aboutMt, {
@@ -128,7 +139,7 @@ const About = () => {
   const pageDescription = 'Discover why Suq is Malta\'s #1 local marketplace. Email-verified accounts, smart listings, local-first design.';
 
   const stats = [
-    { value: '8', label: 'Categories', icon: Layers, color: 'text-maltablue', delay: 0 },
+    { value: '10', label: 'Categories', icon: Layers, color: 'text-maltablue', delay: 0 },
     { value: '75+', label: 'Subcategories', icon: Tag, color: 'text-suqemerald', delay: 100 },
     { value: '500+', label: 'Structured Attributes', icon: Smartphone, color: 'text-amber-500', delay: 200 },
     { value: '2', label: 'Languages', icon: Globe, color: 'text-rose-500', delay: 300 },
@@ -262,7 +273,9 @@ const About = () => {
     { slug: 'fashion', name: 'Fashion', icon: Heart, sub: 'Clothing • Shoes • Watches', color: 'bg-rose-100 text-rose-600' },
     { slug: 'jobs', name: 'Jobs', icon: Briefcase, sub: 'iGaming • Tech • Hospitality', color: 'bg-indigo-100 text-indigo-600' },
     { slug: 'services', name: 'Services', icon: Wrench, sub: 'Trades • Tutoring • Freelance', color: 'bg-orange-100 text-orange-600' },
-    { slug: 'hobbies-sports', name: 'Hobbies & Sports', icon: Dumbbell, sub: 'Fitness • Outdoor • Gaming', color: 'bg-teal-100 text-teal-600' },
+    { slug: 'pets-accessories', name: 'Pets & Accessories', icon: PawPrint, sub: 'Adoption • Food • Accessories', color: 'bg-pink-100 text-pink-600' },
+    { slug: 'baby-kids', name: 'Baby & Kids', icon: Baby, sub: 'Equipment • Toys • Clothing', color: 'bg-cyan-100 text-cyan-600' },
+    { slug: 'hobbies-sports', name: 'Hobbies & Sports', icon: Dumbbell, sub: 'Fitness • Outdoor • Collecting', color: 'bg-teal-100 text-teal-600' },
   ];
 
   const comparison = [
@@ -350,7 +363,7 @@ const About = () => {
               <p className="text-lg text-gray-600 leading-relaxed">{tr('Purpose-built fields for every category   no generic descriptions.','Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.')}</p>
             </header>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {categories.map((cat, idx) => (
                 <Link key={cat.slug} to={`/category/${cat.slug}`} className="group bg-white rounded-2xl p-5 border border-gray-100 hover:border-transparent hover:shadow-xl transition-all duration-300 text-center animate-fade-in-up" style={{ animationDelay: `${idx * 50}ms` }}>
                   <div className={`w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${cat.color} animate-float-slow`}>
