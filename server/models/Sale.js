@@ -288,7 +288,7 @@ class Sale {
           UPDATE sales SET status = 'completed', completed_at = CURRENT_TIMESTAMP
           WHERE id = ? AND status = 'awaiting_confirmation'
         `).run(saleId);
-        db.sync.prepare("UPDATE listings SET status = 'sold', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(sale.listing_id);
+        db.sync.prepare("UPDATE listings SET status = 'sold', sold_at = COALESCE(sold_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(sale.listing_id);
         db.sync.prepare(`
           UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP
           WHERE listing_id = ? AND status = 'pending'
