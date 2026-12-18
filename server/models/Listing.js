@@ -162,6 +162,7 @@ class Listing {
         expires_at DATETIME,
         expiration_notice_sent_at DATETIME,
         expired_at DATETIME,
+        sold_at DATETIME,
         FOREIGN KEY (category_id) REFERENCES categories(id),
         FOREIGN KEY (seller_id) REFERENCES users(id)
       )
@@ -189,6 +190,10 @@ class Listing {
     if (!columns.some((column) => column.name === 'expired_at')) {
       db.sync.prepare('ALTER TABLE listings ADD COLUMN expired_at DATETIME').run();
     }
+    if (!columns.some((column) => column.name === 'sold_at')) {
+      db.sync.prepare('ALTER TABLE listings ADD COLUMN sold_at DATETIME').run();
+    }
+    db.sync.prepare("UPDATE listings SET sold_at = COALESCE(updated_at, created_at) WHERE status = 'sold' AND sold_at IS NULL").run();
     if (!columns.some((column) => column.name === 'original_price')) {
       db.sync.prepare('ALTER TABLE listings ADD COLUMN original_price REAL').run();
     }
@@ -357,17 +362,18 @@ class Listing {
       result = db.sync.prepare(`
         UPDATE listings
         SET status = 'active', expires_at = datetime('now', '+30 days'),
-            expiration_notice_sent_at = NULL, expired_at = NULL,
+            sold_at = NULL, expiration_notice_sent_at = NULL, expired_at = NULL,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND seller_id = ? AND status = 'unavailable'
       `).run(id, sellerId);
     } else {
       result = db.sync.prepare(`
         UPDATE listings
-        SET status = ?, expires_at = NULL, expiration_notice_sent_at = NULL,
+        SET status = ?, sold_at = CASE WHEN ? = 'sold' THEN CURRENT_TIMESTAMP ELSE NULL END,
+            expires_at = NULL, expiration_notice_sent_at = NULL,
             expired_at = NULL, updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND seller_id = ? AND status IN ('active', 'unavailable')
-      `).run(status, id, sellerId);
+      `).run(status, status, id, sellerId);
     }
     return result.changes ? this.findById(id) : null;
   }
