@@ -865,7 +865,7 @@ const Messages = () => {
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-4 md:space-y-4">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-4 pb-[calc(15rem+env(safe-area-inset-bottom))] md:space-y-4 md:pb-4">
             {isAdminConversation ? (
               <div className="flex items-center gap-3 rounded-xl border border-maltablue/15 bg-maltablue/5 p-4 text-sm font-medium text-maltablue">
                 <MessageCircle size={20} />
@@ -1147,7 +1147,7 @@ const Messages = () => {
             )}
           </div>
 
-          <div className="relative z-20 mb-0 w-full shrink-0 border-t border-gray-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(15,23,42,0.04)]">
+          <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[70] w-full border-t border-gray-200 bg-white p-3 shadow-[0_-4px_14px_rgba(15,23,42,0.04)] md:static md:z-20 md:mb-0 md:w-auto md:shrink-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             {isOtherTyping && (
               <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} {t('messages.typing')}</p>
             )}
