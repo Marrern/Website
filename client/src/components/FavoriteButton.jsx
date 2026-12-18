@@ -4,7 +4,7 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
-const FavoriteButton = ({ listing }) => {
+const FavoriteButton = ({ listing, className = '' }) => {
   const { user, favorites, favoritesLoading, toggleFavorite } = useAuth();
   const { t } = useLanguage();
   const [saving, setSaving] = useState(false);
@@ -39,7 +39,7 @@ const FavoriteButton = ({ listing }) => {
       onClick={handleClick}
       className={`absolute right-2 top-2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-md transition hover:scale-105 hover:bg-white disabled:cursor-wait disabled:opacity-60 ${
         isFavorite ? 'text-rose-600' : 'text-gray-600'
-      }`}
+      } ${className}`}
     >
       <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} strokeWidth={2.2} />
     </button>
