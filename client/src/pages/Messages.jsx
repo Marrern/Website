@@ -884,6 +884,7 @@ const Messages = () => {
                         {sale.buyer_confirmed_at ? t('messages.confirmation_buyer_done') : t('messages.confirmation_buyer_waiting')}
                       </span>
                     </div>
+                    <div className="flex flex-wrap items-center gap-2">
                     {!(user.id === sale.buyer_id ? sale.buyer_confirmed_at : sale.seller_confirmed_at) && (
                       <button
                         type="button"
@@ -895,7 +896,7 @@ const Messages = () => {
                       </button>
                     )}
                     {sale.status === 'awaiting_confirmation' && (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <>
                         {!showSaleCancellation ? (
                           <button
                             type="button"
@@ -959,8 +960,9 @@ const Messages = () => {
                             </div>
                           </form>
                         )}
-                      </div>
+                    </> 
                     )}
+                    </div>
                   </>
                 )}
               </section>
