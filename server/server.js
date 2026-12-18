@@ -59,6 +59,27 @@ async function initializeMessagingTables() {
     PRIMARY KEY (conversation_id, user_id)
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_message_typing_expiry ON message_typing(expires_at)').run();
+  const conversationTimestampType = db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME';
+  await db.prepare(`CREATE TABLE IF NOT EXISTS admin_conversations (
+    id TEXT PRIMARY KEY,
+    admin_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at ${conversationTimestampType} DEFAULT CURRENT_TIMESTAMP,
+    updated_at ${conversationTimestampType} DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (admin_id, user_id),
+    CHECK (admin_id <> user_id)
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS admin_messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES admin_conversations(id) ON DELETE CASCADE,
+    sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    receiver_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    created_at ${conversationTimestampType} DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_admin_messages_conversation_created ON admin_messages(conversation_id, created_at)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_admin_messages_receiver_unread ON admin_messages(receiver_id, is_read)').run();
   const blockCreatedAtType = db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME';
   await db.prepare(`CREATE TABLE IF NOT EXISTS user_blocks (
     id TEXT PRIMARY KEY,
@@ -87,7 +108,7 @@ async function initializeMessagingTables() {
     const roles = await db.prepare(`SELECT COUNT(*) AS count FROM pg_roles
       WHERE rolname IN ('anon', 'authenticated', 'service_role')`).get();
     if (Number(roles?.count || 0) === 3) {
-      for (const table of ['message_presence', 'message_typing', 'user_blocks']) {
+      for (const table of ['message_presence', 'message_typing', 'user_blocks', 'admin_conversations', 'admin_messages']) {
         await db.prepare(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`).run();
         await db.prepare(`REVOKE ALL ON ${table} FROM anon, authenticated`).run();
         await db.prepare(`GRANT ALL ON ${table} TO service_role`).run();
