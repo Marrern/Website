@@ -4,8 +4,7 @@ import { CheckCheck } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
-import { NotificationsSkeleton } from '../components/LoadingSkeletons';
-import { EmptyState, ErrorState } from '../components/AsyncState';
+import { NotificationsSkeleton, EmptyState, ErrorState } from '../components/AsyncState';
 import { getUserNotificationPath, getUserNotificationText } from '../utils/userNotifications';
 
 const Notifications = () => {
