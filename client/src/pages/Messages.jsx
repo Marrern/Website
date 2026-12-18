@@ -663,7 +663,9 @@ const Messages = () => {
     ...(!isAdminConversation ? offers.map((offer) => ({
       type: 'offer',
       id: `offer-${offer.id}`,
-      timestamp: offer.created_at,
+      // Pending offers are timestamped when submitted; once acted on, the card
+      // moves to the exact response time so its displayed status is chronological.
+      timestamp: offer.status === 'pending' ? offer.created_at : (offer.updated_at || offer.created_at),
       data: offer,
     })) : []),
     ...(!isAdminConversation && sale ? [{
