@@ -72,7 +72,7 @@ class Sale {
   static conversationState(listingId, buyerId, sellerId) {
     const listing = db.sync.prepare('SELECT status FROM listings WHERE id = ?').get(listingId);
     const offers = db.sync.prepare(`
-      SELECT id, listing_id, buyer_id, seller_id, amount, status, created_at
+      SELECT id, listing_id, buyer_id, seller_id, amount, status, created_at, created_by
       FROM offers
       WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?
       ORDER BY created_at ASC, rowid ASC
