@@ -124,6 +124,37 @@ async function initializeMessagingTables() {
   }
 }
 
+async function ensurePetsCategory() {
+  const parent = await db.prepare(`
+    INSERT INTO categories (id, name, slug, icon, description, parent_id)
+    VALUES ('pets-accessories', 'Pets & Accessories', 'pets-accessories', '🐾',
+      'Pet supplies, accessories, and responsible rehoming', NULL)
+    ON CONFLICT (slug) DO UPDATE SET
+      name = EXCLUDED.name, icon = EXCLUDED.icon, description = EXCLUDED.description
+    RETURNING id
+  `).get();
+  const subcategories = [
+    ['pet-adoption-rehoming', 'Pet Adoption & Rehoming'],
+    ['pet-food-treats', 'Pet Food & Treats'],
+    ['pet-toys-accessories', 'Toys & Accessories'],
+    ['collars-leads-harnesses', 'Collars, Leads & Harnesses'],
+    ['pet-beds-furniture', 'Beds & Furniture'],
+    ['pet-carriers-travel', 'Carriers & Travel'],
+    ['pet-grooming-care', 'Grooming & Care'],
+    ['aquariums-fish-supplies', 'Aquariums & Fish Supplies'],
+    ['bird-small-animal-supplies', 'Bird & Small Animal Supplies'],
+  ];
+  for (const [slug, name] of subcategories) {
+    await db.prepare(`
+      INSERT INTO categories (id, name, slug, icon, description, parent_id)
+      VALUES (?, ?, ?, '🐾', ?, ?)
+      ON CONFLICT (slug) DO UPDATE SET
+        name = EXCLUDED.name, icon = EXCLUDED.icon,
+        description = EXCLUDED.description, parent_id = EXCLUDED.parent_id
+    `).run(slug, name, slug, name + ' in Pets & Accessories', parent.id);
+  }
+}
+
 async function initializeDatabase() {
   console.log('[startup] initializing database', { engine: db.engine, provider: db.provider || 'sqlite' });
   if (db.isPostgres) {
@@ -140,6 +171,7 @@ async function initializeDatabase() {
     const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
     const present = new Set(rows.map((row) => row.table_name));
     const missing = requiredTables.filter((name) => !present.has(name));
+    await ensurePetsCategory();
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
