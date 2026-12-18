@@ -568,30 +568,6 @@ const Profile = () => {
               {user?.location && <div className="flex items-center gap-3 text-sm text-gray-700"><MapPin size={18} className="shrink-0 text-maltablue" /><span>{user.location}</span></div>}
             </div>
           </section>
-          <section className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
-            <Link to="/create-listing" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-emerald-50 hover:text-suqteal">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-suqteal"><Plus size={18} /></span>
-              {t('profile.post_new')}
-            </Link>
-            <Link to="/messages" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-emerald-50 hover:text-suqteal">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-suqteal"><MessageCircle size={18} /></span>
-              {t('profile.open_messages')}
-            </Link>
-            <Link to="/favorites" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-rose-50 hover:text-rose-700">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"><Heart size={18} /></span>
-              <span className="flex-1">{t('profile.open_favorites')}</span>
-              <span className="text-xs text-gray-500">{favorites.length}</span>
-            </Link>
-            {(user?.is_admin || user?.is_owner) && (
-              <Link to="/admin" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-amber-50 hover:text-amber-800">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><ShieldCheck size={18} /></span>
-                {t('admin.open')}
-              </Link>
-            )}
-            <button type="button" onClick={logout} className="mt-2 w-full rounded-xl border-t border-gray-100 py-3 text-sm font-semibold text-red-600 hover:bg-red-50">
-              {t('profile.sign_out')}
-            </button>
-          </section>
           <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 font-bold text-gray-900">
               <Ban size={18} className="text-red-600" /> Blocked users
@@ -661,7 +637,31 @@ const Profile = () => {
                 })}
               </ul>
             )}
+          </section>          <section className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
+            <Link to="/create-listing" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-emerald-50 hover:text-suqteal">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-suqteal"><Plus size={18} /></span>
+              {t('profile.post_new')}
+            </Link>
+            <Link to="/messages" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-emerald-50 hover:text-suqteal">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-suqteal"><MessageCircle size={18} /></span>
+              {t('profile.open_messages')}
+            </Link>
+            <Link to="/favorites" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-rose-50 hover:text-rose-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"><Heart size={18} /></span>
+              <span className="flex-1">{t('profile.open_favorites')}</span>
+              <span className="text-xs text-gray-500">{favorites.length}</span>
+            </Link>
+            {(user?.is_admin || user?.is_owner) && (
+              <Link to="/admin" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-800 hover:bg-amber-50 hover:text-amber-800">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><ShieldCheck size={18} /></span>
+                {t('admin.open')}
+              </Link>
+            )}
+            <button type="button" onClick={logout} className="mt-2 w-full rounded-xl border-t border-gray-100 py-3 text-sm font-semibold text-red-600 hover:bg-red-50">
+              {t('profile.sign_out')}
+            </button>
           </section>
+
         </aside>
       </div>
     </div>
