@@ -168,7 +168,7 @@ const auditLogMiddleware = async (req, res, next) => {
         },
       };
       if (details.captureBody && req.body) {
-        extraDetails = { requestBody: req.body };
+        extraDetails = { ...extraDetails, requestBody: req.body };
       }
       if (details.isUpdate && oldResource) {
         try {
