@@ -51,8 +51,8 @@ class AuditLog {
     return AuditLog.findById(record);
   }
 
-  static findRecent(limit = 100) {
-    return db.sync.prepare(`
+  static async findRecent(limit = 100) {
+    return db.prepare(`
       SELECT a.id, a.actor_id, a.action, a.target_type, a.target_id, a.summary, a.details, a.created_at,
              u.name AS actor_name, u.email AS actor_email,
              COALESCE(r.status, 'open') AS review_status, r.notes AS review_notes,
