@@ -4,6 +4,8 @@ import { CheckCheck } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import { NotificationsSkeleton } from '../components/LoadingSkeletons';
+import { EmptyState, ErrorState } from '../components/AsyncState';
 import { getUserNotificationPath, getUserNotificationText } from '../utils/userNotifications';
 
 const Notifications = () => {
@@ -82,11 +84,11 @@ const Notifications = () => {
         </button>
       </div>
       {loading ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">{t('userNotifications.loading')}</div>
+        <NotificationsSkeleton />
       ) : loadError ? (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-red-700">{loadError}</div>
+        <ErrorState title={t('userNotifications.load_failed')} description={loadError} onRetry={loadNotifications} />
       ) : notifications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('userNotifications.empty')}</div>
+        <EmptyState icon={CheckCheck} title={t('userNotifications.empty')} description="You’re all caught up. New activity will appear here." />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           {notifications.map((notification) => (
