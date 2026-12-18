@@ -10,10 +10,11 @@ import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import { ArrowRight, Search, ShieldCheck, MessageCircle, Users } from 'lucide-react';
 
 const CATEGORIES = [
-  { name: 'Property', slug: 'property', icon: '🏠', image: '/images/listings/property.jpg' },
-  { name: 'Cars & Vehicles', slug: 'cars-vehicles', icon: '🚗', image: '/images/listings/cars/toyota-yaris.jpg' },
+  // Category thumbnails use free Pexels photography; keep the images representative and distinct.
+  { name: 'Property', slug: 'property', icon: '🏠', image: 'https://images.pexels.com/photos/34365486/pexels-photo-34365486/free-photo-of-modern-residential-apartments-in-urban-setting.jpeg?auto=compress&cs=tinysrgb&w=320&h=320&fit=crop' },
+  { name: 'Cars & Vehicles', slug: 'cars-vehicles', icon: '🚗', image: 'https://images.pexels.com/photos/27138926/pexels-photo-27138926/free-photo-of-a-silver-ford-focus-parked-on-the-side-of-a-street.jpeg?auto=compress&cs=tinysrgb&w=320&h=320&fit=crop' },
   { name: 'Electronics', slug: 'electronics', icon: '📱', image: '/images/listings/electronics.jpg' },
-  { name: 'Home & Garden', slug: 'home-garden', icon: '🪑', image: '/images/listings/home-garden.jpg' },
+  { name: 'Home & Garden', slug: 'home-garden', icon: '🪑', image: 'https://images.pexels.com/photos/8919730/pexels-photo-8919730.jpeg?auto=compress&cs=tinysrgb&w=320&h=320&fit=crop' },
   { name: 'Fashion', slug: 'fashion', icon: '👕', image: '/images/listings/fashion.jpg' },
   { name: 'Jobs', slug: 'jobs', icon: '💼', image: '/images/listings/jobs.jpg' },
   { name: 'Services', slug: 'services', icon: '🔧', image: '/images/listings/services.jpg' },
