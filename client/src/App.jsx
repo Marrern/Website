@@ -3,7 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import MobileBottomNav from './components/MobileBottomNav';
-import { ProfilePageSkeleton } from './components/LoadingSkeletons';
+import { PageCardSkeleton } from './components/LoadingSkeletons';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
@@ -30,7 +30,7 @@ import Notifications from './pages/Notifications';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-white px-4 py-8"><div className="mx-auto max-w-5xl space-y-6" role="status" aria-label="Loading SUQ"><div className="h-14 animate-pulse rounded-2xl bg-gray-100" /><ProfilePageSkeleton /></div></div>;
+  if (loading) return <div className="min-h-screen bg-white px-4 py-8"><div className="mx-auto max-w-5xl space-y-6" role="status" aria-label="Loading SUQ"><div className="h-14 animate-pulse rounded-2xl bg-gray-100" /><PageCardSkeleton count={3} /></div></div>;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 };
