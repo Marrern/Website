@@ -148,6 +148,14 @@ async function initializeDatabase() {
     await db.prepare('ALTER TABLE offers ADD COLUMN IF NOT EXISTS created_by TEXT').run();
     await db.prepare('UPDATE offers SET created_by = buyer_id WHERE created_by IS NULL').run();
     console.log('[startup] offer authorship migration complete');
+
+    // Keep the live Supabase sales table aligned with the sale cancellation workflow.
+    // These columns may be absent on databases created before cancellation support.
+    await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancelled_by TEXT REFERENCES users(id)').run();
+    await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ').run();
+    await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_reason TEXT').run();
+    await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_details TEXT').run();
+    console.log('[startup] sale cancellation migration complete');
     console.log('[startup] initializing messaging and moderation tables');
     await initializeMessagingTables();
     console.log('[startup] database initialization complete');
