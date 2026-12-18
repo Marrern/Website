@@ -34,8 +34,14 @@ const AdminDashboard = () => {
   const [savingAuditReview, setSavingAuditReview] = useState(null);
   const [listings, setListings] = useState([]);
   const [users, setUsers] = useState([]);
-  const [overview, setOverview] = useState({ pendingReports: 0, activeListings: 0, suspendedUsers: 0 });
+  const [overview, setOverview] = useState({ pendingReports: 0, activeListings: 0, suspendedUsers: 0, totalListings: 0, removedListings: 0, reviewListings: 0 });
   const [listingStatus, setListingStatus] = useState('active');
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [listingDetails, setListingDetails] = useState(null);
+  const [listingDetailsLoading, setListingDetailsLoading] = useState(false);
+  const [moderationTarget, setModerationTarget] = useState(null);
+  const [moderationReason, setModerationReason] = useState('');
+  const [savingListingAction, setSavingListingAction] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [reason, setReason] = useState('');
@@ -120,20 +126,42 @@ const AdminDashboard = () => {
     }
   };
 
-  const moderateListing = async (listing) => {
-    if (reason.trim().length < 3) {
+  const moderateListing = async () => {
+    if (!moderationTarget || moderationReason.trim().length < 3) {
       toast.error(t('admin.reason_required'));
       return;
     }
-    const status = listing.status === 'removed' ? 'active' : 'removed';
+    const { listing, status } = moderationTarget;
+    setSavingListingAction(true);
     try {
-      await api.patch(`/admin/listings/${encodeURIComponent(listing.id)}`, { status, reason: reason.trim() });
-      setListings((current) => current.filter((item) => item.id !== listing.id));
-      setReason('');
+      const response = await api.patch(`/admin/listings/${encodeURIComponent(listing.id)}`, { status, reason: moderationReason.trim() });
+      setListings((current) => current.map((item) => item.id === listing.id ? { ...item, ...response.data.listing } : item).filter((item) => item.status === listingStatus || listingStatus === 'all'));
+      setModerationTarget(null);
+      setModerationReason('');
       toast.success(t('admin.moderation_saved'));
+      if (selectedListing?.id === listing.id) {
+        const details = await api.get(`/admin/listings/${encodeURIComponent(listing.id)}/details`);
+        setListingDetails(details.data);
+      }
       refresh();
     } catch (error) {
       toast.error(error.response?.data?.message || t('admin.moderation_failed'));
+    } finally {
+      setSavingListingAction(false);
+    }
+  };
+
+  const openListingDetails = async (listing) => {
+    setSelectedListing(listing);
+    setListingDetails(null);
+    setListingDetailsLoading(true);
+    try {
+      const response = await api.get(`/admin/listings/${encodeURIComponent(listing.id)}/details`);
+      setListingDetails(response.data);
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('admin.load_failed'));
+    } finally {
+      setListingDetailsLoading(false);
     }
   };
 
@@ -333,7 +361,7 @@ const AdminDashboard = () => {
         ))}
       </div>
 
-      {(tab === 'listings' || tab === 'users') && (
+      {tab === 'users' && (
         <form onSubmit={searchUsersOrListings} className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -351,20 +379,28 @@ const AdminDashboard = () => {
         </form>
       )}
       {tab === 'listings' && (
-        <div>
-          <label htmlFor="admin-listing-status" className="mb-1 block text-sm font-medium text-gray-700">{t('admin.listing_status')}</label>
-          <select
-            id="admin-listing-status"
-            className="input"
-            value={listingStatus}
-            onChange={(event) => setListingStatus(event.target.value)}
-          >
-            <option value="active">{t('admin.active')}</option>
-            <option value="removed">{t('admin.removed')}</option>
-            <option value="sold">{t('admin.sold')}</option>
-            <option value="unavailable">{t('admin.unavailable')}</option>
-            <option value="expired">{t('admin.expired')}</option>
-          </select>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { key: 'all', label: 'All listings', count: overview.totalListings, style: 'bg-slate-50 text-slate-800 border-slate-200' },
+              { key: 'active', label: 'Active', count: overview.activeListings, style: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+              { key: 'removed', label: 'Removed', count: overview.removedListings, style: 'bg-rose-50 text-rose-800 border-rose-200' },
+              { key: 'review', label: 'Under review', count: overview.reviewListings, style: 'bg-amber-50 text-amber-900 border-amber-200' },
+            ].map((item) => (
+              <button key={item.key} type="button" onClick={() => setListingStatus(item.key === 'review' ? 'active' : item.key)} className={`rounded-xl border p-3 text-left transition ${item.style} ${listingStatus === item.key ? 'ring-2 ring-current ring-offset-1' : ''}`}>
+                <span className="block text-xs font-semibold">{item.label}</span>
+                <strong className="mt-1 block text-2xl tabular-nums">{item.count}</strong>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ['active', 'Active'], ['removed', 'Removed'], ['sold', 'Sold'],
+              ['unavailable', 'Unavailable'], ['expired', 'Expired'], ['all', 'All'],
+            ].map(([value, label]) => (
+              <button key={value} type="button" onClick={() => setListingStatus(value)} className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${listingStatus === value ? 'border-suqteal bg-suqteal text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>{label}</button>
+            ))}
+          </div>
         </div>
       )}
       {tab === 'reports' && (
@@ -542,39 +578,57 @@ const AdminDashboard = () => {
         </div>
       ) : tab === 'listings' ? (
         listings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('admin.no_listings')}</div>
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">
+            <Search className="mx-auto mb-2 text-gray-400" />{t('admin.no_listings')}
+          </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            {listings.map((listing) => (
-              <article key={listing.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 p-4 last:border-b-0">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-gray-900">{listing.title}</p>
-                  <p className="mt-1 text-sm text-gray-500">
-                    {listing.seller_name} · {listing.seller_email} · {t(`admin.${listing.status}`)}
-                  </p>
-                  {listing.seller_suspended ? <span className="text-xs font-semibold text-red-700">{t('admin.seller_suspended')}</span> : null}
-                </div>
-                {['active', 'removed'].includes(listing.status) && (
-                  <button
-                    type="button"
-                    onClick={() => moderateListing(listing)}
-                    disabled={reason.trim().length < 3}
-                    className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                      listing.status === 'removed'
-                        ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:bg-emerald-100 disabled:text-emerald-300'
-                        : 'bg-red-50 text-red-700 hover:bg-red-100 disabled:bg-red-100 disabled:text-red-300'
-                    }`}
-                  >
-                    {listing.status === 'removed'
-                      ? <><RotateCcw size={15} className="mr-1 inline" /> {t('admin.restore_listing')}</>
-                      : <><Trash2 size={15} className="mr-1 inline" /> {t('admin.remove_listing')}</>}
+          <div className="grid gap-3 lg:grid-cols-2">
+            {listings.map((listing) => {
+              const image = Array.isArray(listing.images) ? listing.images[0] : null;
+              const imageUrl = typeof image === 'string' ? image : image?.url || image?.src || null;
+              const statusStyle = {
+                active: 'bg-emerald-100 text-emerald-800',
+                removed: 'bg-rose-100 text-rose-800',
+                sold: 'bg-blue-100 text-blue-800',
+                unavailable: 'bg-gray-100 text-gray-700',
+                expired: 'bg-amber-100 text-amber-900',
+              }[listing.status] || 'bg-gray-100 text-gray-700';
+              return (
+                <article key={listing.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                  <button type="button" onClick={() => openListingDetails(listing)} className="flex w-full items-start gap-3 p-4 text-left hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-suqteal">
+                    {imageUrl ? <img src={imageUrl} alt="" className="h-24 w-24 shrink-0 rounded-xl bg-gray-100 object-cover" loading="lazy" /> : <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-400"><ShieldCheck size={25}/></div>}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-bold text-gray-900">{listing.title}</p>
+                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusStyle}`}>{t(`admin.${listing.status}`)}</span>
+                      </div>
+                      <p className="mt-1 text-lg font-bold text-gray-900">{listing.price == null ? '—' : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(Number(listing.price))}</p>
+                      <p className="text-sm text-gray-500">{listing.category_name || 'Uncategorised'} · {listing.location || 'Malta'}</p>
+                      <p className="mt-1 break-words text-xs text-gray-500">{listing.seller_name} · {listing.seller_email}</p>
+                    </div>
                   </button>
-                )}
-              </article>
-            ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-3">
+                    <div className="flex flex-wrap gap-3 text-xs text-gray-500">
+                      <span className="inline-flex items-center gap-1"><Search size={13}/>{Number(listing.views || 0)} views</span>
+                      <span>{formatDate(new Date(listing.created_at))}</span>
+                      {listing.seller_verified ? <span className="font-semibold text-emerald-700">Trusted seller</span> : null}
+                      {listing.seller_suspended ? <span className="font-semibold text-rose-700">Seller suspended</span> : null}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => openListingDetails(listing)} className="btn-secondary px-3 py-2 text-xs font-semibold">Investigate</button>
+                      {['active', 'removed'].includes(listing.status) && (
+                        <button type="button" onClick={() => { setModerationTarget({ listing, status: listing.status === 'removed' ? 'active' : 'removed' }); setModerationReason(''); }} className={`rounded-lg px-3 py-2 text-xs font-semibold ${listing.status === 'removed' ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
+                          {listing.status === 'removed' ? <><RotateCcw size={14} className="mr-1 inline"/>Restore</> : <><Trash2 size={14} className="mr-1 inline"/>Remove</>}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )
-      ) : users.length === 0 ? (
+      )      ) : users.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">{t('admin.no_users')}</div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
@@ -645,6 +699,64 @@ const AdminDashboard = () => {
               </div>
             </article>
           ))}
+        </div>
+      )}
+      {moderationTarget && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-gray-950/50 p-0 sm:items-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingListingAction) setModerationTarget(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="listing-moderation-title" className="w-full max-w-lg rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+            <h2 id="listing-moderation-title" className="text-xl font-bold text-gray-900">{moderationTarget.status === 'removed' ? 'Remove listing' : 'Restore listing'}</h2>
+            <p className="mt-1 text-sm text-gray-600">{moderationTarget.listing.title}</p>
+            <label htmlFor="listing-moderation-reason" className="mt-4 mb-1 block text-sm font-semibold text-gray-700">Reason for this action</label>
+            <textarea id="listing-moderation-reason" rows={3} maxLength={500} autoFocus value={moderationReason} onChange={(event) => setModerationReason(event.target.value)} className="input" placeholder="Explain why this moderation action is necessary (minimum 3 characters)." />
+            <p className="mt-1 text-xs text-gray-500">{moderationReason.trim().length}/500 characters · Minimum 3 required</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" disabled={savingListingAction} onClick={() => setModerationTarget(null)} className="btn-secondary px-4 py-2">Cancel</button>
+              <button type="button" disabled={savingListingAction || moderationReason.trim().length < 3} onClick={moderateListing} className="btn-primary px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50">{savingListingAction ? 'Saving…' : 'Confirm action'}</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {selectedListing && (
+        <div className="fixed inset-0 z-[75] flex justify-end bg-gray-950/50" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSelectedListing(null); setListingDetails(null); } }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="listing-detail-title" className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white shadow-2xl">
+            <header className="flex items-start justify-between gap-3 border-b border-gray-200 p-4 sm:p-5">
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Listing investigation</p><h2 id="listing-detail-title" className="mt-1 text-xl font-bold text-gray-900">{listingDetails?.listing?.title || selectedListing.title}</h2></div>
+              <button type="button" onClick={() => { setSelectedListing(null); setListingDetails(null); }} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Close details">✕</button>
+            </header>
+            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
+              {listingDetailsLoading ? <PageCardSkeleton count={3}/> : listingDetails ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {(listingDetails.listing.images || []).map((image, index) => {
+                      const src = typeof image === 'string' ? image : image?.url || image?.src;
+                      return src ? <img key={src + index} src={src} alt={`${listingDetails.listing.title} photo ${index + 1}`} className="aspect-square w-full rounded-xl bg-gray-100 object-cover"/> : null;
+                    })}
+                  </div>
+                  <div className="rounded-xl border border-gray-200 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold text-gray-900">Listing information</h3><p className="mt-1 text-2xl font-bold">{listingDetails.listing.price == null ? 'Price not set' : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR' }).format(Number(listingDetails.listing.price))}</p></div><span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold">{listingDetails.listing.status}</span></div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{listingDetails.listing.description || 'No description provided.'}</p>
+                    <div className="mt-3 grid grid-cols-2 gap-3 text-sm"><div><span className="text-gray-500">Category</span><p className="font-medium">{listingDetails.listing.category_name || '—'}</p></div><div><span className="text-gray-500">Location</span><p className="font-medium">{listingDetails.listing.location || '—'}</p></div><div><span className="text-gray-500">Views</span><p className="font-medium">{listingDetails.listing.views || 0}</p></div><div><span className="text-gray-500">Published</span><p className="font-medium">{formatDate(new Date(listingDetails.listing.created_at))}</p></div></div>
+                  </div>
+                  <div className="rounded-xl border border-gray-200 p-4">
+                    <h3 className="font-semibold text-gray-900">Seller</h3>
+                    <div className="mt-3 flex items-center gap-3">{listingDetails.listing.seller_avatar ? <img src={listingDetails.listing.seller_avatar} alt="" className="h-11 w-11 rounded-full object-cover"/> : <div className="h-11 w-11 rounded-full bg-gray-100"/>}<div className="min-w-0 flex-1"><p className="font-semibold">{listingDetails.listing.seller_name}</p><p className="break-all text-sm text-gray-500">{listingDetails.listing.seller_email}</p><p className="text-xs text-gray-500">{listingDetails.listing.seller_verified ? 'Trusted seller' : 'Not trusted seller'}{listingDetails.listing.seller_suspended ? ' · Account suspended' : ''}</p></div><Link to={`/users/${listingDetails.listing.seller_id}`} onClick={() => setSelectedListing(null)} className="text-sm font-semibold text-suqteal hover:underline">View seller</Link></div>
+                  </div>
+                  <div className="rounded-xl border border-gray-200 p-4">
+                    <h3 className="font-semibold text-gray-900">Reports ({listingDetails.reports?.length || 0})</h3>
+                    {listingDetails.reports?.length ? <div className="mt-3 space-y-3">{listingDetails.reports.map((item) => <div key={item.id} className="border-t border-gray-100 pt-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{item.reason}</strong><span className="text-xs text-gray-500">{item.status} · {formatDate(new Date(item.created_at))}</span></div><p className="mt-1 text-gray-600">{item.details || 'No additional details'}</p><p className="mt-1 text-xs text-gray-500">Reported by {item.reporter_name || 'Unknown'}{item.moderator_name ? ` · Reviewed by ${item.moderator_name}` : ''}</p>{item.moderator_note && <p className="mt-1 text-xs text-gray-600">Moderator note: {item.moderator_note}</p>}</div>)}</div> : <p className="mt-2 text-sm text-gray-500">No reports for this listing.</p>}
+                  </div>
+                  <div className="rounded-xl border border-gray-200 p-4">
+                    <h3 className="font-semibold text-gray-900">Moderation history ({listingDetails.moderationHistory?.length || 0})</h3>
+                    {listingDetails.moderationHistory?.length ? <div className="mt-3 space-y-3">{listingDetails.moderationHistory.map((item) => <div key={item.id} className="border-t border-gray-100 pt-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{item.action.replace(/_/g, ' ')}</strong><span className="text-xs text-gray-500">{formatDate(new Date(item.created_at))}</span></div><p className="mt-1 text-gray-600">{item.reason || 'No reason recorded'}</p><p className="text-xs text-gray-500">{item.admin_name || 'Unknown moderator'}{item.admin_email ? ` · ${item.admin_email}` : ''}</p></div>)}</div> : <p className="mt-2 text-sm text-gray-500">No previous moderation actions.</p>}
+                  </div>
+                </>
+              ) : <p className="text-sm text-gray-500">Unable to load listing details.</p>}
+            </div>
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-gray-200 p-4">
+              <Link to={`/listings/${selectedListing.id}`} onClick={() => setSelectedListing(null)} className="btn-secondary px-3 py-2 text-sm">Open public listing</Link>
+              {['active', 'removed'].includes((listingDetails?.listing || selectedListing).status) && <button type="button" onClick={() => { const target = listingDetails?.listing || selectedListing; setModerationTarget({ listing: target, status: target.status === 'removed' ? 'active' : 'removed' }); setModerationReason(''); }} className="btn-primary px-3 py-2 text-sm">{(listingDetails?.listing || selectedListing).status === 'removed' ? 'Restore listing' : 'Remove listing'}</button>}
+            </footer>
+          </section>
         </div>
       )}
     </div>
