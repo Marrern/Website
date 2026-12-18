@@ -36,7 +36,7 @@ const GoogleCallback = () => {
   return (
     <div className="flex min-h-[calc(100vh-160px)] items-center justify-center bg-warmwhite px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-lg">
-        <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-maltablue" />
+        <div className="mx-auto mb-4 max-w-md"><PageCardSkeleton count={2} /></div>
         <p className="text-sm font-medium text-gray-700">{t('auth.google_signing_in')}</p>
       </div>
     </div>
