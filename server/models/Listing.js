@@ -229,7 +229,7 @@ class Listing {
     sort = 'created_at DESC',
   } = {}) {
     const distanceSelect = radius
-      ? `, ROUND(${getDistanceSql('l.location_latitude', 'l.location_longitude')}, 1) AS distance_km`
+      ? `, (ROUND(${getDistanceSql('l.location_latitude', 'l.location_longitude')} * 10.0) / 10.0) AS distance_km`
       : '';
     let query = `
       SELECT l.*, u.name as seller_name, u.location as seller_location,
