@@ -489,6 +489,16 @@ router.put('/sales/:saleId/confirm', authMiddleware, auditLogMiddleware, async (
   }
 });
 
+router.put('/sales/:saleId/cancel', authMiddleware, auditLogMiddleware, async (req, res) => {
+  try {
+    const { reason, details = '' } = req.body;
+    const sale = await Sale.cancelPurchase(req.params.saleId, req.user.id, reason, details);
+    res.json({ sale });
+  } catch (error) {
+    sendWorkflowError(res, error);
+  }
+});
+
 router.post('/sales/:saleId/reviews', authMiddleware, auditLogMiddleware, async (req, res) => {
   try {
     const rating = Number(req.body.rating);
