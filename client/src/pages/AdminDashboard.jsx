@@ -30,6 +30,8 @@ const AdminDashboard = () => {
   const [auditPeriod, setAuditPeriod] = useState('7');
   const [auditSearch, setAuditSearch] = useState('');
   const [expandedAuditId, setExpandedAuditId] = useState(null);
+  const [auditReviewNotes, setAuditReviewNotes] = useState({});
+  const [savingAuditReview, setSavingAuditReview] = useState(null);
   const [listings, setListings] = useState([]);
   const [users, setUsers] = useState([]);
   const [overview, setOverview] = useState({ pendingReports: 0, activeListings: 0, suspendedUsers: 0 });
@@ -217,6 +219,16 @@ const AdminDashboard = () => {
   };
 
 
+  const updateAuditReview = async (entry, status) => {
+    const notes = auditReviewNotes[entry.id] ?? entry.review_notes ?? '';
+    setSavingAuditReview(entry.id);
+    try {
+      const response = await api.patch(`/admin/audit-log/${encodeURIComponent(entry.id)}/review`, { status, notes: notes.trim() });
+      setAuditEntries((current) => current.map((item) => item.id === entry.id ? { ...item, ...response.data.review } : item));
+      toast.success(t('admin.audit_review_saved'));
+    } catch (error) { toast.error(error.response?.data?.message || t('admin.moderation_failed')); }
+    finally { setSavingAuditReview(null); }
+  };
   const getAuditSeverity = (entry) => {
     const action = String(entry.action || '').toLowerCase();
     if (/(role_changed|grant_admin|revoke_admin|permission|security|account_takeover)/.test(action)) return 'critical';
@@ -470,6 +482,19 @@ const AdminDashboard = () => {
                   {expanded && <div className="space-y-3 border-t border-gray-200 bg-white p-4 sm:p-5"><div className="grid gap-3 text-sm sm:grid-cols-2"><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_event_type')}</p><p className="break-all font-mono text-xs">{entry.action}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_target_id')}</p><p className="break-all font-mono text-xs">{entry.target_id || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_actor')}</p><p>{entry.actor_name || t('admin.system_actor')} · {entry.actor_email || '—'}</p></div><div><p className="text-xs font-semibold uppercase text-gray-500">{t('admin.audit_timestamp')}</p><p>{new Date(entry.created_at).toLocaleString()}</p></div></div>
                     {details?.changes && <div className="rounded-xl bg-gray-50 p-3"><p className="mb-2 text-sm font-semibold">{t('admin.audit_changes')}</p>{Object.entries(details.changes).map(([field, change]) => <p key={field} className="mb-1 break-words text-xs"><strong className="font-mono">{field}</strong>: {change.from == null ? '' : `${String(change.from)} → `}<span className="font-semibold text-emerald-700">{String(change.to)}</span></p>)}</div>}
                     {details?.requestBody && <div><p className="mb-1 text-sm font-semibold">{t('admin.audit_event_details')}</p><pre className="max-h-64 overflow-auto rounded-xl bg-gray-950 p-3 text-xs text-gray-100">{JSON.stringify(details.requestBody, null, 2)}</pre></div>}
+                    <div className="rounded-xl border border-gray-200 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-gray-900">{t('admin.audit_review_workflow')}</p>
+                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${entry.review_status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : entry.review_status === 'in_review' ? 'bg-amber-100 text-amber-900' : 'bg-gray-100 text-gray-700'}`}>{entry.review_status === 'resolved' ? t('admin.audit_reviewed') : entry.review_status === 'in_review' ? t('admin.audit_in_review') : t('admin.audit_unreviewed_status')}</span>
+                      </div>
+                      {entry.reviewed_by_name && <p className="mb-2 text-xs text-gray-500">{t('admin.audit_reviewed_by')}: {entry.reviewed_by_name}{entry.reviewed_at ? ` · ${formatDate(new Date(entry.reviewed_at))}` : ''}</p>}
+                      <textarea rows={3} maxLength={2000} className="input min-h-20" value={auditReviewNotes[entry.id] ?? entry.review_notes ?? ''} onChange={(event) => setAuditReviewNotes((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder={t('admin.audit_notes_placeholder')} />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'in_review')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50"><Clock3 size={14} className="mr-1 inline" />{t('admin.audit_mark_reviewing')}</button>
+                        <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'resolved')} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"><CheckCircle2 size={14} className="mr-1 inline" />{t('admin.audit_resolve')}</button>
+                        {entry.review_status !== 'open' && <button type="button" disabled={savingAuditReview === entry.id} onClick={() => updateAuditReview(entry, 'open')} className="btn-secondary px-3 py-2 text-sm disabled:opacity-50">{t('admin.audit_reopen')}</button>}
+                      </div>
+                    </div>
                   </div>}
                 </article>;
               })}
