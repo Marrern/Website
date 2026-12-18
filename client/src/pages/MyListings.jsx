@@ -265,7 +265,7 @@ const MyListings = () => {
                   </>
                 )}
                 {!['sold', 'expired'].includes(listing.status) && (
-                  <button type="button" onClick={() => handleDelete(listing.id)} className={`${listingActionBase} ${listingActionStyles.danger}`}>
+                  <button type="button" onClick={() => handleDelete(listing.id)} className={`${listingActionBase} ${listingActionStyles.danger} col-span-2`}>
                     <Trash2 size={16} /> {t('myListings.delete')}
                   </button>
                 )}
