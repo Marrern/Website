@@ -359,7 +359,7 @@ const About = () => {
         <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 bg-gray-50">
           <div className="mx-auto max-w-6xl">
             <header className="text-center max-w-3xl mx-auto mb-12">
-              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('8 Categories, 75+ Subcategories','8 Kategoriji, aktar minn 75 Subkategorija')}</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-6">{tr('10 Categories, 75+ Subcategories','10 kategoriji, aktar minn 75 subkategorija')}</h2>
               <p className="text-lg text-gray-600 leading-relaxed">{tr('Purpose-built fields for every category   no generic descriptions.','Oqsma mfassla għal kull kategorija   mhux deskrizzjonijiet ġeneriċi.')}</p>
             </header>
 
