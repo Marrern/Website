@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send, Star, Trash2, User, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
+import { InlineLoadError } from '../components/AsyncState';
 
 const getConversationListingImage = (images) => {
   if (Array.isArray(images)) return images[0] || '';
@@ -30,6 +31,7 @@ const Messages = () => {
   const location = useLocation();
   const [conversations, setConversations] = useState([]);
   const [conversationsLoading, setConversationsLoading] = useState(true);
+  const [conversationsError, setConversationsError] = useState(false);
   const [conversationLoading, setConversationLoading] = useState(false);
   const [activeConversation, setActiveConversation] = useState(null);
   const activeConversationRef = useRef(activeConversation);
@@ -73,8 +75,8 @@ const Messages = () => {
 
   const loadConversations = useCallback(() => {
     return api.get('/messages/conversations')
-      .then((res) => setConversations(res.data.conversations || []))
-      .catch(() => toast.error(t('messages.failed_conversations')))
+      .then((res) => { setConversations(res.data.conversations || []); setConversationsError(false); })
+      .catch(() => { setConversationsError(true); toast.error(t('messages.failed_conversations')); })
       .finally(() => setConversationsLoading(false));
   }, [t]);
 
