@@ -161,3 +161,25 @@
 [role="status"][aria-label^="Loading"] {
   width: 100%;
 }
+
+
+/* SUQ-wide skeleton shimmer: subtle, warm and motion-accessible. */
+.suq-skeleton,
+[role="status"][aria-label^="Loading"] .animate-pulse {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, #f1f3f2 0%, #e8eeeb 45%, #f1f3f2 100%);
+  background-size: 220% 100%;
+  animation: suq-skeleton-shimmer 1.45s ease-in-out infinite;
+}
+@keyframes suq-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .suq-skeleton,
+  [role="status"][aria-label^="Loading"] .animate-pulse {
+    animation: none;
+    background: #edf1ef;
+  }
+}
