@@ -16,7 +16,7 @@ const liveMessageClients = new Map();
 function publishMessageEvent(userId, payload) {
   const clients = liveMessageClients.get(String(userId));
   if (!clients) return;
-  const frame = `event: message\\ndata: ${JSON.stringify(payload)}\\n\\n`;
+  const frame = `event: message\ndata: ${JSON.stringify(payload)}\n\n`;
   for (const response of clients) {
     try { response.write(frame); } catch { clients.delete(response); }
   }
@@ -33,13 +33,13 @@ router.get('/events', authMiddleware, (req, res) => {
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders?.();
-  res.write('retry: 3000\\n\\n');
+  res.write('retry: 3000\n\n');
 
   if (!liveMessageClients.has(userId)) liveMessageClients.set(userId, new Set());
   const clients = liveMessageClients.get(userId);
   clients.add(res);
   const heartbeat = setInterval(() => {
-    if (!res.writableEnded) res.write(': keep-alive\\n\\n');
+    if (!res.writableEnded) res.write(': keep-alive\n\n');
   }, 20000);
 
   req.on('close', () => {
