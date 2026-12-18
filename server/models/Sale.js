@@ -256,6 +256,9 @@ class Sale {
       if (sale.status !== 'awaiting_confirmation') throw Object.assign(new Error('Only purchases awaiting confirmation can be cancelled'), { status: 409 });
       db.sync.prepare("UPDATE sales SET status='cancelled',cancelled_by=?,cancelled_at=CURRENT_TIMESTAMP,cancellation_reason=?,cancellation_details=? WHERE id=? AND status='awaiting_confirmation'").run(userId, reason, details.trim(), saleId);
       db.sync.prepare("UPDATE listings SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='reserved'").run(sale.listing_id);
+      const recipientId = userId === sale.buyer_id ? sale.seller_id : sale.buyer_id;
+      db.sync.prepare("INSERT INTO user_notifications(id,user_id,type,actor_id,target_type,target_id,data) VALUES(?,?,?,?,?,?,?)")
+        .run(uuidv4(), recipientId, 'sale_cancelled', userId, 'listing', sale.listing_id, JSON.stringify({ sale_id: saleId, reason, details: details.trim() }));
       return db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
     });
     return cancel();
