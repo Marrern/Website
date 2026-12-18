@@ -47,7 +47,7 @@ const Categories = () => {
     <>
       <Helmet>
         <title>Browse Marketplace Categories in Malta | SUQ Malta</title>
-        <meta name="description" content="Explore property, vehicles, electronics, jobs, home and garden, fashion and local services across Malta and Gozo." />
+        <meta name="description" content="Explore property, vehicles, electronics, pets and accessories, jobs, home and garden, fashion and local services across Malta and Gozo." />
         <meta name="robots" content="index,follow" />
         <link rel="canonical" href="https://suq-demo.onrender.com/categories" />
       </Helmet>
