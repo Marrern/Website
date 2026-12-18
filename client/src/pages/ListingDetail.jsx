@@ -205,14 +205,11 @@ const ListingDetail = () => {
   const sellerRating = seller.rating;
   const sellerReviewCount = Number(seller.review_count || 0);
   const isSellerVerified = listing.seller_verified === true || Number(listing.seller_verified) === 1;
-  const formatResponseTime = (seconds) => {
-    const minutes = Number(seconds) / 60;
-    if (!Number.isFinite(minutes) || minutes < 0) return t('listing.not_enough_data');
-    if (minutes < 1) return t('listing.response_under_minute');
-    if (minutes < 60) return `${Math.round(minutes)} ${t('listing.minutes_short')}`;
-    const hours = minutes / 60;
-    if (hours < 24) return `${Math.round(hours * 10) / 10} ${t('listing.hours_short')}`;
-    return `${Math.round(hours / 24)} ${t('listing.days_short')}`;
+  const formatResponseSpeed = (speed) => {
+    if (speed === 'fast') return t('listing.response_fast');
+    if (speed === 'average') return t('listing.response_average');
+    if (speed === 'slow') return t('listing.response_slow');
+    return t('listing.not_enough_data');
   };
 
   const isPublicListing = listing.status === 'active';
@@ -479,14 +476,14 @@ const ListingDetail = () => {
                   <Clock3 size={17} className="mx-auto text-suqteal" />
                   <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.average_response_time')}</p>
                   <p className="mt-1 text-xs font-semibold text-gray-900">
-                    {seller.response_time_seconds != null ? formatResponseTime(seller.response_time_seconds) : t('listing.not_enough_data')}
+                    {formatResponseSpeed(seller.response_speed)}
                   </p>
                 </div>
                 <div className="px-1 text-center">
-                  <MessageCircle size={17} className="mx-auto text-suqteal" />
-                  <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.response_rate')}</p>
+                  <BadgeCheck size={17} className="mx-auto text-suqteal" />
+                  <p className="mt-1 text-[11px] leading-tight text-gray-500">{t('listing.completed_sales')}</p>
                   <p className="mt-1 text-xs font-semibold text-gray-900">
-                    {seller.response_rate != null ? `${Math.round(Number(seller.response_rate))}%` : t('listing.not_enough_data')}
+                    {formatNumber(Number(seller.completed_sales || 0))}
                   </p>
                 </div>
               </div>
