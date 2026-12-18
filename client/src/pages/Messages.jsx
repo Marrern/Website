@@ -993,18 +993,18 @@ const Messages = () => {
                   const isBuyerOffer = (offer.created_by || offer.buyer_id) === offer.buyer_id;
                   return (
                     <div key={item.id} className="flex justify-start">
-                      <div className="w-full max-w-[92%] rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
+                      <div className={`w-full max-w-[92%] rounded-2xl border p-4 shadow-sm ${offer.withdrawn_at ? 'border-gray-200 bg-gray-50' : 'border-emerald-200 bg-emerald-50/70'}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
-                              {isBuyerOffer ? 'Offer' : 'Counter-offer'}
+                              {isBuyerOffer ? t('messages.offer_label') : t('messages.counter_offer_label')}
                             </p>
                             <p className="mt-1 text-lg font-bold text-gray-900">
                               {t('messages.offer_value', { amount: formatCurrency(offer.amount) })}
                             </p>
                           </div>
                           <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-700">
-                            {t(`messages.offer_${offer.status}`)}
+                            {offer.withdrawn_at ? t('messages.offer_withdrawn') : t(`messages.offer_${offer.status}`)}
                           </span>
                         </div>
                         {offer.status === 'pending' && (!sale || sale.status === 'cancelled') && !purchaseInProgress && (
@@ -1306,7 +1306,7 @@ const Messages = () => {
                         disabled={workflowLoading || !offerAmount || Number(offerAmount) <= 0}
                         className="btn-primary flex-1 py-3 disabled:opacity-50"
                       >
-                        {workflowLoading ? t('messages.loading') : t('messages.make_offer')}
+                        {workflowLoading ? t('messages.sending_offer') : t('messages.make_offer')}
                       </button>
                     </div>
                   </form>
