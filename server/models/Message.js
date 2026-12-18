@@ -19,6 +19,15 @@ class Message {
       )
     `).run();
     db.sync.prepare(`
+      CREATE TABLE IF NOT EXISTS hidden_conversations (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        conversation_type TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        hidden_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, conversation_type, conversation_id)
+      )
+    `).run();
+    db.sync.prepare(`
       CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
         listing_id TEXT NOT NULL,
@@ -162,9 +171,15 @@ class Message {
         ORDER BY m.created_at DESC, m.rowid DESC
         LIMIT 1
       )
-      WHERE c.buyer_id = ? OR c.seller_id = ?
+      WHERE (c.buyer_id = ? OR c.seller_id = ?)
+        AND NOT EXISTS (
+          SELECT 1 FROM hidden_conversations hidden
+          WHERE hidden.user_id = ? AND hidden.conversation_type = 'listing'
+            AND hidden.conversation_id = c.listing_id || ':' || CASE WHEN c.buyer_id = ? THEN c.seller_id ELSE c.buyer_id END
+            AND COALESCE(latest.created_at, c.created_at) <= hidden.hidden_at
+        )
       ORDER BY COALESCE(latest.created_at, c.created_at) DESC
-    `).all(userId, userId, userId, userId, userId, userId, userId, userId);
+    `).all(userId, userId, userId, userId, userId, userId, userId, userId, userId, userId);
   }
 
   static async markAsRead(messageId, userId) {
