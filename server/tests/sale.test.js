@@ -21,7 +21,8 @@ db.sync.exec(`
     title TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'active',
     seller_id TEXT NOT NULL REFERENCES users(id),
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    sold_at DATETIME
   );
   CREATE TABLE conversations (
     id TEXT PRIMARY KEY,
