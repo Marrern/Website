@@ -56,6 +56,30 @@ const ListingDetail = () => {
       });
   }, [id]);
 
+  useEffect(() => {
+    if (!isImageViewerOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    const imageCount = listing?.images?.length || 1;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsImageViewerOpen(false);
+      if (event.key === 'ArrowLeft' && imageCount > 1) {
+        setActiveImageIndex((current) => (current - 1 + imageCount) % imageCount);
+      }
+      if (event.key === 'ArrowRight' && imageCount > 1) {
+        setActiveImageIndex((current) => (current + 1) % imageCount);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isImageViewerOpen, listing?.images?.length]);
+
   if (loading) {
     return (
       <div className="flex min-h-[calc(100vh-160px)] items-center justify-center">
@@ -88,21 +112,6 @@ const ListingDetail = () => {
   const showPreviousImage = () => setActiveImageIndex((current) => (current - 1 + galleryImages.length) % galleryImages.length);
   const showNextImage = () => setActiveImageIndex((current) => (current + 1) % galleryImages.length);
 
-  useEffect(() => {
-    if (!isImageViewerOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setIsImageViewerOpen(false);
-      if (event.key === 'ArrowLeft' && galleryImages.length > 1) showPreviousImage();
-      if (event.key === 'ArrowRight' && galleryImages.length > 1) showNextImage();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isImageViewerOpen, galleryImages.length]);
   const handleImageError = (event) => {
     event.currentTarget.onerror = null;
     event.currentTarget.src = fallbackImage;
