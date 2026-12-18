@@ -7,6 +7,8 @@ import { ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import LISTING_ATTRIBUTES from '../../../shared/listingAttributes.json';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import { useLanguage } from '../context/LanguageContext';
+import { PageCardSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 import { LISTING_FALLBACK_IMAGE } from '../utils/listingImage';
 
 const CONDITIONS = [
@@ -71,6 +73,8 @@ const CreateListing = () => {
   const navigate = useNavigate();
   const isEdit = Boolean(listingId);
   const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState(false);
   const [parentCategoryId, setParentCategoryId] = useState('');
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState([]);
@@ -90,6 +94,8 @@ const CreateListing = () => {
   useEffect(() => {
     let active = true;
     const loadFormData = async () => {
+      setCategoriesLoading(true);
+      setCategoriesError(false);
       try {
         const categoryResponse = await api.get('/categories');
         const categoryList = categoryResponse.data.categories || [];
@@ -118,13 +124,19 @@ const CreateListing = () => {
         setVehicleDetails(listing.vehicle_details || {});
         setListingAttributes(listing.attributes || {});
       } catch {
+        setCategoriesError(true);
         toast.error(listingId ? t('form.load_listing_failed') : t('form.load_categories_failed'));
+      } finally {
+        if (active) setCategoriesLoading(false);
       }
     };
 
     loadFormData();
     return () => { active = false; };
   }, [listingId]);
+
+  if (categoriesLoading) return <div className="mx-auto max-w-4xl py-4"><PageCardSkeleton count={4} /></div>;
+  if (categoriesError) return <div className="mx-auto max-w-2xl py-10"><ErrorState title="Listing form unavailable" description="We could not load the categories needed for this form." onRetry={() => window.location.reload()} /></div>;
 
   const selectedParentCategory = categories.find((category) => category.id === parentCategoryId);
   const subcategories = selectedParentCategory?.subcategories || [];
