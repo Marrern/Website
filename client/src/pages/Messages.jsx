@@ -854,7 +854,13 @@ const Messages = () => {
                     {t('messages.offer_value', { amount: formatCurrency(sale.offer_amount) })}
                   </p>
                 </div>
-                {sale.status === 'completed' ? (
+                {sale.status === 'cancelled' ? (
+                  <div className="space-y-2 rounded-lg border border-red-200 bg-white p-3">
+                    <p className="font-semibold text-red-800">{t('messages.sale_cancelled')}</p>
+                    <p className="text-sm text-gray-700">{t('messages.cancelled_reason_label')}: {t(`messages.cancel_reason_${sale.cancellation_reason}`, { defaultValue: sale.cancellation_reason })}</p>
+                    {sale.cancellation_details && <p className="text-sm text-gray-700">{sale.cancellation_details}</p>}
+                  </div>
+                ) : sale.status === 'completed' ? (
                   <ReviewForm
                     t={t}
                     sale={sale}
