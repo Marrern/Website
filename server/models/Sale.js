@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
+const eventTimestamp = () => new Date().toISOString();
 
 class Sale {
   static createTables() {
@@ -130,9 +131,9 @@ class Sale {
 
       const id = uuidv4();
       db.sync.prepare(`
-        INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(id, listingId, buyerId, sellerId, amount, buyerId);
+        INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(id, listingId, buyerId, sellerId, amount, buyerId, eventTimestamp(), eventTimestamp());
       return db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(id);
     });
     return create();
@@ -152,8 +153,8 @@ class Sale {
 
         db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
         const id = uuidv4();
-        db.sync.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
-          VALUES (?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId);
+        db.sync.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId, eventTimestamp(), eventTimestamp());
         db.sync.prepare(`INSERT INTO user_notifications
           (id, user_id, type, actor_id, target_type, target_id, data)
           VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
@@ -177,8 +178,8 @@ class Sale {
 
       await tx.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
       const id = uuidv4();
-      await tx.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
-        VALUES (?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId);
+      await tx.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId, eventTimestamp(), eventTimestamp());
       await tx.prepare(`INSERT INTO user_notifications
         (id, user_id, type, actor_id, target_type, target_id, data)
         VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
@@ -229,9 +230,9 @@ class Sale {
       const saleId = uuidv4();
       db.sync.prepare("UPDATE offers SET status = 'accepted', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
       db.sync.prepare(`
-        INSERT INTO sales (id, offer_id, listing_id, buyer_id, seller_id)
-        VALUES (?, ?, ?, ?, ?)
-      `).run(saleId, offer.id, offer.listing_id, offer.buyer_id, offer.seller_id);
+        INSERT INTO sales (id, offer_id, listing_id, buyer_id, seller_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(saleId, offer.id, offer.listing_id, offer.buyer_id, offer.seller_id, eventTimestamp());
       // Reserve immediately when the recipient accepts. The transaction ensures
       // the offer, sale, and listing state cannot get out of sync.
       db.sync.prepare("UPDATE listings SET status = 'reserved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'")
@@ -257,7 +258,7 @@ class Sale {
       if (!permittedReasons.includes(reason)) throw Object.assign(new Error('This cancellation reason is not available to your role'), { status: 403 });
       if (reason === 'other' && (!details || !details.trim())) throw Object.assign(new Error('Please explain the cancellation reason'), { status: 400 });
       if (sale.status !== 'awaiting_confirmation') throw Object.assign(new Error('Only purchases awaiting confirmation can be cancelled'), { status: 409 });
-      db.sync.prepare("UPDATE sales SET status='cancelled',cancelled_by=?,cancelled_at=CURRENT_TIMESTAMP,cancellation_reason=?,cancellation_details=? WHERE id=? AND status='awaiting_confirmation'").run(userId, reason, details.trim(), saleId);
+      db.sync.prepare("UPDATE sales SET status='cancelled',cancelled_by=?,cancelled_at=?,cancellation_reason=?,cancellation_details=? WHERE id=? AND status='awaiting_confirmation'").run(userId, eventTimestamp(), reason, details.trim(), saleId);
       db.sync.prepare("UPDATE listings SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='reserved'").run(sale.listing_id);
       const recipientId = userId === sale.buyer_id ? sale.seller_id : sale.buyer_id;
       db.sync.prepare("INSERT INTO user_notifications(id,user_id,type,actor_id,target_type,target_id,data) VALUES(?,?,?,?,?,?,?)")
@@ -278,16 +279,16 @@ class Sale {
 
       const confirmationColumn = userId === sale.buyer_id ? 'buyer_confirmed_at' : 'seller_confirmed_at';
       db.sync.prepare(`
-        UPDATE sales SET ${confirmationColumn} = COALESCE(${confirmationColumn}, CURRENT_TIMESTAMP)
+        UPDATE sales SET ${confirmationColumn} = COALESCE(${confirmationColumn}, ?)
         WHERE id = ? AND status = 'awaiting_confirmation'
-      `).run(saleId);
+      `).run(eventTimestamp(), saleId);
 
       const updatedSale = db.sync.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
       if (updatedSale.buyer_confirmed_at && updatedSale.seller_confirmed_at) {
         db.sync.prepare(`
-          UPDATE sales SET status = 'completed', completed_at = CURRENT_TIMESTAMP
+          UPDATE sales SET status = 'completed', completed_at = ?
           WHERE id = ? AND status = 'awaiting_confirmation'
-        `).run(saleId);
+        `).run(eventTimestamp(), saleId);
         db.sync.prepare("UPDATE listings SET status = 'sold', sold_at = COALESCE(sold_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(sale.listing_id);
         db.sync.prepare(`
           UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP
