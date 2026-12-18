@@ -56,6 +56,19 @@ const ListingDetail = () => {
       });
   }, [id]);
 
+  // Keep a small, private on-device history so visitors can return to listings they opened.
+  useEffect(() => {
+    if (!listing?.id || listing.status !== 'active') return;
+    try {
+      const storageKey = 'suq_recently_viewed:' + (user?.id || 'guest');
+      const previous = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      const next = [listing, ...previous.filter((item) => String(item?.id) !== String(listing.id) && item?.status === 'active')].slice(0, 8);
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch (error) {
+      console.warn('Could not save recently viewed listing', error);
+    }
+  }, [listing, user?.id]);
+
   useEffect(() => {
     if (!isImageViewerOpen) return undefined;
 
