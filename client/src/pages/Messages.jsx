@@ -552,7 +552,9 @@ const Messages = () => {
     if (translated && translated !== key) return translated;
     return String(reason || '')
       .replace(/_/g, ' ')
-      .replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+      .split(' ')
+      .map((word) => word ? word[0].toUpperCase() + word.slice(1) : word)
+      .join(' ');
   };
 
   const publishReview = async (event) => {
@@ -1079,7 +1081,7 @@ const Messages = () => {
                           </div>
                           {saleEvent.cancellation_details && (
                             <div className="min-w-0 border-t border-gray-100 pt-3">
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t('messages.cancel_reason_details')}</p>
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t('messages.cancelled_reason_details')}</p>
                               <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700 [overflow-wrap:anywhere]">{saleEvent.cancellation_details}</p>
                             </div>
                           )}
