@@ -294,7 +294,7 @@ const Profile = () => {
   const stats = [
     {
       icon: List,
-      value: profileLoading ? '—' : listings.length,
+      value: profileLoading ? ' ' : listings.length,
       label: t('profile.listings'),
       bg: 'border-emerald-100 bg-emerald-50',
       iconColor: 'text-maltablue',
@@ -308,21 +308,21 @@ const Profile = () => {
     },
     {
       icon: ShoppingBag,
-      value: salesStatsLoading ? '—' : salesStats.total_sales,
+      value: salesStatsLoading ? ' ' : salesStats.total_sales,
       label: t('profile.total_sales'),
       bg: 'border-emerald-100 bg-emerald-50',
       iconColor: 'text-suqemerald',
     },
     {
       icon: ShoppingBag,
-      value: salesStatsLoading ? '—' : salesStats.total_purchases,
+      value: salesStatsLoading ? ' ' : salesStats.total_purchases,
       label: t('profile.total_purchases'),
       bg: 'border-blue-100 bg-blue-50',
       iconColor: 'text-blue-600',
     },
     {
       icon: DollarSign,
-      value: salesStatsLoading ? '—' : formatCurrency(salesStats.total_spent),
+      value: salesStatsLoading ? ' ' : formatCurrency(salesStats.total_spent),
       label: t('profile.total_spent'),
       bg: 'border-indigo-100 bg-indigo-50',
       iconColor: 'text-indigo-600',
