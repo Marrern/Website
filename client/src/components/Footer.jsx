@@ -44,6 +44,7 @@ const Footer = () => {
               ))}
               <li><Link to="/my-listings" className="hover:text-white">{t('nav.my_listings')}</Link></li>
               <li><Link to="/messages" className="hover:text-white">{t('nav.messages')}</Link></li>
+              <li><Link to="/contact" className="hover:text-white">{t('footer.contact')}</Link></li>
             </ul>
           </div>
           <div>
