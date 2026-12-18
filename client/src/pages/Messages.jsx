@@ -1141,7 +1141,7 @@ const Messages = () => {
                     </section>
                   </div>
                 );
-              })
+              })}
           </div>
 
           <div className="sticky bottom-0 z-[70] mb-0 shrink-0 border-t border-gray-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(15,23,42,0.04)] md:bottom-0 md:z-20">
