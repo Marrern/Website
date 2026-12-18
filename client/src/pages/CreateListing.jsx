@@ -142,6 +142,9 @@ const CreateListing = () => {
   const subcategories = selectedParentCategory?.subcategories || [];
   const selectedSubcategory = subcategories.find((subcategory) => subcategory.id === formData.category_id);
   const isCarListing = selectedSubcategory?.slug === 'cars';
+  const isPetAdoptionListing = /adoption.*rehom|rehom.*adoption/i.test(
+    `${selectedSubcategory?.slug || ''} ${selectedSubcategory?.name || ''}`
+  );
   const attributeFields = (isCarListing
     ? []
     : LISTING_ATTRIBUTES[selectedSubcategory?.slug] || LISTING_ATTRIBUTES[selectedParentCategory?.slug] || [])
@@ -410,19 +413,21 @@ const CreateListing = () => {
           </section>
         )}
 
-        <div>
-          <label htmlFor="listing-condition" className="mb-1 block text-sm font-medium text-gray-700">{t('form.condition')}</label>
-          <select
-            id="listing-condition"
-            className="input"
-            value={formData.condition}
-            onChange={(event) => setFormData({ ...formData, condition: event.target.value })}
-          >
-            {CONDITIONS.map((condition) => (
-              <option key={condition.value} value={condition.value}>{t(`condition.${condition.value}`)}</option>
-            ))}
-          </select>
-        </div>
+        {!isPetAdoptionListing && (
+          <div>
+            <label htmlFor="listing-condition" className="mb-1 block text-sm font-medium text-gray-700">{t('form.condition')}</label>
+            <select
+              id="listing-condition"
+              className="input"
+              value={formData.condition}
+              onChange={(event) => setFormData({ ...formData, condition: event.target.value })}
+            >
+              {CONDITIONS.map((condition) => (
+                <option key={condition.value} value={condition.value}>{t(`condition.${condition.value}`)}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label htmlFor="listing-location" className="mb-1 block text-sm font-medium text-gray-700">{t('form.location')}</label>
