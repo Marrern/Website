@@ -140,12 +140,22 @@ const statements = [
     buyer_id TEXT NOT NULL REFERENCES users(id),
     seller_id TEXT NOT NULL REFERENCES users(id),
     status TEXT NOT NULL DEFAULT 'awaiting_confirmation'
-      CHECK (status IN ('awaiting_confirmation', 'completed')),
+      CHECK (status IN ('awaiting_confirmation', 'completed', 'cancelled')),
     buyer_confirmed_at TIMESTAMPTZ,
     seller_confirmed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    completed_at TIMESTAMPTZ
+    completed_at TIMESTAMPTZ,
+    cancelled_by TEXT REFERENCES users(id),
+    cancelled_at TIMESTAMPTZ,
+    cancellation_reason TEXT,
+    cancellation_details TEXT
   )`,
+  `ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancelled_by TEXT REFERENCES users(id)`,
+  `ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ`,
+  `ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_reason TEXT`,
+  `ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_details TEXT`,
+  `ALTER TABLE sales DROP CONSTRAINT IF EXISTS sales_status_check`,
+  `ALTER TABLE sales ADD CONSTRAINT sales_status_check CHECK (status IN ('awaiting_confirmation', 'completed', 'cancelled'))`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_sales_one_open_sale_per_listing
      ON sales (listing_id) WHERE status = 'awaiting_confirmation'`,
 
