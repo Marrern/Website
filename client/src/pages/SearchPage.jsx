@@ -4,7 +4,7 @@ import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
 import LocationAutocomplete from '../components/LocationAutocomplete';
-import { ArrowLeft, Filter, MapPin, Search } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Filter, MapPin, Search } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -65,6 +65,12 @@ const SearchPage = () => {
   const searchKey = searchParams.toString();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const hasLocation = Boolean(filters.location.trim());
+  const activeFilterCount = [
+    filters.location.trim(), filters.island, filters.radius, filters.category,
+    filters.subcategory, filters.sort !== 'newest' ? filters.sort : '',
+    filters.minPrice, filters.maxPrice,
+  ].filter(Boolean).length;
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const subcategories = categories.find((category) => category.id === filters.category)?.subcategories || [];
 
   useEffect(() => {
@@ -225,6 +231,27 @@ const SearchPage = () => {
           </button>
         </div>
 
+        <div className="flex justify-start">
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen((open) => !open)}
+            aria-expanded={advancedOpen}
+            aria-controls="search-advanced-filters"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-maltablue focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+          >
+            <Filter size={17} aria-hidden="true" />
+            <span>{advancedOpen ? t('search.hide_advanced_filters') : t('search.advanced_filters')}</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                {activeFilterCount}
+              </span>
+            )}
+            {advancedOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+          </button>
+        </div>
+
+        {advancedOpen && (
+          <div id="search-advanced-filters" className="space-y-4 border-t border-gray-100 pt-4">
         {categoriesError && (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{t('search.categories_error')}</p>
         )}
@@ -398,6 +425,8 @@ const SearchPage = () => {
             <button type="button" onClick={saveSearch} disabled={savingSearch} className="btn-secondary px-4 py-2">
               {savingSearch ? t('savedSearch.saving') : t('savedSearch.save')}
             </button>
+          </div>
+        )}
           </div>
         )}
       </form>
