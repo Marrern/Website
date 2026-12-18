@@ -272,6 +272,7 @@ router.get('/', async (req, res) => {
       price_asc: 'price ASC, created_at DESC',
       price_desc: 'price DESC, created_at DESC',
       popular: 'views DESC, created_at DESC',
+      distance: radius ? 'distance_km ASC, views DESC, created_at DESC' : 'views DESC, created_at DESC',
     };
     const sortOrder = sortOrders[sort] || sortOrders.newest;
     const filters = {
