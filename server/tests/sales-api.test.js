@@ -854,6 +854,18 @@ test('buyer or seller can cancel an awaiting sale with a reason and release the 
   });
   assert.equal(invalidReason.status, 400);
 
+  const buyerCannotSelectBuyerOnlyReason = await request(`/messages/sales/${saleId}/cancel`, buyerToken, {
+    method: 'PUT',
+    body: JSON.stringify({ reason: 'buyer_no_show' }),
+  });
+  assert.equal(buyerCannotSelectBuyerOnlyReason.status, 403);
+
+  const sellerCannotSelectSellerOnlyReason = await request(`/messages/sales/${saleId}/cancel`, sellerToken, {
+    method: 'PUT',
+    body: JSON.stringify({ reason: 'seller_no_show' }),
+  });
+  assert.equal(sellerCannotSelectSellerOnlyReason.status, 403);
+
   const cancelled = await request(`/messages/sales/${saleId}/cancel`, buyerToken, {
     method: 'PUT',
     body: JSON.stringify({ reason: 'seller_no_show' }),
