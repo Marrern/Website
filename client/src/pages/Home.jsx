@@ -18,6 +18,7 @@ const CATEGORIES = [
   { name: 'Fashion', slug: 'fashion', icon: '👕', image: '/images/listings/fashion.jpg' },
   { name: 'Jobs', slug: 'jobs', icon: '💼', image: '/images/listings/jobs.jpg' },
   { name: 'Services', slug: 'services', icon: '🔧', image: '/images/listings/services.jpg' },
+  { name: 'Pets & Accessories', slug: 'pets-accessories', icon: '🐾', image: 'https://images.pexels.com/photos/16395147/pexels-photo-16395147.jpeg?auto=compress&cs=tinysrgb&w=320&h=320&fit=crop' },
   { name: 'Hobbies & Sports', slug: 'hobbies-sports', icon: '⚽', image: '/images/listings/hobbies.jpg' },
 ];
 
