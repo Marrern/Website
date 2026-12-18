@@ -58,6 +58,10 @@ router.patch('/audit-log/:id/review', adminOnly, async (req, res) => {
   } catch (error) { console.error(error); return res.status(500).json({ message: 'Could not save audit review.' }); }
 });
 router.get('/audit-log', adminOnly, async (req, res) => {
+  // Audit review state must always be read from the database, never a browser/proxy cache.
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
   const limit = req.query.limit === undefined ? 100 : Number(req.query.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
     return res.status(400).json({ message: 'Choose a limit between 1 and 200.' });
