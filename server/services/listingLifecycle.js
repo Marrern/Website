@@ -57,8 +57,16 @@ function processSqliteListingLifecycle() {
       WHERE status = 'expired'
         AND datetime(expires_at, '+3 days') <= CURRENT_TIMESTAMP
     `).run();
+    // Listing photos are stored in the images JSON column (currently data URLs).
+    // Keep the small listing row so completed sales and reviews retain their references.
+    const soldPurged = db.sync.prepare(`
+      UPDATE listings
+      SET status = 'deleted', images = '[]', updated_at = CURRENT_TIMESTAMP
+      WHERE status = 'sold' AND sold_at IS NOT NULL
+        AND datetime(sold_at, '+90 days') <= CURRENT_TIMESTAMP
+    `).run();
 
-    return { expiring: expiring.length, expired: newlyExpired.length, deleted: deleted.changes };
+    return { expiring: expiring.length, expired: newlyExpired.length, deleted: deleted.changes, soldPurged: soldPurged.changes };
   })();
 }
 
@@ -123,11 +131,19 @@ async function processPostgresListingLifecycle() {
       WHERE status = 'expired'
         AND expires_at + INTERVAL '3 days' <= CURRENT_TIMESTAMP
     `).run();
+    // Preserve the listing row for sales/review history, but remove its image payloads.
+    const soldPurged = await db.prepare(`
+      UPDATE listings
+      SET status = 'deleted', images = '[]', updated_at = CURRENT_TIMESTAMP
+      WHERE status = 'sold' AND sold_at IS NOT NULL
+        AND sold_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'
+    `).run();
 
     return {
       expiring: expiring.length,
       expired: newlyExpired.length,
       deleted: deleted.changes,
+      soldPurged: soldPurged.changes,
     };
   });
 }
