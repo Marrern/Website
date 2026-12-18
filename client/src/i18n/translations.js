@@ -1614,6 +1614,8 @@ const mt = {
   'category.fashion': 'Moda',
   'category.jobs': 'Impjiegi',
   'category.services': 'Servizzi',
+  'category.pets-accessories': 'Annimali domestiċi u aċċessorji',
+  'categoryDescription.pets-accessories': 'Provvisti għall-annimali domestiċi, aċċessorji u adozzjoni responsabbli',
   'category.hobbies-sports': 'Passatempi u sports',
   'category.boats-watercraft': 'Dgħajjes u opri tal-baħar',
   'category.cars': 'Karozzi',
