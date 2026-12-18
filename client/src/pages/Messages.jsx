@@ -1153,22 +1153,6 @@ const Messages = () => {
             {isOtherTyping && (
               <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} {t('messages.typing')}</p>
             )}
-            {user.id === activeConversation.buyer_id
-              && (!sale || sale.status === 'cancelled')
-              && !purchaseInProgress
-              && listingStatus === 'active'
-              && !offers.some((offer) => offer.status === 'pending') && (
-                <button
-                  type="button"
-                  onClick={() => setShowOfferSheet(true)}
-                  disabled={workflowLoading}
-                  aria-label={t('messages.make_offer')}
-                  title={t('messages.make_offer')}
-                  className="shrink-0 rounded-lg border border-gray-200 p-2.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-                >
-                  <Tag size={19} />
-                </button>
-            )}
             {attachmentPreview && (
               <div className="mb-2 flex items-center gap-3 rounded-lg bg-gray-50 p-2">
                 <img src={attachmentPreview} alt={t('messages.image_preview')} className="h-14 w-14 rounded-md object-cover" />
@@ -1191,6 +1175,22 @@ const Messages = () => {
                     <ImageIcon size={19} />
                   </label>
                 </>
+              )}
+              {user.id === activeConversation.buyer_id
+                && (!sale || sale.status === 'cancelled')
+                && !purchaseInProgress
+                && (listingStatus === 'active' || sale?.status === 'cancelled')
+                && !offers.some((offer) => offer.status === 'pending') && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOfferSheet(true)}
+                    disabled={workflowLoading}
+                    aria-label={t('messages.make_offer')}
+                    title={t('messages.make_offer')}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-50"
+                  >
+                    <Tag size={19} />
+                  </button>
               )}
               <input
                 type="text"
