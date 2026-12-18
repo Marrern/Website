@@ -134,23 +134,32 @@ class Sale {
     return create();
   }
 
-  static counterOffer(offerId, sellerId, amount) {
-    const counter = db.sync.transaction(() => {
-      const offer = db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
+  static async counterOffer(offerId, sellerId, amount) {
+    return db.transaction(async (tx) => {
+      const offer = await tx.prepare('SELECT * FROM offers WHERE id = ?').get(offerId);
       if (!offer) throw Object.assign(new Error('Offer not found'), { status: 404 });
       if (offer.seller_id !== sellerId || (offer.created_by || offer.buyer_id) !== offer.buyer_id) {
         throw Object.assign(new Error('Only the seller can counter a buyer offer'), { status: 403 });
       }
       if (offer.status !== 'pending') throw Object.assign(new Error('This offer is no longer pending'), { status: 409 });
-      const listing = db.sync.prepare('SELECT status FROM listings WHERE id = ?').get(offer.listing_id);
+      const listing = await tx.prepare('SELECT status FROM listings WHERE id = ?').get(offer.listing_id);
       if (listing?.status !== 'active') throw Object.assign(new Error('This listing is no longer available'), { status: 409 });
-      db.sync.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
+
+      await tx.prepare("UPDATE offers SET status = 'declined', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(offerId);
       const id = uuidv4();
-      db.sync.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
+      await tx.prepare(`INSERT INTO offers (id, listing_id, buyer_id, seller_id, amount, created_by)
         VALUES (?, ?, ?, ?, ?, ?)`).run(id, offer.listing_id, offer.buyer_id, offer.seller_id, amount, sellerId);
-      return db.sync.prepare('SELECT * FROM offers WHERE id = ?').get(id);
+      const counter = await tx.prepare('SELECT * FROM offers WHERE id = ?').get(id);
+      const listingDetails = await tx.prepare('SELECT title FROM listings WHERE id = ?').get(offer.listing_id);
+      const notificationId = uuidv4();
+      await tx.prepare(`INSERT INTO user_notifications
+        (id, user_id, type, actor_id, target_type, target_id, data)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+        notificationId, offer.buyer_id, 'offer', sellerId, 'listing', offer.listing_id,
+        JSON.stringify({ listing_title: listingDetails?.title || 'Listing', amount, counter_offer: true })
+      );
+      return counter;
     });
-    return counter();
   }
 
   static withdrawOffer(offerId, buyerId) {
