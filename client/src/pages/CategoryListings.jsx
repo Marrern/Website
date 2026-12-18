@@ -4,6 +4,7 @@ import api from '../services/api';
 import ListingCard from '../components/ListingCard';
 import JobFeedSection from '../components/JobFeedSection';
 import { ListingGridSkeleton } from '../components/LoadingSkeletons';
+import { ErrorState } from '../components/AsyncState';
 import { ChevronLeft, Plus } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { Helmet } from 'react-helmet-async';
@@ -14,6 +15,8 @@ const CategoryListings = () => {
   const [categoryInfo, setCategoryInfo] = useState(null);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, pages: 1 });
   const [filters, setFilters] = useState({ minPrice: '', maxPrice: '', location: '' });
   const [sort, setSort] = useState('newest');
@@ -26,6 +29,7 @@ const CategoryListings = () => {
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(false);
     api.get('/listings', {
       params: {
         category: slug,
@@ -45,9 +49,9 @@ const CategoryListings = () => {
           pages: response.data.pagination.pages,
         }));
       })
-      .catch(() => setListings([]))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [slug, filters.minPrice, filters.maxPrice, filters.location, pagination.page, sort]);
+  }, [slug, filters.minPrice, filters.maxPrice, filters.location, pagination.page, sort, retryVersion]);
 
   const category = categoryInfo?.category;
   const parentCategory = categoryInfo?.parentCategory;
@@ -182,6 +186,8 @@ const CategoryListings = () => {
         </p>
         {loading ? (
           <ListingGridSkeleton count={6} columns="sm:grid-cols-2 lg:grid-cols-3" />
+        ) : loadError ? (
+          <ErrorState title="Listings unavailable" description="Please try again. Your filters have been kept." onRetry={() => setRetryVersion((value) => value + 1)} />
         ) : listings.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-suqteal"><Plus size={26} /></div>
