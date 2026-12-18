@@ -316,56 +316,73 @@ router.post('/:id/report', authMiddleware, async (req, res) => {
 });
 
 async function getSellerResponseMetrics(sellerId) {
+  // Use the seller's 10 most recently active buyer conversations. If there are
+  // fewer than 10 conversations, the query naturally uses all available chats.
   const conversations = await db.prepare(`
-    SELECT
-      (
-        SELECT MIN(buyer_message.created_at)
-        FROM messages buyer_message
-        WHERE buyer_message.listing_id = c.listing_id
-          AND buyer_message.sender_id = c.buyer_id
-          AND buyer_message.receiver_id = c.seller_id
-      ) AS first_buyer_message,
-      (
-        SELECT MIN(seller_message.created_at)
-        FROM messages seller_message
-        WHERE seller_message.listing_id = c.listing_id
-          AND seller_message.sender_id = c.seller_id
-          AND seller_message.receiver_id = c.buyer_id
-          AND seller_message.created_at >= (
-            SELECT MIN(buyer_message.created_at)
-            FROM messages buyer_message
-            WHERE buyer_message.listing_id = c.listing_id
-              AND buyer_message.sender_id = c.buyer_id
-              AND buyer_message.receiver_id = c.seller_id
-          )
-      ) AS first_seller_response
-    FROM conversations c
-    WHERE c.seller_id = ?
+    SELECT recent.first_buyer_message, recent.first_seller_response
+    FROM (
+      SELECT
+        (
+          SELECT MIN(buyer_message.created_at)
+          FROM messages buyer_message
+          WHERE buyer_message.listing_id = c.listing_id
+            AND buyer_message.sender_id = c.buyer_id
+            AND buyer_message.receiver_id = c.seller_id
+        ) AS first_buyer_message,
+        (
+          SELECT MIN(seller_message.created_at)
+          FROM messages seller_message
+          WHERE seller_message.listing_id = c.listing_id
+            AND seller_message.sender_id = c.seller_id
+            AND seller_message.receiver_id = c.buyer_id
+            AND seller_message.created_at >= (
+              SELECT MIN(buyer_message.created_at)
+              FROM messages buyer_message
+              WHERE buyer_message.listing_id = c.listing_id
+                AND buyer_message.sender_id = c.buyer_id
+                AND buyer_message.receiver_id = c.seller_id
+            )
+        ) AS first_seller_response,
+        (
+          SELECT MAX(chat_message.created_at)
+          FROM messages chat_message
+          WHERE chat_message.listing_id = c.listing_id
+            AND (
+              (chat_message.sender_id = c.buyer_id AND chat_message.receiver_id = c.seller_id)
+              OR (chat_message.sender_id = c.seller_id AND chat_message.receiver_id = c.buyer_id)
+            )
+        ) AS last_activity
+      FROM conversations c
+      WHERE c.seller_id = ?
+    ) recent
+    WHERE recent.first_buyer_message IS NOT NULL
+    ORDER BY recent.last_activity DESC
+    LIMIT 10
   `).all(sellerId);
 
-  const inquiries = conversations.filter((conversation) => conversation.first_buyer_message);
-  const responded = inquiries.filter((conversation) => conversation.first_seller_response);
-  const responseDurations = responded
+  // Only chats with a seller reply have a measurable response duration.
+  const responseDurations = conversations
+    .filter((conversation) => conversation.first_seller_response)
     .map((conversation) => (
       new Date(conversation.first_seller_response).getTime()
       - new Date(conversation.first_buyer_message).getTime()
     ) / 1000)
     .filter((seconds) => Number.isFinite(seconds) && seconds >= 0);
 
-  const averageResponseSeconds = responseDurations.length >= 3
+  const average_response_seconds = responseDurations.length
     ? responseDurations.reduce((total, seconds) => total + seconds, 0) / responseDurations.length
     : null;
 
-  // Expose only a broad response-speed label publicly, never the underlying time.
-  const response_speed = averageResponseSeconds === null
+  // Keep the existing broad speed field for any other clients using it.
+  const response_speed = average_response_seconds === null
     ? null
-    : averageResponseSeconds <= 60 * 60
+    : average_response_seconds <= 60 * 60
       ? 'fast'
-      : averageResponseSeconds <= 240 * 60
+      : average_response_seconds <= 240 * 60
         ? 'average'
         : 'slow';
 
-  return { response_speed };
+  return { response_speed, average_response_seconds };
 }
 
 router.get('/:id', async (req, res) => {
