@@ -451,19 +451,7 @@ router.post('/offers/:offerId/counter', authMiddleware, auditLogMiddleware, asyn
       || amount > 1000000000 || Number(amount.toFixed(2)) !== amount) {
       return res.status(400).json({ message: 'Counter offer must be a positive amount with up to two decimal places' });
     }
-    const offer = await runTransaction(async () => {
-      const counter = Sale.counterOffer(req.params.offerId, req.user.id, amount);
-      const listing = await Listing.findById(counter.listing_id);
-      await UserNotification.create({
-        userId: counter.buyer_id,
-        type: 'offer',
-        actorId: req.user.id,
-        targetType: 'listing',
-        targetId: counter.listing_id,
-        data: { listing_title: listing?.title || 'Listing', amount, counter_offer: true },
-      });
-      return counter;
-    });
+    const offer = await Sale.counterOffer(req.params.offerId, req.user.id, amount);
     return res.status(201).json({ offer });
   } catch (error) {
     return sendWorkflowError(res, error);
