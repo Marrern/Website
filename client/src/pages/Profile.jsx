@@ -534,40 +534,21 @@ const Profile = () => {
               ))}
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-bold text-gray-900">{t('profile.recent_listings')}</h2>
-                <Link to="/my-listings" className="text-sm font-medium text-maltablue hover:underline">{t('profile.view_all')}</Link>
-              </div>
-              {profileLoading ? (
-                <div className="h-24 animate-pulse rounded-xl bg-gray-100" />
-              ) : listings.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-gray-300 py-8 text-center">
-                  <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-xl bg-gray-100">
-                    <Plus size={24} className="text-gray-500" />
-                  </div>
-                  <p className="mt-2 text-sm text-gray-600">{t('profile.next_sale')}</p>
-                  <Link to="/create-listing" className="mt-3 inline-block text-sm font-semibold text-maltablue">{t('profile.create_listing')}</Link>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {listings.slice(0, 3).map((listing) => (
-                    <Link key={listing.id} to={`/listings/${listing.id}`} className="flex items-center gap-3 rounded-xl border border-gray-100 p-2 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40">
-                      <img src={listing.images?.[0] || 'https://images.unsplash.com/photo-1615941893148-f2e69edd8cc4?w=200'} alt="" className="h-14 w-14 rounded-lg object-cover" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-gray-900">{listing.title}</p>
-                        <p className="mt-1 text-sm font-bold text-maltablue">
-                          {listing.price ? formatCurrency(listing.price) : t('listing.price_on_request')}
-                        </p>
-                      </div>
-                      <span className="text-xs text-gray-500">
-                        {t(listing.views === 1 ? 'myListings.view_one' : 'myListings.views', { count: listing.views || 0 })}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Link
+              to="/my-listings"
+              className="group flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all hover:border-maltablue/40 hover:shadow-md"
+            >
+              <span className="flex min-w-0 items-center gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-maltablue/10 text-maltablue">
+                  <ShoppingBag size={23} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-bold text-gray-900">{t('profile.seller_dashboard')}</span>
+                  <span className="mt-1 block text-sm text-gray-500">{t('profile.seller_dashboard_description')}</span>
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-maltablue transition-transform group-hover:translate-x-1">→</span>
+            </Link>
             {reviewProfile && (
               <UserReviews
                 rating={reviewProfile.user.rating}
