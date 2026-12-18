@@ -51,9 +51,9 @@ router.patch('/audit-log/:id/review', adminOnly, async (req, res) => {
   if (!['open', 'in_review', 'resolved'].includes(status)) return res.status(400).json({ message: 'Choose a valid review status.' });
   if (typeof notes !== 'string' || notes.trim().length > 2000) return res.status(400).json({ message: 'Review notes must be 2,000 characters or fewer.' });
   try {
-    const entry = await AuditLog.findById(req.params.id);
+    const entry = await db.prepare('SELECT id FROM audit_logs WHERE id = ?').get(req.params.id);
     if (!entry) return res.status(404).json({ message: 'Audit event not found.' });
-    const review = AuditLog.saveReview({ auditLogId: req.params.id, status, notes: notes.trim(), reviewerId: req.user.id });
+    const review = await AuditLog.saveReview({ auditLogId: req.params.id, status, notes: notes.trim(), reviewerId: req.user.id });
     return res.json({ review });
   } catch (error) { console.error(error); return res.status(500).json({ message: 'Could not save audit review.' }); }
 });
