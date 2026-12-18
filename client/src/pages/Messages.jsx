@@ -146,11 +146,11 @@ const Messages = () => {
                 const currentConversation = activeConversationRef.current;
                 const matchesActive = currentConversation && (
                   event.type === 'admin'
-                    ? activeConversation.type === 'admin'
-                      && activeConversation.admin_conversation_id === event.admin_conversation_id
-                    : activeConversation.type !== 'admin'
-                      && String(activeConversation.listing_id) === String(event.listing_id)
-                      && String(activeConversation.other_user_id) === String(incoming.sender_id)
+                    ? currentConversation.type === 'admin'
+                      && currentConversation.admin_conversation_id === event.admin_conversation_id
+                    : currentConversation.type !== 'admin'
+                      && String(currentConversation.listing_id) === String(event.listing_id)
+                      && String(currentConversation.other_user_id) === String(incoming.sender_id)
                 );
                 if (matchesActive) {
                   setMessages((current) => current.some((item) => item.id === incoming.id)
@@ -215,6 +215,7 @@ const Messages = () => {
     setActiveConversation(conversation);
     setConversationLoading(true);
     setMessages([]);
+    lastMessageIdRef.current = null;
     lastMessageIdRef.current = null;
     setOffers([]);
     setSale(null);
