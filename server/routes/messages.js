@@ -560,8 +560,14 @@ router.get('/conversations', authMiddleware, async (req, res) => {
       )
       LEFT JOIN message_presence presence
         ON presence.user_id = CASE WHEN ac.admin_id = ? THEN ac.user_id ELSE ac.admin_id END
-      WHERE ac.admin_id = ? OR ac.user_id = ?`)
-      .all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id);
+      WHERE (ac.admin_id = ? OR ac.user_id = ?)
+        AND NOT EXISTS (
+          SELECT 1 FROM hidden_conversations hidden
+          WHERE hidden.user_id = ? AND hidden.conversation_type = 'admin'
+            AND hidden.conversation_id = ac.id
+            AND COALESCE(latest.created_at, ac.updated_at, ac.created_at) <= hidden.hidden_at
+        )`)
+      .all(req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id, req.user.id);
     const conversations = [...marketplaceConversations, ...adminConversations]
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     res.json({ conversations });
