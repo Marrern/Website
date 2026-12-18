@@ -3,7 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { toast } from 'react-hot-toast';
-import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send, Star, Trash2, User, X } from 'lucide-react';
+import { Ban, ChevronLeft, Flag, Image as ImageIcon, MessageCircle, Search, Send, Star, Tag, Trash2, User, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ConversationListSkeleton } from '../components/LoadingSkeletons';
 import { InlineLoadError } from '../components/AsyncState';
@@ -52,6 +52,7 @@ const Messages = () => {
   const lastMessageIdRef = useRef(null);
   const sendingMessageRef = useRef(false);
   const [offerAmount, setOfferAmount] = useState('');
+  const [showOfferSheet, setShowOfferSheet] = useState(false);
   const [counterOfferId, setCounterOfferId] = useState(null);
   const [counterOfferAmount, setCounterOfferAmount] = useState('');
   const [offers, setOffers] = useState([]);
@@ -439,6 +440,7 @@ const Messages = () => {
         });
         setOffers((currentOffers) => [...currentOffers, response.data.offer]);
         setOfferAmount('');
+        setShowOfferSheet(false);
         toast.success(t('messages.offer_sent'));
       } catch (error) {
         toast.error(error.response?.data?.message || t('messages.offer_failed'));
@@ -1156,29 +1158,16 @@ const Messages = () => {
               && !purchaseInProgress
               && listingStatus === 'active'
               && !offers.some((offer) => offer.status === 'pending') && (
-                <form onSubmit={makeOffer} className="mb-3 flex flex-wrap items-end gap-2">
-                  <label className="min-w-40 flex-1 text-xs font-medium text-gray-700">
-                    {t('messages.offer_amount')}
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      required
-                      value={offerAmount}
-                      onChange={(event) => setOfferAmount(event.target.value)}
-                      placeholder={t('messages.offer_amount_placeholder')}
-                      className="input mt-1 py-2 text-base"
-                      disabled={workflowLoading}
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={workflowLoading || !offerAmount}
-                    className="rounded-lg border border-maltablue px-4 py-2 text-sm font-semibold text-maltablue disabled:opacity-50"
-                  >
-                    {t('messages.make_offer')}
-                  </button>
-                </form>
+                <button
+                  type="button"
+                  onClick={() => setShowOfferSheet(true)}
+                  disabled={workflowLoading}
+                  aria-label={t('messages.make_offer')}
+                  title={t('messages.make_offer')}
+                  className="shrink-0 rounded-lg border border-gray-200 p-2.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <Tag size={19} />
+                </button>
             )}
             {attachmentPreview && (
               <div className="mb-2 flex items-center gap-3 rounded-lg bg-gray-50 p-2">
@@ -1229,6 +1218,74 @@ const Messages = () => {
               </button>
             </div>
           </div>
+
+          {showOfferSheet && user.id === activeConversation.buyer_id
+            && (!sale || sale.status === 'cancelled')
+            && !purchaseInProgress
+            && listingStatus === 'active'
+            && !offers.some((offer) => offer.status === 'pending') && (
+              <div
+                className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 md:items-center md:p-4"
+                onMouseDown={(event) => {
+                  if (event.target === event.currentTarget && !workflowLoading) setShowOfferSheet(false);
+                }}
+              >
+                <section
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="make-offer-title"
+                  className="w-full max-w-lg rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:rounded-2xl"
+                >
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 id="make-offer-title" className="text-lg font-bold text-gray-900">{t('messages.make_offer')}</h2>
+                    <button
+                      type="button"
+                      onClick={() => setShowOfferSheet(false)}
+                      disabled={workflowLoading}
+                      aria-label={t('messages.cancel_sale_close')}
+                      className="rounded-full p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                  <p className="mb-4 text-sm text-gray-600">{t('messages.offer_amount')}</p>
+                  <form onSubmit={makeOffer} className="space-y-4">
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('messages.offer_amount')}
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        required
+                        autoFocus
+                        value={offerAmount}
+                        onChange={(event) => setOfferAmount(event.target.value)}
+                        placeholder={t('messages.offer_amount_placeholder')}
+                        className="input mt-1 w-full py-3 text-lg"
+                        disabled={workflowLoading}
+                      />
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowOfferSheet(false)}
+                        disabled={workflowLoading}
+                        className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 disabled:opacity-50"
+                      >
+                        {t('messages.cancel_sale_close')}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={workflowLoading || !offerAmount || Number(offerAmount) <= 0}
+                        className="btn-primary flex-1 py-3 disabled:opacity-50"
+                      >
+                        {workflowLoading ? t('messages.loading') : t('messages.make_offer')}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            )}
         </section>
       ) : (
         <div className="hidden min-h-0 flex-1 items-center justify-center bg-white md:flex">
