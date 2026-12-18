@@ -903,7 +903,7 @@ const Messages = () => {
                             disabled={workflowLoading}
                             className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
                           >
-                            {t('messages.cancel_sale')}
+                            {user.id === sale.buyer_id ? t('messages.cancel_purchase') : t('messages.cancel_sale')}
                           </button>
                         ) : (
                           <form onSubmit={cancelPurchase} className="space-y-3 rounded-lg border border-red-200 bg-white p-3">
@@ -919,14 +919,23 @@ const Messages = () => {
                               disabled={workflowLoading}
                             >
                               <option value="">{t('messages.choose_cancel_reason')}</option>
-                              <option value="buyer_no_show">{t('messages.cancel_reason_buyer_no_show')}</option>
-                              <option value="seller_no_show">{t('messages.cancel_reason_seller_no_show')}</option>
-                              <option value="buyer_cancelled">{t('messages.cancel_reason_buyer_changed_mind')}</option>
-                              <option value="seller_cancelled">{t('messages.cancel_reason_seller_changed_mind')}</option>
-                              <option value="item_unavailable">{t('messages.cancel_reason_item_unavailable')}</option>
-                              <option value="item_damaged">{t('messages.cancel_reason_item_damaged')}</option>
-                              <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
-                              <option value="other">{t('messages.cancel_reason_other')}</option>
+                              {user.id === sale.buyer_id ? (
+                                <>
+                                  <option value="seller_no_show">{t('messages.cancel_reason_seller_no_show')}</option>
+                                  <option value="seller_cancelled">{t('messages.cancel_reason_seller_changed_mind')}</option>
+                                  <option value="item_unavailable">{t('messages.cancel_reason_item_unavailable')}</option>
+                                  <option value="item_damaged">{t('messages.cancel_reason_item_damaged')}</option>
+                                  <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
+                                  <option value="other">{t('messages.cancel_reason_other')}</option>
+                                </>
+                              ) : (
+                                <>
+                                  <option value="buyer_no_show">{t('messages.cancel_reason_buyer_no_show')}</option>
+                                  <option value="buyer_cancelled">{t('messages.cancel_reason_buyer_changed_mind')}</option>
+                                  <option value="handover_payment_issue">{t('messages.cancel_reason_handover')}</option>
+                                  <option value="other">{t('messages.cancel_reason_other')}</option>
+                                </>
+                              )}
                             </select>
                             {saleCancellationReason === 'other' && (
                               <textarea
