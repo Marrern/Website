@@ -127,7 +127,7 @@ const MyListings = () => {
           <div className="flex items-center gap-2 text-sm text-gray-700">
             <TrendingUp size={17} className="text-suqteal" />
             <span className="font-medium">Inquiry rate</span>
-            <span className="text-gray-500">— views that turn into conversations</span>
+            <span className="text-gray-500">  views that turn into conversations</span>
           </div>
           <span className="text-lg font-bold text-gray-900">{performanceRate}%</span>
         </div>
