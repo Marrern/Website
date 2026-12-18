@@ -220,10 +220,26 @@ async function initializeDatabase() {
     await db.ready();
     console.log('[startup] PostgreSQL connection ready');
     await db.prepare(`CREATE TABLE IF NOT EXISTS password_reset_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL)`).run();
+    // The moderation audit review workflow is used by the audit-log API.
+    // Create it during application startup as well as in the Supabase migration
+    // so existing production databases cannot silently miss this table.
+    await db.prepare(`CREATE TABLE IF NOT EXISTS audit_log_reviews (
+      id TEXT PRIMARY KEY,
+      audit_log_id TEXT NOT NULL UNIQUE REFERENCES audit_logs(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_review', 'resolved')),
+      assigned_to TEXT REFERENCES users(id) ON DELETE SET NULL,
+      notes TEXT,
+      reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_audit_log_reviews_status ON audit_log_reviews(status)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_audit_log_reviews_updated ON audit_log_reviews(updated_at DESC)').run();
     const requiredTables = [
       'users','categories','listings','conversations','messages','favorites','offers','sales',
       'reviews','saved_searches','listing_reports','moderation_actions','admin_notifications',
-      'user_notifications','audit_logs','moderation_reports','email_verification_tokens','phone_verification_rate_limits','password_reset_tokens',
+      'user_notifications','audit_logs','audit_log_reviews','moderation_reports','email_verification_tokens','phone_verification_rate_limits','password_reset_tokens',
     ];
     console.log('[startup] checking required PostgreSQL tables');
     const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
