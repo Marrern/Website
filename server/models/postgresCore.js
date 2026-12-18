@@ -118,7 +118,10 @@ function registerPostgresCore() {
     const col = (name) => (alias ? alias + '.' : '') + name;
     if (filters.location && !filters.radius) { sql += ' AND ' + col('location') + ' ILIKE ?'; params.push('%' + filters.location + '%'); }
     if (filters.island) {
-      const gozo = "(LOWER(COALESCE(" + col('location') + ",'')) LIKE '%gozo%' OR (" + col('location_latitude') + ' BETWEEN 36.0 AND 36.12 AND ' + col('location_longitude') + ' BETWEEN 14.14 AND 14.32))';
+      // PostgreSQL NULL handling matters here: legacy listings often have a locality
+      // name but no coordinates. Treat missing coordinate comparisons as FALSE so
+      // NOT gozo still includes those listings in Malta results.
+      const gozo = "(COALESCE(LOWER(COALESCE(" + col('location') + ",'')) LIKE '%gozo%', FALSE) OR COALESCE((" + col('location_latitude') + ' BETWEEN 36.0 AND 36.12 AND ' + col('location_longitude') + ' BETWEEN 14.14 AND 14.32), FALSE))';
       sql += filters.island === 'gozo' ? ' AND ' + gozo : ' AND NOT ' + gozo;
     }
     if (filters.radius) {
