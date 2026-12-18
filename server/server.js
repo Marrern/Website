@@ -171,10 +171,10 @@ async function initializeDatabase() {
     const rows = await db.prepare("SELECT table_name FROM information_schema.tables WHERE table_schema='public'").all();
     const present = new Set(rows.map((row) => row.table_name));
     const missing = requiredTables.filter((name) => !present.has(name));
-    await ensurePetsCategory();
     if (missing.length) {
       throw new Error('Supabase schema is incomplete. Missing tables: ' + missing.join(', ') + '. Apply the SUQ Supabase migration before starting the API.');
     }
+    await ensurePetsCategory();
     // Explicit Supabase migration for offer authorship. The generic model schema
     // collector is intentionally bypassed for Supabase, so this must run here.
     await db.prepare('ALTER TABLE offers ADD COLUMN IF NOT EXISTS created_by TEXT').run();
