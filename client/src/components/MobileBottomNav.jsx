@@ -34,30 +34,50 @@ const MobileBottomNav = () => {
   ];
 
   return (
-    <nav aria-label={isMaltese ? 'Navigazzjoni ewlenija' : 'Main navigation'} className="fixed inset-x-0 bottom-0 z-[60] border-t border-gray-200 bg-white/95 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-5">
-        {items.map(({ to, label, Icon, end, badge }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            aria-label={label}
-            className={({ isActive }) => `relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition-colors ${isActive ? 'text-suqteal' : 'text-gray-500 hover:text-gray-800'}`}
-          >
-            {({ isActive }) => (
-              <>
-                <span className="relative flex h-6 items-center justify-center">
-                  <Icon size={22} strokeWidth={isActive ? 2.5 : 1.9} aria-hidden="true" />
-                  {badge > 0 && <span className="absolute -right-3 -top-2 min-w-4 rounded-full bg-red-600 px-1 text-center text-[9px] font-bold leading-4 text-white">{badge > 99 ? '99+' : badge}</span>}
-                </span>
-                <span className="max-w-full truncate">{label}</span>
-                {isActive && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-suqteal" />}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
+    >
+      <nav
+        aria-label={isMaltese ? 'Navigazzjoni ewlenija' : 'Main navigation'}
+        className="pointer-events-auto w-full max-w-lg rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_8px_32px_rgba(15,23,42,0.14)] backdrop-blur-xl"
+      >
+        <div className="grid h-[4.25rem] grid-cols-5">
+          {items.map(({ to, label, Icon, end, badge }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              aria-label={label}
+              className={({ isActive }) => [
+                'relative mx-0.5 flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1',
+                'transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-suqteal focus-visible:ring-offset-2',
+                isActive ? 'bg-emerald-50 text-suqteal' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800',
+              ].join(' ')}
+            >
+              {({ isActive }) => (
+                <>
+                  <span className="relative flex h-6 items-center justify-center">
+                    <Icon
+                      size={22}
+                      strokeWidth={isActive ? 2.35 : 1.85}
+                      aria-hidden="true"
+                    />
+                    {badge > 0 && (
+                      <span className="absolute -right-3 -top-2 min-w-4 rounded-full bg-red-600 px-1 text-center text-[9px] font-bold leading-4 text-white shadow-sm">
+                        {badge > 99 ? '99+' : badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className={`max-w-full truncate text-[10px] leading-4 sm:text-[11px] ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                    {label}
+                  </span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 };
 
