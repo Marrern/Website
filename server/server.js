@@ -155,7 +155,11 @@ async function initializeDatabase() {
     await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ').run();
     await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_reason TEXT').run();
     await db.prepare('ALTER TABLE sales ADD COLUMN IF NOT EXISTS cancellation_details TEXT').run();
-    console.log('[startup] sale cancellation migration complete');
+    // Existing Supabase databases retain the original two-state CHECK constraint.
+    // Replace it explicitly so the cancellation workflow can persist status='cancelled'.
+    await db.prepare('ALTER TABLE sales DROP CONSTRAINT IF EXISTS sales_status_check').run();
+    await db.prepare("ALTER TABLE sales ADD CONSTRAINT sales_status_check CHECK (status IN ('awaiting_confirmation', 'completed', 'cancelled'))").run();
+    console.log('[startup] sale cancellation columns and status constraint migration complete');
     console.log('[startup] initializing messaging and moderation tables');
     await initializeMessagingTables();
     console.log('[startup] database initialization complete');
