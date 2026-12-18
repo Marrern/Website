@@ -1152,7 +1152,7 @@ const Messages = () => {
               <p className="mb-2 text-xs font-medium text-gray-500" role="status">{activeConversation.other_user_name} {t('messages.typing')}</p>
             )}
             {user.id === activeConversation.buyer_id
-              && !sale
+              && (!sale || sale.status === 'cancelled')
               && !purchaseInProgress
               && listingStatus === 'active'
               && !offers.some((offer) => offer.status === 'pending') && (
