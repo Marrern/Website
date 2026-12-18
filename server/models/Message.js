@@ -93,10 +93,12 @@ class Message {
   static create(messageData) {
     const { id, listing_id, sender_id, receiver_id, content, attachment_url = null } = messageData;
     const stmt = db.prepare(`
-      INSERT INTO messages (id, listing_id, sender_id, receiver_id, content, attachment_url)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO messages (id, listing_id, sender_id, receiver_id, content, attachment_url, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
-    stmt.run(id, listing_id, sender_id, receiver_id, content, attachment_url);
+    // Persist millisecond-precision UTC timestamps so messages can be ordered
+    // correctly against offers and purchase events created between messages.
+    stmt.run(id, listing_id, sender_id, receiver_id, content, attachment_url, new Date().toISOString());
     return this.findById(id);
   }
 
