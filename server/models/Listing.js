@@ -99,8 +99,14 @@ function appendLocationFilters(query, params, { location, island, latitude, long
     const listingLocation = column('location');
     const listingLatitude = column('location_latitude');
     const listingLongitude = column('location_longitude');
-    const gozoCondition = `(LOWER(COALESCE(${listingLocation}, '')) LIKE '%gozo%'
-      OR (${listingLatitude} BETWEEN 36.0 AND 36.12 AND ${listingLongitude} BETWEEN 14.14 AND 14.32))`;
+    // Keep listings without GPS coordinates eligible for the Malta filter.
+    // SQL evaluates NOT (false OR NULL) as NULL, which excludes legacy listings
+    // whose locality is stored as text but whose coordinates are missing.
+    const gozoCondition = `(
+      COALESCE(LOWER(COALESCE(${listingLocation}, '')) LIKE '%gozo%', FALSE)
+      OR COALESCE((${listingLatitude} BETWEEN 36.0 AND 36.12
+        AND ${listingLongitude} BETWEEN 14.14 AND 14.32), FALSE)
+    )`;
     query += island === 'gozo'
       ? ` AND ${gozoCondition}`
       : ` AND NOT ${gozoCondition}`;
