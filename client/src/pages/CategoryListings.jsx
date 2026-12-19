@@ -67,7 +67,7 @@ const CategoryListings = () => {
   const pageDescription = category
     ? `Browse ${categoryLabel.toLowerCase()} for sale and discover local listings across Malta and Gozo on SUQ.`
     : 'Browse local marketplace listings across Malta and Gozo on SUQ.';
-  const canonicalUrl = `https://suq-demo.onrender.com/category/${slug}`;
+  const canonicalUrl = `https://suqmalta.com/category/${slug}`;
 
   return (
     <>

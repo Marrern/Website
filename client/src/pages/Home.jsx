@@ -276,19 +276,19 @@ const Home = () => {
         <title>SUQ Malta | Buy, Sell &amp; Find Local Services Across Malta</title>
         <meta name="description" content="Buy and sell across Malta with SUQ. Browse property, cars, jobs, electronics, furniture and local services in towns and villages across Malta and Gozo." />
         <meta name="robots" content="index,follow,max-image-preview:large" />
-        <link rel="canonical" href="https://suq-demo.onrender.com/" />
+        <link rel="canonical" href="https://suqmalta.com/" />
         <meta property="og:type" content="website" />
         <meta property="og:locale" content="en_MT" />
         <meta property="og:site_name" content="SUQ Malta" />
         <meta property="og:title" content="SUQ Malta | Buy, Sell &amp; Find Local Services Across Malta" />
         <meta property="og:description" content="Your local marketplace in Malta. Discover listings, jobs, property, vehicles and services." />
-        <meta property="og:url" content="https://suq-demo.onrender.com/" />
+        <meta property="og:url" content="https://suqmalta.com/" />
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json">{JSON.stringify({
           "@context":"https://schema.org",
           "@graph":[
-            {"@type":"Organization","@id":"https://suq-demo.onrender.com/#organization","name":"SUQ Malta","url":"https://suq-demo.onrender.com/","description":"A local online marketplace for buying and selling across Malta and Gozo."},
-            {"@type":"WebSite","@id":"https://suq-demo.onrender.com/#website","name":"SUQ Malta","url":"https://suq-demo.onrender.com/","inLanguage":["en","mt"],"publisher":{"@id":"https://suq-demo.onrender.com/#organization"},"potentialAction":{"@type":"SearchAction","target":"https://suq-demo.onrender.com/search?q={search_term_string}","query-input":"required name=search_term_string"}}
+            {"@type":"Organization","@id":"https://suqmalta.com/#organization","name":"SUQ Malta","url":"https://suqmalta.com/","description":"A local online marketplace for buying and selling across Malta and Gozo."},
+            {"@type":"WebSite","@id":"https://suqmalta.com/#website","name":"SUQ Malta","url":"https://suqmalta.com/","inLanguage":["en","mt"],"publisher":{"@id":"https://suqmalta.com/#organization"},"potentialAction":{"@type":"SearchAction","target":"https://suqmalta.com/search?q={search_term_string}","query-input":"required name=search_term_string"}}
           ]
         })}</script>
       </Helmet>

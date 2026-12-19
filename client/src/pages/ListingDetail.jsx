@@ -222,7 +222,7 @@ const ListingDetail = () => {
   const isPublicListing = listing.status === 'active';
   const listingTitle = `${listing.title} in ${listing.location || 'Malta'} | SUQ Malta`;
   const listingDescription = (listing.description || `View ${listing.title} for sale on SUQ Malta.`).replace(/\s+/g, ' ').slice(0, 155);
-  const canonicalUrl = `https://suq-demo.onrender.com/listings/${encodeURIComponent(listing.id)}`;
+  const canonicalUrl = `https://suqmalta.com/listings/${encodeURIComponent(listing.id)}`;
   const listingSchema = {
     "@context": "https://schema.org",
     "@type": "Product",

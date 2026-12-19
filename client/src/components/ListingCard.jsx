@@ -71,7 +71,7 @@ const ListingCard = ({ listing }) => {
         <ShareButton
           title={listing.title}
           text={` ${listing.title} on SUQ Malta`}
-          url={`https://suq-demo.onrender.com/listings/${encodeURIComponent(listing.id)}`}
+          url={`https://suqmalta.com/listings/${encodeURIComponent(listing.id)}`}
           className="absolute right-2 top-14 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-gray-700 shadow-sm [&>span]:sr-only"
         />
         {isFeatured && (

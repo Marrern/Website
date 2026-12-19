@@ -8,6 +8,7 @@ import AppErrorBoundary from './components/AppErrorBoundary';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
+import LegalPage from './pages/LegalPage';
 import Contact from './pages/Contact';
 import ListingDetail from './pages/ListingDetail';
 import JobDetail from './pages/JobDetail';
@@ -64,6 +65,7 @@ function App() {
         <AppErrorBoundary><Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/:type(terms|privacy|safety)" element={<LegalPage />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/listings/:id" element={<ListingDetail />} />
           <Route path="/jobs/:id" element={<JobDetail />} />

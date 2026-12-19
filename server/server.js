@@ -313,8 +313,55 @@ async function initializeDatabase() {
   console.log('[startup] SQLite database initialization complete');
 }
 
-// Middleware
-app.use(cors());
+// Security middleware and conservative in-process rate limits.
+const createRateLimiter = ({ windowMs, max, message }) => {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = req.ip || req.socket?.remoteAddress || 'unknown';
+    let entry = buckets.get(key);
+    if (!entry || entry.resetAt <= now) { entry = { count: 0, resetAt: now + windowMs }; buckets.set(key, entry); }
+    entry.count += 1;
+    res.setHeader('RateLimit-Limit', String(max));
+    res.setHeader('RateLimit-Remaining', String(Math.max(0, max - entry.count)));
+    res.setHeader('RateLimit-Reset', String(Math.ceil(entry.resetAt / 1000)));
+    if (entry.count > max) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((entry.resetAt - now) / 1000))));
+      return res.status(429).json({ message });
+    }
+    if (buckets.size > 10000) for (const [k,v] of buckets) if (v.resetAt <= now) buckets.delete(k);
+    next();
+  };
+};
+
+const allowedOrigins = new Set([
+  'https://suqmalta.com', 'https://www.suqmalta.com',
+  ...(process.env.CLIENT_URL ? [process.env.CLIENT_URL.replace(/\/$/, '')] : []),
+  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:5173', 'http://localhost:3000'] : []),
+]);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(new Error('Origin is not allowed by CORS'));
+  },
+  credentials: true,
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
+}));
+app.use((req,res,next)=>{
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(self)');
+  res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+  if(req.secure || req.headers['x-forwarded-proto']==='https') res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+  next();
+});
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+const authGeneralLimiter=createRateLimiter({windowMs:15*60*1000,max:100,message:'Too many authentication requests. Please try again later.'});
+const authSensitiveLimiter=createRateLimiter({windowMs:15*60*1000,max:10,message:'Too many attempts. Please wait before trying again.'});
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -326,6 +373,11 @@ fs.mkdirSync(uploadsPath, { recursive: true });
 app.use('/uploads', express.static(uploadsPath));
 
 // Routes
+app.use('/api/auth', authGeneralLimiter);
+app.use('/api/auth/login', authSensitiveLimiter);
+app.use('/api/auth/register', authSensitiveLimiter);
+app.use('/api/auth/forgot-password', authSensitiveLimiter);
+app.use('/api/auth/reset-password', authSensitiveLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/listings', listingRoutes);
 app.use('/api/categories', categoryRoutes);

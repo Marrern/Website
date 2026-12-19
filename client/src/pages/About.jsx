@@ -41,7 +41,7 @@ const About = () => {
     'Categories':'Kategoriji','Subcategories':'Subkategoriji','Structured Attributes':'Karatteristiċi Strutturati','Languages':'Lingwi',
     'Verified Sellers':'Bejjiegħa Verifikati','Real accountability':'Responsabbiltà reali','Seller Ratings':'Klassifikazzjonijiet tal-Bejjiegħa','Rate & review after every deal':'Agħti klassifikazzjoni u reviżjoni wara kull tranżazzjoni','Sales History':'Storja tal-Bejgħ','Transparent completed deals':'Tranżazzjonijiet kompluti b’mod trasparenti',
     'Hyper-Local Search':'Tfittxija Lokali Preċiża','Village-level precision':'Preċiżjoni sal-lokalità','Distance Filter':'Filtru tad-Distanza','Show listings within 5km of you':'Uri reklami sa 5 km ’il bogħod minnek',
-    'Smart Structured Listings':'Reklami Intelliġenti u Strutturati','500+ attributes, zero guessing':'Aktar minn 500 karatteristika, mingħajr suppożizzjonijiet',
+    'Smart Structured Listings':'Reklami Intelliġenti u Strutturati','Category-specific attributes, zero guessing':'Aktar minn 500 karatteristika, mingħajr suppożizzjonijiet',
     'Property':'Proprjetà','Cars':'Karozzi','Cars & Vehicles':'Karozzi u vetturi','Jobs':'Impjiegi','Electronics':'Tagħmir elettroniku',
     'Pets & Accessories':'Annimali domestiċi u aċċessorji','Baby & Kids':'Trabi u tfal',
     'Rent & Buy • Commercial • Land':'Kiri u bejgħ • Proprjetà kummerċjali • Art',
@@ -54,15 +54,15 @@ const About = () => {
     'Adoption • Food • Accessories':'Adozzjoni • Ikel • Aċċessorji',
     'Equipment • Toys • Clothing':'Tagħmir • Ġugarelli • Ħwejjeġ',
     'Fitness • Outdoor • Collecting':'Fitness • Attivitajiet fil-beraħ • Kollezzjonijiet',
-    'Mobile-First PWA':'PWA adattata l-ewwel għall-mowbajl','Installable, works offline, push notifications for saved searches.':'Tista’ tinstallaha, taħdem offline u tibgħat notifiki għal tfittxijiet salvati.','PWA ready':'Lesta għall-PWA',
+    'Mobile-Friendly Marketplace':'PWA adattata l-ewwel għall-mowbajl','Browse SUQ on your phone or desktop.':'Tista’ tinstallaha, taħdem offline u tibgħat notifiki għal tfittxijiet salvati.','Responsive design':'Lesta għall-PWA',
     'Built-In Negotiation':'Negozjar Inkorporat','Make offers, counter-offer, accept   all on-platform with history.':'Agħmel offerti, wieġeb b’kontrofferti u aċċetta   kollox fuq il-pjattaforma bl-istorja.','On-platform':'Fuq il-pjattaforma',
-    'Privacy by Default':'Privatezza Bħala Standard','Granular contact visibility. GDPR export/delete. Zero third-party trackers.':'Kontroll dettaljat fuq min jara d-dettalji ta’ kuntatt. Esportazzjoni/tħassir skont il-GDPR. Ebda trackers ta’ partijiet terzi.','0 trackers':'0 trackers',
-    'Price Intelligence':'Informazzjoni dwar il-Prezzijiet','Price drop tracking, view counts, saved search alerts, market trends.':'Segwi tnaqqis fil-prezzijiet, għadd ta’ fehmiet, twissijiet għal tfittxijiet salvati u x-xejriet tas-suq.','Price history':'Storja tal-prezzijiet',
+    'Privacy Controls':'Privatezza Bħala Standard','Manage selected profile visibility and request an export of your account data.':'Kontroll dettaljat fuq min jara d-dettalji ta’ kuntatt. Esportazzjoni/tħassir skont il-GDPR. Ebda trackers ta’ partijiet terzi.','Account controls':'Account controls',
+    'Search & Discovery':'Informazzjoni dwar il-Prezzijiet','Explore listings and save searches for later.':'Segwi tnaqqis fil-prezzijiet, għadd ta’ fehmiet, twissijiet għal tfittxijiet salvati u x-xejriet tas-suq.','Saved searches':'Storja tal-prezzijiet',
     'Free Forever':'B’Xejn Għal Dejjem','Unlimited listings, no featured paywalls, optional low-cost boosts only.':'Reklami bla limitu, ebda ħlas obbligatorju għal reklami prominenti; biss promozzjonijiet fakultattivi bi prezz baxx.','€0 to list':'€0 biex tippubblika',
     'Full Bilingual':'Kompletament Bilingwi','English & Maltese   not auto-translated. Proper RTL-ready architecture.':'Ingliż u Malti   mhux traduzzjoni awtomatika. Arkitettura ppreparata għal RTL.','2 languages':'2 lingwi',
     'Rent & Buy • Commercial • Land':'Kiri u Bejgħ • Kummerċjali • Art','Cars • Motorcycles • Parts':'Karozzi • Muturi • Spare parts','Phones • Laptops • Gaming':'Telefowns • Laptops • Gaming','Home & Garden':'Dar u Ġnien','Furniture • Appliances • Decor':'Għamara • Appliances • Dekorazzjoni','Fashion':'Moda','Clothing • Shoes • Watches':'Ħwejjeġ • Żraben • Arloġġi','iGaming • Tech • Hospitality':'iGaming • Teknoloġija • Ospitalità','Services':'Servizzi','Trades • Tutoring • Freelance':'Snajja’ • Tagħlim • Freelance','Hobbies & Sports':'Passatempi u Sports','Fitness • Outdoor • Gaming':'Fitness • Attivitajiet fil-beraħ • Gaming',
-    'Village-Level Search (68 localities)':'Tfittxija fil-lokalitajiet (68 lokalità)','500+ Structured Attributes':'Aktar minn 500 karatteristika strutturata','Rent vs Buy Split for Property':'Għażla separata għall-kiri u x-xiri ta’ proprjetà','iGaming Job Fields (Stack, Visa, Remote)':'Oqsma tax-xogħol fl-iGaming (Stack, Visa, Remote)','Price Drop History & Alerts':'Storja u twissijiet dwar tnaqqis fil-prezz','Built-In Offer Negotiation':'Negozjar tal-offerti inkorporat','Seller Ratings & Sales History':'Klassifikazzjonijiet tal-bejjiegħa u storja tal-bejgħ','Granular Privacy Controls':'Kontrolli dettaljati tal-privatezza','Free Unlimited Listings':'Reklami bla limitu u b’xejn','Zero Third-Party Trackers':'Ebda trackers ta’ partijiet terzi','Native Maltese Language':'Appoġġ nattiv għall-Malti','PWA / Offline / Installable':'PWA / Offline / Installabbli','Google OAuth + Email Auth':'Google OAuth + awtentikazzjoni bl-email','Transparent Admin Audit Logs':'Reġistri trasparenti tal-attività tal-amministraturi',
-    'The Marketplace':'Is-Suq','Malta Deserves':'li Jixirqilha Malta','Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.':'Bejjiegħa verifikati. Tfittxija lokali preċiża. Reklami strutturati. Ebda trackers. B’xejn għal dejjem.',
+    'Village-Level Search (68 localities)':'Tfittxija fil-lokalitajiet (68 lokalità)','Category-specific Structured Attributes':'Aktar minn 500 karatteristika strutturata','Rent vs Buy Split for Property':'Għażla separata għall-kiri u x-xiri ta’ proprjetà','iGaming Job Fields (Stack, Visa, Remote)':'Oqsma tax-xogħol fl-iGaming (Stack, Visa, Remote)','Saved searches':'Storja u twissijiet dwar tnaqqis fil-prezz','Built-In Offer Negotiation':'Negozjar tal-offerti inkorporat','Seller Ratings & Sales History':'Klassifikazzjonijiet tal-bejjiegħa u storja tal-bejgħ','Granular Privacy Controls':'Kontrolli dettaljati tal-privatezza','Free Unlimited Listings':'Reklami bla limitu u b’xejn','Privacy controls':'Ebda trackers ta’ partijiet terzi','Native Maltese Language':'Appoġġ nattiv għall-Malti','Mobile-friendly website':'PWA / Offline / Installabbli','Google OAuth + Email Auth':'Google OAuth + awtentikazzjoni bl-email','Transparent Admin Audit Logs':'Reġistri trasparenti tal-attività tal-amministraturi',
+    'The Marketplace':'Is-Suq','Malta Deserves':'li Jixirqilha Malta','Browse local listings, connect with other users and discover opportunities across Malta.':'Fittex reklami lokali, ikkuntattja utenti oħra u skopri opportunitajiet madwar Malta.',
     'Post Free Ad':'Ippubblika Reklam B’Xejn','Browse Categories':'Fittex fil-Kategoriji','Free listings   no hidden fees':'Reklami b’xejn   ebda spejjeż moħbija','Full Maltese language support':'Appoġġ sħiħ bil-Malti',
     'Why Suq Beats Every Alternative':'Għaliex Suq Huwa Aħjar mill-Alternattivi','We studied how Maltese people actually trade   then built for that reality.':'Studjajna kif in-nies f’Malta jixtru u jbigħu   u bnejna pjattaforma għal dan.',
     'The Suq Trust System':'Is-Sistema ta’ Fiduċja ta’ Suq','Two badges. Two different meanings.':'Żewġ badges. Żewġ tifsiriet differenti.','Email Verified':'Email Verifikata','Trusted Seller':'Bejjiegħ Fdat','How to get it':'Kif tiksebha',
@@ -81,7 +81,7 @@ const About = () => {
   };
   Object.assign(aboutMt, {
     "The Marketplace": "Is-Suq",
-    "Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.": "Bejjiegħa verifikati. Tfittxija lokali preċiża. Reklami strutturati. Ebda trackers. B’xejn għal dejjem.",
+    "Browse local listings, connect with other users and discover opportunities across Malta.": "Fittex reklami lokali, ikkuntattja utenti oħra u skopri opportunitajiet madwar Malta.",
     "Post Free Ad": "Ippubblika Reklam B’Xejn",
     "Level 1": "Livell 1",
     "Level 2": "Livell 2",
@@ -141,7 +141,7 @@ const About = () => {
   const stats = [
     { value: '10', label: 'Categories', icon: Layers, color: 'text-maltablue', delay: 0 },
     { value: '75+', label: 'Subcategories', icon: Tag, color: 'text-suqemerald', delay: 100 },
-    { value: '500+', label: 'Structured Attributes', icon: Smartphone, color: 'text-amber-500', delay: 200 },
+    { value: 'Category-specific', label: 'Structured Attributes', icon: Smartphone, color: 'text-amber-500', delay: 200 },
     { value: '2', label: 'Languages', icon: Globe, color: 'text-rose-500', delay: 300 },
   ];
 
@@ -199,7 +199,7 @@ const About = () => {
     {
       icon: Zap,
       title: 'Smart Structured Listings',
-      subtitle: '500+ attributes, zero guessing',
+      subtitle: 'Category-specific attributes, zero guessing',
       visual: (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -223,9 +223,9 @@ const About = () => {
   const features = [
     {
       icon: Smartphone,
-      title: 'Mobile-First PWA',
-      desc: 'Installable, works offline, push notifications for saved searches.',
-      metric: 'PWA ready',
+      title: 'Mobile-Friendly Marketplace',
+      desc: 'Browse SUQ on your phone or desktop.',
+      metric: 'Responsive design',
       visual: <div className="w-full h-16 bg-gradient-to-r from-maltablue/20 to-suqemerald/20 rounded-xl flex items-center justify-center"><Smartphone size={32} className="text-maltablue" /></div>,
     },
     {
@@ -237,16 +237,16 @@ const About = () => {
     },
     {
       icon: Lock,
-      title: 'Privacy by Default',
-      desc: 'Granular contact visibility. GDPR export/delete. Zero third-party trackers.',
-      metric: '0 trackers',
+      title: 'Privacy Controls',
+      desc: 'Manage selected profile visibility and request an export of your account data.',
+      metric: 'Account controls',
       visual: <div className="w-full h-16 bg-gradient-to-r from-emerald-100 to-emerald-50 rounded-xl flex items-center justify-center"><Lock size={32} className="text-emerald-500" /></div>,
     },
     {
       icon: BarChart2,
-      title: 'Price Intelligence',
-      desc: 'Price drop tracking, view counts, saved search alerts, market trends.',
-      metric: 'Price history',
+      title: 'Search & Discovery',
+      desc: 'Explore listings and save searches for later.',
+      metric: 'Saved searches',
       visual: <div className="w-full h-16 bg-gradient-to-r from-amber-100 to-amber-50 rounded-xl flex items-center justify-center"><BarChart2 size={32} className="text-amber-500" /></div>,
     },
     {
@@ -280,17 +280,17 @@ const About = () => {
 
   const comparison = [
     { feature: 'Village-Level Search (68 localities)', suq: true, others: false },
-    { feature: '500+ Structured Attributes', suq: true, others: false },
+    { feature: 'Category-specific Structured Attributes', suq: true, others: false },
     { feature: 'Rent vs Buy Split for Property', suq: true, others: false },
     { feature: 'iGaming Job Fields (Stack, Visa, Remote)', suq: true, others: false },
-    { feature: 'Price Drop History & Alerts', suq: true, others: false },
+    { feature: 'Saved searches', suq: true, others: false },
     { feature: 'Built-In Offer Negotiation', suq: true, others: false },
     { feature: 'Seller Ratings & Sales History', suq: true, others: false },
     { feature: 'Granular Privacy Controls', suq: true, others: false },
     { feature: 'Free Unlimited Listings', suq: true, others: false },
-    { feature: 'Zero Third-Party Trackers', suq: true, others: false },
+    { feature: 'Privacy controls', suq: true, others: false },
     { feature: 'Native Maltese Language', suq: true, others: false },
-    { feature: 'PWA / Offline / Installable', suq: true, others: false },
+    { feature: 'Mobile-friendly website', suq: true, others: false },
     { feature: 'Google OAuth + Email Auth', suq: true, others: false },
     { feature: 'Transparent Admin Audit Logs', suq: true, others: false },
   ];
@@ -301,7 +301,7 @@ const About = () => {
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
         <meta name="robots" content="index,follow" />
-        <link rel="canonical" href="https://suq-demo.onrender.com/about" />
+        <link rel="canonical" href="https://suqmalta.com/about" />
         <meta property="og:locale" content="en_MT" />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
@@ -315,12 +315,12 @@ const About = () => {
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-4xl mx-auto">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm text-white/90 text-sm font-medium mb-6 animate-fade-in-up animate-float-gentle">
-                <Award size={16} /> {tr('Malta\'s #1 Local Marketplace   Built Different','L-Aqwa Suq Lokali ta’ Malta   Differenti differenti')}
+                <Award size={16} /> {tr('Malta\'s #1 Local Marketplace   Built Different','Suq Lokali għal Malta')}
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight leading-tight animate-fade-in-up" style={{ animationDelay: '100ms' }}>{tr("The Marketplace")}<br />
                 <span className="text-white/90">{tr('Malta Deserves','li Jixirqilha Malta')}</span>
               </h1>
-              <p className="text-xl sm:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed mb-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>{tr("Verified sellers. Hyper-local search. Smart structured listings. Zero trackers. Free forever.")}</p>
+              <p className="text-xl sm:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed mb-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>{tr("Browse local listings, connect with other users and discover opportunities across Malta.")}</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
                 <Link to="/create-listing" className="inline-flex items-center gap-2 bg-white text-maltablue font-semibold px-8 py-4 rounded-xl hover:bg-gray-100 transition-all hover:scale-105 shadow-lg animate-fade-in-up" style={{ animationDelay: '300ms' }}>{tr("Post Free Ad")}<ArrowRight size={20} />
                 </Link>
