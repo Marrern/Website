@@ -51,14 +51,14 @@ const ListingCard = ({ listing }) => {
 
   return (
     <article
-      className={`card group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${isFeatured ? 'border-amber-300 ring-1 ring-amber-200' : ''}`}
+      className={`card group flex h-full flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${isFeatured ? 'border-amber-300 ring-1 ring-amber-200' : ''}`}
       role="link"
       tabIndex={0}
       aria-label={`View listing: ${listing.title}`}
       onClick={openListing}
       onKeyDown={handleCardKeyDown}
     >
-      <div className="relative h-56 overflow-hidden bg-gray-100 sm:h-52">
+      <div className="relative h-56 shrink-0 overflow-hidden bg-gray-100 sm:h-52">
         <img
           src={image}
           alt={listing.title}
@@ -98,19 +98,19 @@ const ListingCard = ({ listing }) => {
         </div>
       </div>
 
-      <div className="p-3.5 sm:p-4">
-        <h3 className="mb-2 line-clamp-2 min-h-[2.9rem] text-base font-bold leading-snug text-gray-950 transition-colors group-hover:text-maltablue sm:text-lg">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <h3 className="mb-2 h-[2.9rem] shrink-0 line-clamp-2 overflow-hidden text-base font-bold leading-snug text-gray-950 transition-colors group-hover:text-maltablue sm:text-lg">
           {listing.title}
         </h3>
 
-        <div className="mb-3 flex min-h-8 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <div className="mb-3 flex h-8 shrink-0 flex-nowrap items-baseline gap-x-2 overflow-hidden">
           <p className="text-2xl font-extrabold leading-none tracking-tight text-maltablue sm:text-xl">{priceFormatted}</p>
           {originalPriceFormatted && (
             <p className="text-sm font-medium text-gray-400 line-through">{originalPriceFormatted}</p>
           )}
         </div>
 
-        <div className="mb-2 flex min-w-0 items-center gap-1.5 text-sm text-gray-600">
+        <div className="mb-2 flex h-5 min-w-0 shrink-0 items-center gap-1.5 text-sm text-gray-600">
           <MapPin size={15} className="shrink-0 text-gray-500" />
           <span className="truncate">{listing.location || 'Malta'}</span>
           {listing.distance_km !== undefined && listing.distance_km !== null && (
@@ -120,22 +120,20 @@ const ListingCard = ({ listing }) => {
           )}
         </div>
 
-        {listingHighlights && !isJob && (
-          <p className="mb-2 line-clamp-1 text-xs text-gray-600">{listingHighlights}</p>
-        )}
-        {jobHighlights && (
-          <p className="mb-2 flex items-center gap-1 text-xs text-gray-600">
-            <Briefcase size={12} className="shrink-0 text-gray-400" />
-            <span className="line-clamp-1">{jobHighlights}</span>
-          </p>
-        )}
-        {listing.vehicle_details && (
-          <p className="mb-2 line-clamp-1 text-xs text-gray-600">
-            {listing.vehicle_details.year} · {formatNumber(Number(listing.vehicle_details.mileage_km))} km · {t(`option.${listing.vehicle_details.fuel_type}`)}
-          </p>
-        )}
+        <div className="mb-2 flex h-10 shrink-0 flex-col gap-1 overflow-hidden">
+          {(jobHighlights || (!isJob && listingHighlights)) && (
+            <p className="line-clamp-1 text-xs leading-4 text-gray-600">
+              {jobHighlights ? <><Briefcase size={12} className="mr-1 inline text-gray-400" />{jobHighlights}</> : listingHighlights}
+            </p>
+          )}
+          {listing.vehicle_details && (
+            <p className="line-clamp-1 text-xs leading-4 text-gray-600">
+              {listing.vehicle_details.year} · {formatNumber(Number(listing.vehicle_details.mileage_km))} km · {t(`option.${listing.vehicle_details.fuel_type}`)}
+            </p>
+          )}
+        </div>
 
-        <div className="mt-3 flex min-h-8 items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
+        <div className="mt-auto flex min-h-8 shrink-0 items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
           <span className="truncate text-xs text-gray-500">{timeAgo}</span>
           <div className="flex shrink-0 items-center gap-3">
             {listing.seller_verified && (

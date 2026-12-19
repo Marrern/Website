@@ -52,8 +52,8 @@ const ListingRail = ({ id, title, subtitle, icon: Icon, listings, loading, empty
         {[0, 1, 2].map((item) => <div key={item} className="h-[330px] w-[245px] shrink-0 animate-pulse rounded-2xl bg-gray-100" />)}
       </div>
     ) : error ? (<ErrorState title="Could not load this section" description="Please try again in a moment." onRetry={() => window.location.reload()} />) : listings.length ? (
-      <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-3 [scrollbar-width:thin]">
-        {listings.map((listing) => <div key={listing.id} className="w-[245px] shrink-0 snap-start sm:w-[260px]"><ListingCard listing={listing} /></div>)}
+      <div className="-mx-1 flex items-stretch snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-3 [scrollbar-width:thin]">
+        {listings.map((listing) => <div key={listing.id} className="h-full w-[245px] shrink-0 snap-start sm:w-[260px]"><ListingCard listing={listing} /></div>)}
       </div>
     ) : <p className="rounded-2xl border border-dashed border-gray-200 bg-[#fcfcfa] px-5 py-5 text-sm text-gray-500">{emptyText}</p>}
   </section>
