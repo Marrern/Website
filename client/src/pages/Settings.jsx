@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Bell, ChevronRight, CircleHelp, Globe2, MapPin, Search, ShieldCheck, SlidersHorizontal, UserRound, Info } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronRight, HelpCircle, Globe2, MapPin, Search, ShieldCheck, SlidersHorizontal, UserRound, Info } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const STORAGE_KEY = 'suq-settings-v1';
