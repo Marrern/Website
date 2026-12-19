@@ -258,10 +258,13 @@ const Home = () => {
     );
   };
 
-  const pickedVisible = useMemo(() => uniqueListings(pickedListings).slice(0, 6), [pickedListings]);
-  const viewedVisible = useMemo(() => uniqueListings(recentlyViewed)
-    .filter((item) => !pickedVisible.some((picked) => String(picked.id) === String(item.id)))
-    .slice(0, 6), [recentlyViewed, pickedVisible]);
+  // Once a listing has been opened, move it out of recommendations and into
+  // Recently viewed so it is visible there rather than being hidden as a duplicate.
+  const viewedIds = useMemo(() => new Set(recentlyViewed.map((item) => String(item.id))), [recentlyViewed]);
+  const pickedVisible = useMemo(() => uniqueListings(pickedListings)
+    .filter((item) => !viewedIds.has(String(item.id)))
+    .slice(0, 6), [pickedListings, viewedIds]);
+  const viewedVisible = useMemo(() => uniqueListings(recentlyViewed).slice(0, 6), [recentlyViewed]);
   const popularVisible = useMemo(() => uniqueListings(popularListings)
     .filter((item) => !pickedVisible.some((picked) => String(picked.id) === String(item.id)))
     .filter((item) => !viewedVisible.some((viewed) => String(viewed.id) === String(item.id)))
