@@ -1,180 +1,43 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Bell, ChevronRight, HelpCircle, Globe2, MapPin, Search, ShieldCheck, SlidersHorizontal, UserRound, Info } from 'lucide-react';
+import { ArrowLeft, ChevronRight, HelpCircle, Globe2, MapPin, Search, ShieldCheck, SlidersHorizontal, UserRound, Info, Download, Trash2 } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import api from '../services/api';
 
 const STORAGE_KEY = 'suq-settings-v1';
-
-const DEFAULTS = {
-  notifications: {
-    messages: true,
-    listingUpdates: true,
-    savedSearches: true,
-    promotions: false,
-  },
-  defaultLocation: '',
-  searchRadius: '25',
-  sortOrder: 'newest',
-};
-
-const readSettings = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    return {
-      ...DEFAULTS,
-      ...saved,
-      notifications: { ...DEFAULTS.notifications, ...(saved.notifications || {}) },
-    };
-  } catch {
-    return DEFAULTS;
-  }
-};
-
-const SettingsRow = ({ icon: Icon, title, description, to, trailing }) => {
-  const content = (
-    <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-600"><Icon size={19} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-gray-900">{title}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-gray-500">{description}</span>
-      </span>
-      {trailing || <ChevronRight size={18} className="shrink-0 text-gray-400" />}
-    </>
-  );
-  return to ? <Link to={to} className="flex min-h-[68px] items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-gray-50">{content}</Link> : <div className="flex min-h-[68px] items-center gap-3 rounded-xl px-3 py-3">{content}</div>;
-};
-
-const Section = ({ title, children }) => (
-  <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-    <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">{title}</h2>
-    <div className="divide-y divide-gray-100">{children}</div>
-  </section>
-);
-
+const DEFAULTS = { notifications: { messages: true, listingUpdates: true, savedSearches: true, promotions: false }, defaultLocation: '', searchRadius: '25', sortOrder: 'newest' };
+const readSettings = () => { try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); return {...DEFAULTS,...saved,notifications:{...DEFAULTS.notifications,...(saved.notifications||{})}}; } catch { return DEFAULTS; } };
+const Section = ({title,children}) => <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">{title}</h2><div className="divide-y divide-gray-100">{children}</div></section>;
+const Toggle = ({label,description,checked,onChange}) => <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-4 py-3"><span className="min-w-0"><span className="block text-sm font-medium text-gray-800">{label}</span>{description&&<span className="mt-0.5 block text-xs text-gray-500">{description}</span>}</span><input type="checkbox" checked={!!checked} onChange={e=>onChange(e.target.checked)} className="h-5 w-5 shrink-0 accent-emerald-700"/></label>;
 const Settings = () => {
-  const { language, setLanguage } = useLanguage();
-  const [settings, setSettings] = useState(readSettings);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  }, [settings]);
-
-  const update = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
-  const updateNotification = (key, value) => setSettings((current) => ({
-    ...current,
-    notifications: { ...current.notifications, [key]: value },
-  }));
-
-  const toggle = (key, label) => (
-    <label className="flex min-h-[58px] cursor-pointer items-center justify-between gap-4 py-3">
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-gray-800">{label}</span>
-      </span>
-      <input
-        type="checkbox"
-        checked={Boolean(settings.notifications[key])}
-        onChange={(event) => updateNotification(key, event.target.checked)}
-        className="h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 text-suqteal accent-emerald-700 focus:ring-suqteal"
-      />
-    </label>
-  );
-
-  return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-8">
-      <div className="flex items-center gap-3">
-        <Link to="/profile" aria-label="Back to profile" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
-          <ArrowLeft size={19} />
-        </Link>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-suqteal">Your account</p>
-          <h1 className="mt-0.5 text-2xl font-bold text-gray-900">Settings</h1>
-        </div>
-      </div>
-
-      <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-700 p-5 text-white sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15"><SlidersHorizontal size={21} /></span>
-          <div>
-            <h2 className="text-lg font-bold text-white">Make SUQ yours</h2>
-            <p className="mt-0.5 text-sm text-emerald-100">Manage your account and marketplace preferences.</p>
-          </div>
-        </div>
-      </div>
-
-      <Section title="Account">
-        <SettingsRow icon={UserRound} title="Personal information" description="Update your name, contact details and profile" to="/profile" />
-        <SettingsRow icon={ShieldCheck} title="Password & security" description="Use the secure password reset process" to="/forgot-password" />
-      </Section>
-
-      <Section title="Notifications">
-        <div className="flex items-center gap-2 px-3 pb-2 text-xs text-gray-500">
-          <Bell size={14} /> Notification choices are saved on this device in Phase 1.
-        </div>
-        <div className="px-3">
-          {toggle('messages', 'New messages')}
-          {toggle('listingUpdates', 'Listing enquiries and updates')}
-          {toggle('savedSearches', 'Saved search matches')}
-          {toggle('promotions', 'SUQ news and promotions')}
-        </div>
-      </Section>
-
-      <Section title="Preferences">
-        <div className="flex items-center gap-3 px-3 py-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-600"><Globe2 size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="settings-language" className="block text-sm font-semibold text-gray-900">Language</label>
-            <p className="mt-0.5 text-xs text-gray-500">Choose the language used across SUQ.</p>
-          </div>
-          <select id="settings-language" value={language} onChange={(event) => setLanguage(event.target.value)} className="max-w-[130px] rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm text-gray-800 focus:border-suqteal focus:outline-none focus:ring-2 focus:ring-suqteal/20">
-            <option value="en">English</option>
-            <option value="mt">Malti</option>
-          </select>
-        </div>
-        <div className="flex items-center gap-3 px-3 py-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-600"><MapPin size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="settings-location" className="block text-sm font-semibold text-gray-900">Default location</label>
-            <p className="mt-0.5 text-xs text-gray-500">Your preferred area for browsing listings.</p>
-          </div>
-          <input id="settings-location" value={settings.defaultLocation} onChange={(event) => update('defaultLocation', event.target.value)} placeholder="e.g. Mosta" className="w-[116px] rounded-lg border border-gray-200 px-2 py-2 text-sm focus:border-suqteal focus:outline-none focus:ring-2 focus:ring-suqteal/20 sm:w-40" />
-        </div>
-        <div className="flex items-center gap-3 px-3 py-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-600"><Search size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="settings-radius" className="block text-sm font-semibold text-gray-900">Search radius</label>
-            <p className="mt-0.5 text-xs text-gray-500">Preferred distance from your default location.</p>
-          </div>
-          <select id="settings-radius" value={settings.searchRadius} onChange={(event) => update('searchRadius', event.target.value)} className="max-w-[120px] rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm text-gray-800 focus:border-suqteal focus:outline-none focus:ring-2 focus:ring-suqteal/20">
-            <option value="5">5 km</option>
-            <option value="10">10 km</option>
-            <option value="25">25 km</option>
-            <option value="50">50 km</option>
-            <option value="100">100 km</option>
-          </select>
-        </div>
-        <div className="flex items-center gap-3 px-3 py-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-600"><SlidersHorizontal size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="settings-sort" className="block text-sm font-semibold text-gray-900">Default sorting</label>
-            <p className="mt-0.5 text-xs text-gray-500">How listings should be ordered.</p>
-          </div>
-          <select id="settings-sort" value={settings.sortOrder} onChange={(event) => update('sortOrder', event.target.value)} className="max-w-[135px] rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm text-gray-800 focus:border-suqteal focus:outline-none focus:ring-2 focus:ring-suqteal/20">
-            <option value="newest">Newest first</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
-          </select>
-        </div>
-        <p className="px-3 pt-1 text-xs text-gray-400">Search preferences are saved on this device. Applying them automatically to every search will be completed in a later update.</p>
-      </Section>
-
-      <Section title="Help & information">
-        <SettingsRow icon={CircleHelp} title="Help & Support" description="Get in touch with the SUQ team" to="/contact" />
-        <SettingsRow icon={Info} title="About SUQ" description="Learn more about the marketplace" to="/about" />
-      </Section>
-
-      <div className="px-1 text-center text-xs text-gray-400">SUQ · Marketplace for Malta</div>
-    </div>
-  );
+ const {user,updateUser}=useAuth(); const {language,setLanguage}=useLanguage();
+ const [settings,setSettings]=useState(readSettings);
+ const [notifications,setNotifications]=useState({messages:true,listingUpdates:true,savedSearches:true,promotions:false,emailMessages:true,emailListingUpdates:true,emailSavedSearches:true,emailPromotions:false});
+ const [privacy,setPrivacy]=useState({phone_visible:!!user?.phone_visible,email_visible:!!user?.email_visible,location_visible:user?.location_visible!==0});
+ const [blocked,setBlocked]=useState([]); const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(''); const [deleteText,setDeleteText]=useState(''); const [deletionPending,setDeletionPending]=useState(false);
+ useEffect(()=>{localStorage.setItem(STORAGE_KEY,JSON.stringify(settings));},[settings]);
+ useEffect(()=>{let active=true;Promise.all([api.get('/users/settings'),api.get(`/users/${user.id}/blocked`),api.get('/users/deletion-status')]).then(([p,b,d])=>{if(!active)return;setNotifications(p.data.notifications);setBlocked(b.data.blockedUsers||[]);setDeletionPending(!!d.data.pending);}).catch(()=>{if(active)toast.error('Some settings could not be loaded.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[user.id]);
+ const saveNotifications=async next=>{setNotifications(next);try{await api.put('/users/settings',{notifications:next});toast.success('Notification preferences saved.');}catch{toast.error('Could not save notification preferences.');}};
+ const savePrivacy=async(key,value)=>{const previous=privacy;const next={...privacy,[key]:value};setPrivacy(next);try{const r=await api.put('/users/profile',next);updateUser(r.data.user);toast.success('Privacy settings saved.');}catch{setPrivacy(previous);toast.error('Could not save privacy settings.');}};
+ const exportData=async()=>{setBusy('export');try{const r=await api.get('/users/data-export');const blob=new Blob([JSON.stringify(r.data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='suq-personal-data.json';a.click();URL.revokeObjectURL(url);toast.success('Your data export is ready.');}catch{toast.error('Could not export your data.');}finally{setBusy('');}};
+ const unblock=async id=>{setBusy(id);try{await api.delete(`/users/${encodeURIComponent(id)}/block`);setBlocked(rows=>rows.filter(row=>row.id!==id));toast.success('User unblocked.');}catch{toast.error('Could not unblock this user.');}finally{setBusy('');}};
+ const requestDeletion=async()=>{if(deleteText!=='DELETE')return;setBusy('delete');try{await api.post('/users/account/deletion-request',{confirmation:'DELETE'});setDeletionPending(true);setDeleteText('');toast.success('Deletion request submitted.');}catch(e){toast.error(e.response?.data?.message||'Could not submit request.');}finally{setBusy('');}};
+ const cancelDeletion=async()=>{setBusy('cancel');try{await api.delete('/users/account/deletion-request');setDeletionPending(false);toast.success('Deletion request cancelled.');}catch{toast.error('Could not cancel request.');}finally{setBusy('');}};
+ const toggle=(key,label,description)=> <Toggle label={label} description={description} checked={notifications[key]} onChange={v=>saveNotifications({...notifications,[key]:v})}/>;
+ return <div className="mx-auto max-w-3xl space-y-5 pb-8">
+  <div className="flex items-center gap-3"><Link to="/profile" aria-label="Back to profile" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600"><ArrowLeft size={19}/></Link><div><p className="text-xs font-semibold uppercase tracking-wider text-suqteal">Your account</p><h1 className="mt-0.5 text-2xl font-bold text-gray-900">Settings</h1></div></div>
+  <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-700 p-5 text-white"><h2 className="text-lg font-bold">Make SUQ yours</h2><p className="mt-1 text-sm text-emerald-100">Manage your account, privacy and data.</p></div>
+  <Section title="Account"><Link to="/profile" className="flex min-h-[68px] items-center gap-3 px-3 py-3"><UserRound/><span className="flex-1"><b className="block text-sm">Personal information</b><small className="text-gray-500">Update your name and contact details</small></span><ChevronRight/></Link><Link to="/forgot-password" className="flex min-h-[68px] items-center gap-3 px-3 py-3"><ShieldCheck/><span className="flex-1"><b className="block text-sm">Password reset</b><small className="text-gray-500">Change your password securely</small></span><ChevronRight/></Link></Section>
+  <Section title="Notifications"><p className="px-3 pb-2 text-xs text-gray-500">Preferences are saved to your SUQ account and follow you between devices. Email choices are stored for the email notification service.</p><div className="px-3">{toggle('messages','New messages','Marketplace message alerts')}{toggle('listingUpdates','Listing enquiries and updates')}{toggle('savedSearches','Saved search matches')}{toggle('promotions','SUQ news and promotions')}</div><h3 className="px-3 pt-3 text-xs font-bold uppercase tracking-wide text-gray-400">Email preferences</h3><div className="px-3">{toggle('emailMessages','Email me about new messages')}{toggle('emailListingUpdates','Email me about listing activity')}{toggle('emailSavedSearches','Email me about saved search matches')}{toggle('emailPromotions','Send me SUQ marketing emails')}</div></Section>
+  <Section title="Privacy"><p className="px-3 pb-2 text-xs text-gray-500">Choose which contact details appear on your public profile.</p><div className="px-3"><Toggle label="Show phone number" checked={privacy.phone_visible} onChange={v=>savePrivacy('phone_visible',v)}/><Toggle label="Show email address" checked={privacy.email_visible} onChange={v=>savePrivacy('email_visible',v)}/><Toggle label="Show location" checked={privacy.location_visible} onChange={v=>savePrivacy('location_visible',v)}/></div></Section>
+  <Section title="Blocked users"><div className="px-3 py-3"><p className="mb-3 text-xs text-gray-500">Manage people you have blocked from interacting with you.</p>{loading?<p className="text-sm text-gray-500">Loading…</p>:blocked.length===0?<p className="text-sm text-gray-500">You have no blocked users.</p>:blocked.map(person=><div key={person.id} className="flex items-center gap-3 border-t border-gray-100 py-3"><span className="min-w-0 flex-1 text-sm font-medium">{person.name}</span><button disabled={busy===person.id} onClick={()=>unblock(person.id)} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50">{busy===person.id?'Working…':'Unblock'}</button></div>)}</div></Section>
+  <Section title="Your data"><div className="flex items-center gap-3 px-3 py-4"><Download/><div className="min-w-0 flex-1"><b className="block text-sm">Download your data</b><p className="text-xs text-gray-500">Export your account details, listings, saved items, messages and marketplace activity as JSON.</p></div><button onClick={exportData} disabled={busy==='export'} className="rounded-lg bg-gray-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy==='export'?'Preparing…':'Export'}</button></div></Section>
+  <Section title="Account deletion"><div className="px-3 py-3"><div className="flex items-center gap-2 text-sm font-semibold"><Trash2 size={17}/> Request permanent account deletion</div><p className="mt-2 text-xs leading-relaxed text-gray-500">This submits a request to SUQ support; it does not instantly erase your account or transaction records. Support will contact you to verify the request and explain any records that must be retained.</p>{deletionPending?<div className="mt-3 rounded-lg bg-amber-50 p-3"><p className="text-sm text-amber-800">A deletion request is pending.</p><button onClick={cancelDeletion} disabled={busy==='cancel'} className="mt-2 rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900">Cancel request</button></div>:<><label className="mt-3 block text-xs font-semibold text-gray-700" htmlFor="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" value={deleteText} onChange={e=>setDeleteText(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" placeholder="DELETE"/><button onClick={requestDeletion} disabled={deleteText!=='DELETE'||busy==='delete'} className="mt-3 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy==='delete'?'Submitting…':'Submit deletion request'}</button></>}</div></Section>
+  <Section title="Preferences"><div className="flex items-center gap-3 px-3 py-4"><Globe2/><div className="min-w-0 flex-1"><label htmlFor="settings-language" className="block text-sm font-semibold">Language</label><p className="text-xs text-gray-500">Choose your language across SUQ.</p></div><select id="settings-language" value={language} onChange={e=>setLanguage(e.target.value)} className="rounded-lg border px-2 py-2 text-sm"><option value="en">English</option><option value="mt">Malti</option></select></div><div className="flex items-center gap-3 px-3 py-4"><MapPin/><div className="min-w-0 flex-1"><label htmlFor="settings-location" className="block text-sm font-semibold">Default location</label></div><input id="settings-location" value={settings.defaultLocation} onChange={e=>setSettings(s=>({...s,defaultLocation:e.target.value}))} placeholder="e.g. Mosta" className="w-28 rounded-lg border px-2 py-2 text-sm"/></div><div className="flex items-center gap-3 px-3 py-4"><Search/><div className="min-w-0 flex-1"><label htmlFor="settings-radius" className="block text-sm font-semibold">Search radius</label></div><select id="settings-radius" value={settings.searchRadius} onChange={e=>setSettings(s=>({...s,searchRadius:e.target.value}))} className="rounded-lg border px-2 py-2 text-sm">{['5','10','25','50','100'].map(v=><option key={v} value={v}>{v} km</option>)}</select></div><div className="flex items-center gap-3 px-3 py-4"><SlidersHorizontal/><div className="min-w-0 flex-1"><label htmlFor="settings-sort" className="block text-sm font-semibold">Default sorting</label></div><select id="settings-sort" value={settings.sortOrder} onChange={e=>setSettings(s=>({...s,sortOrder:e.target.value}))} className="rounded-lg border px-2 py-2 text-sm"><option value="newest">Newest first</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></div><p className="px-3 text-xs text-gray-400">Browsing preferences are saved on this device.</p></Section>
+  <Section title="Help & information"><Link to="/contact" className="flex items-center gap-3 px-3 py-3"><HelpCircle/><span className="flex-1 text-sm font-semibold">Help & Support</span><ChevronRight/></Link><Link to="/about" className="flex items-center gap-3 px-3 py-3"><Info/><span className="flex-1 text-sm font-semibold">About SUQ</span><ChevronRight/></Link></Section>
+  <p className="text-center text-xs text-gray-400">SUQ · Marketplace for Malta</p>
+ </div>;
 };
-
 export default Settings;

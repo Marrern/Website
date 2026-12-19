@@ -226,6 +226,64 @@ router.delete('/saved-searches/:id', authMiddleware, auditLogMiddleware, async (
   }
 });
 
+
+const DEFAULT_NOTIFICATION_PREFERENCES = {
+  messages: true, listingUpdates: true, savedSearches: true, promotions: false,
+  emailMessages: true, emailListingUpdates: true, emailSavedSearches: true, emailPromotions: false,
+};
+router.get('/deletion-status', authMiddleware, async (req, res) => {
+  const row = await db.prepare("SELECT status FROM account_deletion_requests WHERE user_id = ?").get(req.user.id);
+  return res.json({ pending: row?.status === 'pending', status: row?.status || null });
+});
+router.get('/settings', authMiddleware, async (req, res) => {
+  const row = await db.prepare('SELECT preferences FROM user_settings WHERE user_id = ?').get(req.user.id);
+  let preferences = {};
+  try { preferences = row?.preferences ? JSON.parse(row.preferences) : {}; } catch {}
+  return res.json({ notifications: { ...DEFAULT_NOTIFICATION_PREFERENCES, ...(preferences.notifications || {}) } });
+});
+router.put('/settings', authMiddleware, auditLogMiddleware, async (req, res) => {
+  const input = req.body?.notifications;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return res.status(400).json({ message: 'Notification preferences are required.' });
+  const notifications = {};
+  for (const key of Object.keys(DEFAULT_NOTIFICATION_PREFERENCES)) {
+    if (typeof input[key] !== 'boolean') return res.status(400).json({ message: 'Invalid notification preference.' });
+    notifications[key] = input[key];
+  }
+  await db.prepare(`INSERT INTO user_settings (user_id, preferences, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id) DO UPDATE SET preferences = excluded.preferences, updated_at = CURRENT_TIMESTAMP`)
+    .run(req.user.id, JSON.stringify({ notifications }));
+  return res.json({ notifications });
+});
+router.get('/data-export', authMiddleware, async (req, res) => {
+  const id = req.user.id;
+  const [account, listings, favorites, savedSearches, notifications, blockedUsers, sentMessages, receivedMessages, sales, purchases] = await Promise.all([
+    db.prepare('SELECT id,name,email,phone,location,bio,avatar,banner,phone_visible,email_visible,location_visible,created_at,updated_at FROM users WHERE id=?').get(id),
+    db.prepare('SELECT id,title,description,price,category_id,location,status,created_at,updated_at FROM listings WHERE seller_id=?').all(id),
+    db.prepare('SELECT listing_id,created_at FROM favorites WHERE user_id=?').all(id),
+    db.prepare('SELECT id,name,filters,created_at FROM saved_searches WHERE user_id=?').all(id),
+    db.prepare('SELECT id,type,actor_id,target_type,target_id,data,read_at,created_at FROM user_notifications WHERE user_id=?').all(id),
+    db.prepare('SELECT blocked_id,created_at FROM user_blocks WHERE blocker_id=?').all(id),
+    db.prepare('SELECT id,listing_id,sender_id,receiver_id,content,created_at FROM messages WHERE sender_id=?').all(id),
+    db.prepare('SELECT id,listing_id,sender_id,receiver_id,content,created_at FROM messages WHERE receiver_id=?').all(id),
+    db.prepare('SELECT id,offer_id,buyer_id,status,created_at,completed_at FROM sales WHERE seller_id=?').all(id),
+    db.prepare('SELECT id,offer_id,seller_id,status,created_at,completed_at FROM sales WHERE buyer_id=?').all(id),
+  ]);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="suq-personal-data.json"');
+  return res.json({ exportedAt: new Date().toISOString(), account, listings, favorites, savedSearches, notifications, blockedUsers, messages: { sent: sentMessages, received: receivedMessages }, sales, purchases });
+});
+router.post('/account/deletion-request', authMiddleware, auditLogMiddleware, async (req, res) => {
+  if (req.body?.confirmation !== 'DELETE') return res.status(400).json({ message: 'Type DELETE to confirm your account deletion request.' });
+  await db.prepare(`INSERT INTO account_deletion_requests (id, user_id, status, requested_at) VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id) DO UPDATE SET status='pending', requested_at=CURRENT_TIMESTAMP, cancelled_at=NULL`)
+    .run(require('uuid').v4(), req.user.id);
+  return res.json({ message: 'Your deletion request has been submitted. SUQ support will contact you before any permanent deletion.' });
+});
+router.delete('/account/deletion-request', authMiddleware, async (req, res) => {
+  await db.prepare("UPDATE account_deletion_requests SET status='cancelled', cancelled_at=CURRENT_TIMESTAMP WHERE user_id=? AND status='pending'").run(req.user.id);
+  return res.json({ cancelled: true });
+});
+
 router.get('/notifications', authMiddleware, async (req, res) => {
   const limit = req.query.limit === undefined ? 30 : Number(req.query.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {

@@ -45,6 +45,18 @@ const clientBuildPath = path.join(__dirname, '../client/dist');
 const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
 async function initializeMessagingTables() {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS user_settings (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    preferences TEXT NOT NULL DEFAULT '{}',
+    updated_at ${db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME'} NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS account_deletion_requests (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','cancelled','completed')),
+    requested_at ${db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME'} NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    cancelled_at ${db.isPostgres ? 'TIMESTAMPTZ' : 'DATETIME'}
+  )`).run();
   try {
     await db.prepare('ALTER TABLE messages ADD COLUMN attachment_url TEXT').run();
   } catch (error) {
@@ -117,7 +129,7 @@ async function initializeMessagingTables() {
     const roles = await db.prepare(`SELECT COUNT(*) AS count FROM pg_roles
       WHERE rolname IN ('anon', 'authenticated', 'service_role')`).get();
     if (Number(roles?.count || 0) === 3) {
-      for (const table of ['message_presence', 'message_typing', 'user_blocks', 'admin_conversations', 'admin_messages']) {
+      for (const table of ['message_presence', 'message_typing', 'user_blocks', 'admin_conversations', 'admin_messages', 'user_settings', 'account_deletion_requests']) {
         await db.prepare(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`).run();
         await db.prepare(`REVOKE ALL ON ${table} FROM anon, authenticated`).run();
         await db.prepare(`GRANT ALL ON ${table} TO service_role`).run();
