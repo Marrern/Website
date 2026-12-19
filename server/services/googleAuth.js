@@ -21,7 +21,7 @@ const isGoogleAuthConfigured = () => Boolean(
 );
 
 const getClientBaseUrl = () => (
-  process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5174'
+  (process.env.CLIENT_URL || 'https://suqmalta.com').replace(/\/+$/, '')
 );
 
 const getGoogleRedirectUri = () => (

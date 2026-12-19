@@ -1,6 +1,10 @@
 const nodemailer = require('nodemailer');
 const EmailVerification = require('../models/EmailVerification');
 
+const getPublicSiteUrl = () => (
+  (process.env.CLIENT_URL || 'https://suqmalta.com').replace(/\/+$/, '')
+);
+
 const isSmtpConfigured = () => {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
   return Boolean(SMTP_HOST && SMTP_PORT && SMTP_USER && SMTP_PASS && EMAIL_FROM);
@@ -119,10 +123,7 @@ const sendEmail = async (message) => {
 
 const sendVerificationEmail = async (user) => {
   const token = await EmailVerification.createForUser(user.id);
-  const verificationUrl = new URL(
-    '/verify-email',
-    process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'
-  );
+  const verificationUrl = new URL('/verify-email', getPublicSiteUrl());
   verificationUrl.searchParams.set('token', token);
   const escapedName = user.name.replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -142,7 +143,7 @@ const sendVerificationEmail = async (user) => {
 };
 
 const sendPasswordResetEmail = async (user, token) => {
-  const resetUrl = new URL('/reset-password', process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173');
+  const resetUrl = new URL('/reset-password', getPublicSiteUrl());
   resetUrl.searchParams.set('token', token);
   const safeName = String(user.name || 'there').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

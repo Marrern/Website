@@ -40,6 +40,7 @@ const processListingLifecycle = require('./services/listingLifecycle');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const PUBLIC_SITE_URL = (process.env.CLIENT_URL || 'https://suqmalta.com').replace(/\/+$/, '');
 const clientBuildPath = path.join(__dirname, '../client/dist');
 const clientIndexPath = path.join(clientBuildPath, 'index.html');
 
@@ -354,16 +355,16 @@ app.get('/sitemap.xml', async (req, res, next) => {
       `).all(),
     ]);
     const urls = [
-      { loc: 'https://suq-demo.onrender.com/', priority: '1.0' },
-      { loc: 'https://suq-demo.onrender.com/categories', priority: '0.8' },
-      { loc: 'https://suq-demo.onrender.com/about', priority: '0.5' },
+      { loc: `${PUBLIC_SITE_URL}/`, priority: '1.0' },
+      { loc: `${PUBLIC_SITE_URL}/categories`, priority: '0.8' },
+      { loc: `${PUBLIC_SITE_URL}/about`, priority: '0.5' },
       ...categories.map((category) => ({
-        loc: `https://suq-demo.onrender.com/category/${encodeURIComponent(category.slug)}`,
+        loc: `${PUBLIC_SITE_URL}/category/${encodeURIComponent(category.slug)}`,
         lastmod: category.last_modified,
         priority: '0.7',
       })),
       ...listings.map((listing) => ({
-        loc: `https://suq-demo.onrender.com/listings/${encodeURIComponent(listing.id)}`,
+        loc: `${PUBLIC_SITE_URL}/listings/${encodeURIComponent(listing.id)}`,
         lastmod: listing.updated_at,
         priority: '0.6',
       })),
