@@ -4,6 +4,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const db = require('./config/database');
+const migrateLegacyMedia = require('./services/migrateLegacyMedia');
 
 const User = require('./models/User');
 const Category = require('./models/Category');
@@ -285,6 +286,7 @@ async function initializeDatabase() {
     console.log('[startup] sale cancellation columns and status constraint migration complete');
     console.log('[startup] initializing messaging and moderation tables');
     await initializeMessagingTables();
+    await migrateLegacyMedia();
     console.log('[startup] database initialization complete');
     return;
   }
