@@ -10,6 +10,7 @@ const UserNotification = require('../models/UserNotification');
 const runTransaction = require('../services/runTransaction');
 const { authMiddleware, adminMiddleware } = require('../middleware/auth');
 const auditLogMiddleware = require('../middleware/auditLog');
+const { uploadImage } = require('../services/mediaStorage');
 
 const liveMessageClients = new Map();
 
@@ -111,7 +112,7 @@ router.get('/typing', authMiddleware, async (req, res) => {
   res.json({ is_typing: Number(row?.expires_at || 0) > Date.now() });
 });
 
-// Upload one image to the server's persistent uploads directory. Only image formats are accepted.
+// Upload one image to private Supabase Storage. Only conversation participants can upload.
 router.post('/attachments', authMiddleware, async (req, res) => {
   try {
     const { listing_id, receiver_id, image } = req.body || {};
@@ -132,8 +133,8 @@ router.post('/attachments', authMiddleware, async (req, res) => {
     if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
       return res.status(400).json({ message: 'Images must be 5 MB or smaller.' });
     }
-    // Keep attachments in the same persistent database-backed format used by listing photos.
-    res.status(201).json({ attachment_url: `data:${match[1]};base64,${buffer.toString('base64')}` });
+    const attachmentUrl = await uploadImage('message-media', 'attachments', image, req.user.id, false);
+    res.status(201).json({ attachment_url: attachmentUrl });
   } catch (error) {
     console.error('Message attachment upload failed:', error);
     res.status(500).json({ message: 'Could not upload image' });
@@ -350,7 +351,7 @@ router.post('/', authMiddleware, auditLogMiddleware, async (req, res) => {
     if (!await Message.findConversationByListing(listing_id, buyerId, listing.seller_id)) {
       return res.status(404).json({ message: 'Conversation not found' });
     }
-    if (attachment_url && (attachment_url.length > 7000000 || !/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(attachment_url))) {
+    if (attachment_url && (attachment_url.length > 2000 || !( /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(attachment_url) || /^https:\/\/[^/]+\/storage\/v1\/object\/sign\/message-media\//.test(attachment_url) ))) {
       return res.status(400).json({ message: 'Invalid message attachment' });
     }
     if (!content.trim() && !attachment_url) {

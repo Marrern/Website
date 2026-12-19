@@ -15,6 +15,7 @@ const db = require('../config/database');
 const runTransaction = require('../services/runTransaction');
 const listingAttributeFields = require('../../shared/listingAttributes.json');
 const { authMiddleware } = require('../middleware/auth');
+const { migrateImageList } = require('../services/mediaStorage');
 
 const vehicleDetailEnums = {
   fuel_type: ['petrol', 'diesel', 'hybrid', 'plug_in_hybrid', 'electric', 'lpg', 'other'],
@@ -490,7 +491,7 @@ router.post('/', authMiddleware, auditLogMiddleware, [
       location: req.body.location || 'Malta',
       location_latitude: coordinateResult.coordinates?.latitude ?? null,
       location_longitude: coordinateResult.coordinates?.longitude ?? null,
-      images: req.body.images || [],
+      images: await migrateImageList(req.body.images || [], req.user.id),
       vehicle_details: vehicleDetails,
       attributes: attributeResult.attributes,
       seller_id: req.user.id
@@ -570,6 +571,9 @@ router.put('/:id', authMiddleware, auditLogMiddleware, async (req, res) => {
     }
 
     const updates = { ...req.body };
+    if (Object.prototype.hasOwnProperty.call(req.body, 'images')) {
+      updates.images = await migrateImageList(req.body.images || [], req.user.id);
+    }
     if (Object.prototype.hasOwnProperty.call(req.body, 'location_latitude')
       || Object.prototype.hasOwnProperty.call(req.body, 'location_longitude')) {
       const coordinateResult = normalizeLocationCoordinates(
