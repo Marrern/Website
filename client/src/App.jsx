@@ -28,6 +28,7 @@ import PublicProfile from './pages/PublicProfile';
 import Favorites from './pages/Favorites';
 import AdminDashboard from './pages/AdminDashboard';
 import Notifications from './pages/Notifications';
+import Settings from './pages/Settings';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -76,6 +77,7 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/auth/google/callback" element={<GoogleCallback />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
           <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />

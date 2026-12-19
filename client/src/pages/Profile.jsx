@@ -27,6 +27,7 @@ import {
   Image,
   DollarSign,
   ShoppingBag,
+  Settings as SettingsIcon,
 } from 'lucide-react';
 
 const Profile = () => {
@@ -337,11 +338,15 @@ const Profile = () => {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-maltablue">{t('profile.dashboard')}</p>
           <h1 className="mt-1 text-3xl font-bold text-gray-900">{t('profile.title')}</h1>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link to="/settings" aria-label="Settings" title="Settings" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-suqteal focus:ring-offset-2">
+            <SettingsIcon size={19} />
+          </Link>
         {editing ? (
           <button type="button" onClick={cancelEditing} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
             {t('profile.cancel')}
@@ -355,6 +360,7 @@ const Profile = () => {
             {t('profile.edit')} <Edit size={16} />
           </button>
         )}
+        </div>
       </div>
 
 <section className="relative rounded-2xl border border-gray-200 bg-white shadow-sm">
