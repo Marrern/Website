@@ -13,13 +13,27 @@ function parseImageDataUrl(value) {
   return { buffer, contentType: match[1].toLowerCase(), extension: match[1].split('/')[1].toLowerCase() };
 }
 
+function storageFetch(url, options) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(30000) }).catch((error) => {
+    const cause = error.cause || {};
+    const host = (() => { try { return new URL(url).hostname; } catch { return 'invalid-url'; } })();
+    console.error('[storage] network request failed', {
+      host,
+      code: cause.code || error.code || 'unknown',
+      cause: cause.message || error.message,
+      name: error.name,
+    });
+    throw new Error(`Could not connect to Supabase Storage (${cause.code || error.code || error.name || 'network error'}).`);
+  });
+}
+
 async function uploadImage(bucket, folder, dataUrl, ownerId, makePublic = false) {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     throw new Error('Image storage is not configured. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
   }
   const { buffer, contentType, extension } = parseImageDataUrl(dataUrl);
   const objectPath = `${String(ownerId).replace(/[^a-zA-Z0-9_-]/g, '')}/${folder}/${crypto.randomUUID()}.${extension}`;
-  const upload = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${objectPath}`, {
+  const upload = await storageFetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${objectPath}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
@@ -31,19 +45,19 @@ async function uploadImage(bucket, folder, dataUrl, ownerId, makePublic = false)
   });
   if (!upload.ok) {
     const detail = await upload.text();
-    console.error('Supabase Storage upload failed:', upload.status, detail);
+    console.error('[storage] upload rejected', { status: upload.status, bucket, detail: detail.slice(0, 500) });
     throw new Error('Could not save image to storage.');
   }
   if (makePublic) return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${objectPath}`;
 
-  const signed = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}`, {
+  const signed = await storageFetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, apikey: SERVICE_ROLE_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ expiresIn: 315360000 }),
   });
   if (!signed.ok) {
     const detail = await signed.text();
-    console.error('Supabase Storage signed URL failed:', signed.status, detail);
+    console.error('[storage] signed URL rejected', { status: signed.status, detail: detail.slice(0, 500) });
     throw new Error('Image uploaded but could not create its private viewing link.');
   }
   const result = await signed.json();
