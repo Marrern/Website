@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Prevent accidental horizontal page movement on touch devices.
+   Keep intentional horizontal scrollers (e.g. carousels) inside their own containers. */
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 @layer base {
   body {
     @apply bg-white font-sans text-gray-900 antialiased;
